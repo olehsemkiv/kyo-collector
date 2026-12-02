@@ -10,14 +10,21 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <header className="flex items-center justify-between border-b border-zinc-200 bg-white px-6 py-3">
-        <Link href="/" className="font-semibold text-zinc-900">
-          kyo-collector
-        </Link>
+        <div className="flex items-center gap-6">
+          <Link href="/" className="font-semibold text-zinc-900">
+            kyo-collector
+          </Link>
+          <nav>
+            <Link href="/catalog" className="text-sm text-zinc-600 hover:text-zinc-900">
+              Каталог
+            </Link>
+          </nav>
+        </div>
         <Suspense fallback={<HeaderUserSkeleton />}>
           <HeaderUser />
         </Suspense>
       </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 p-6">{children}</main>
+      <main className="mx-auto w-full max-w-5xl flex-1 p-6">{children}</main>
     </>
   );
 }

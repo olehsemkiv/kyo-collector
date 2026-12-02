@@ -15,7 +15,7 @@ async function SettingsContent() {
 
 export default function SettingsPage() {
   return (
-    <div className="space-y-6">
+    <div className="max-w-xl space-y-6">
       <h1 className="text-2xl font-semibold text-zinc-900">Налаштування</h1>
       <Suspense fallback={<div className="h-48 animate-pulse rounded-md bg-zinc-100" />}>
         <SettingsContent />

@@ -13,7 +13,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
     <form action={formAction} className="space-y-4">
       <div className="space-y-1">
         <label htmlFor="displayName" className="text-sm font-medium text-zinc-700">
-          Ім&apos;я
+          Ім’я
         </label>
         <input
           id="displayName"

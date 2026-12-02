@@ -23,7 +23,7 @@ export function validateProfileInput(input: {
       "Username: 3–20 символів, лише латиниця, цифри та підкреслення";
   }
   if (displayName.length < 1 || displayName.length > 50) {
-    errors.displayName = "Ім'я: від 1 до 50 символів";
+    errors.displayName = "Ім’я: від 1 до 50 символів";
   }
 
   if (errors.username || errors.displayName) return { ok: false, errors };

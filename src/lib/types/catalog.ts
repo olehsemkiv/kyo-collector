@@ -1,0 +1,28 @@
+export type Group = {
+  id: string;
+  name: string;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type Member = {
+  id: string;
+  group_id: string;
+  name: string;
+  created_by: string | null;
+};
+
+export type Album = {
+  id: string;
+  group_id: string;
+  title: string;
+  year: number | null;
+  created_by: string | null;
+};
+
+export type Tag = {
+  id: string;
+  name: string;
+  is_system: boolean;
+  created_by: string | null;
+};

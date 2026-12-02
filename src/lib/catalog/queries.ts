@@ -1,0 +1,67 @@
+import "server-only";
+import { cache } from "react";
+import { createClient } from "@/lib/supabase/server";
+import type { Album, Group, Member, Tag } from "@/lib/types/catalog";
+
+export const listGroups = cache(async (): Promise<Group[]> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("groups")
+    .select("id, name, created_by, created_at")
+    .order("name")
+    .returns<Group[]>();
+  if (error) console.error("listGroups failed", error);
+  return data ?? [];
+});
+
+export const listTags = cache(async (): Promise<Tag[]> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("tags")
+    .select("id, name, is_system, created_by")
+    .order("name")
+    .returns<Tag[]>();
+  if (error) console.error("listTags failed", error);
+  return data ?? [];
+});
+
+export type GroupWithChildren = {
+  group: Group;
+  members: Member[];
+  albums: Album[];
+};
+
+export const getGroupWithChildren = cache(
+  async (groupId: string): Promise<GroupWithChildren | null> => {
+    const supabase = await createClient();
+    const [groupRes, membersRes, albumsRes] = await Promise.all([
+      supabase
+        .from("groups")
+        .select("id, name, created_by, created_at")
+        .eq("id", groupId)
+        .maybeSingle<Group>(),
+      supabase
+        .from("members")
+        .select("id, group_id, name, created_by")
+        .eq("group_id", groupId)
+        .order("name")
+        .returns<Member[]>(),
+      supabase
+        .from("albums")
+        .select("id, group_id, title, year, created_by")
+        .eq("group_id", groupId)
+        .order("year", { ascending: false, nullsFirst: false })
+        .order("title")
+        .returns<Album[]>(),
+    ]);
+    if (groupRes.error) console.error("getGroupWithChildren failed", groupRes.error);
+    if (membersRes.error) console.error("members query failed", membersRes.error);
+    if (albumsRes.error) console.error("albums query failed", albumsRes.error);
+    if (!groupRes.data) return null;
+    return {
+      group: groupRes.data,
+      members: membersRes.data ?? [],
+      albums: albumsRes.data ?? [],
+    };
+  },
+);
