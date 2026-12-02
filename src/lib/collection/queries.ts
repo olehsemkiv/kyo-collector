@@ -14,10 +14,11 @@ type CollectionRow = {
   group_name: string;
   member_id: string | null;
   member_name: string | null;
+  album_title: string | null;
 };
 
 const COLUMNS =
-  "id, caption, image_path, quantity, created_at, group_id, group_name, member_id, member_name";
+  "id, caption, image_path, quantity, created_at, group_id, group_name, member_id, member_name, album_title";
 
 // Спільний для основного й count-запиту, щоб вони не розходились.
 // Generic над PostgREST-білдером дає TS2589 (надто глибока інстанціація), тому один вузький any.
@@ -46,6 +47,7 @@ function toCardListItem(r: CollectionRow): CardListItem {
     created_at: r.created_at,
     group: { id: r.group_id, name: r.group_name },
     member: r.member_id && r.member_name ? { id: r.member_id, name: r.member_name } : null,
+    album_title: r.album_title,
   };
 }
 

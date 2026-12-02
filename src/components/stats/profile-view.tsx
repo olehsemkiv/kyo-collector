@@ -10,7 +10,10 @@ import {
   albumItems,
   bucketSlices,
   countsLabel,
+  GROUP_FORMS,
+  groupItems,
   groupTotals,
+  plural,
   toSlices,
   totals,
 } from "@/lib/stats/slices";
@@ -87,8 +90,14 @@ export async function ProfileView({
     new Set(groups.map((g) => g.id)),
   );
   const groupName = groups.find((g) => g.id === groupId)?.name;
-  const items = albumItems(stats.rows, groupId);
-  const slices = toSlices(bucketSlices(items));
+  // «Усі групи» — розподіл за групами; вибрана група — за її альбомами.
+  const items = groupId ? albumItems(stats.rows, groupId) : groupItems(groups);
+  const slices = toSlices(
+    bucketSlices(
+      items,
+      groupId ? {} : { otherLabel: (k) => `Інші (${k} ${plural(k, GROUP_FORMS)})` },
+    ),
+  );
 
   return (
     <div className="space-y-10">
@@ -96,7 +105,9 @@ export async function ProfileView({
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="text-lg font-semibold text-zinc-900">Колекція за альбомами</h2>
+          <h2 className="text-lg font-semibold text-zinc-900">
+            {groupId ? "Колекція за альбомами" : "Колекція за групами"}
+          </h2>
           {groupId && (
             <Link
               href={groupStatsHref(groupId, isOwner ? null : owner.username)}
@@ -117,8 +128,8 @@ export async function ProfileView({
           slices={slices}
           items={items}
           total={totals(items)}
-          showGroupColumn={groupId === null}
-          unitLabel="альбомами"
+          showGroupColumn={false}
+          unitLabel={groupId ? "альбомами" : "групами"}
         />
       </section>
 

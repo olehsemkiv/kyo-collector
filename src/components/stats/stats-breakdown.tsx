@@ -24,13 +24,16 @@ export function StatsBreakdown({
   items: StatItem[];
   total: { cards: number; copies: number };
   showGroupColumn: boolean;
-  unitLabel: "альбомами" | "учасницями";
+  unitLabel: "альбомами" | "учасницями" | "групами";
 }) {
   const sorted = sortStatItems(items.filter((i) => i.cards > 0));
   const percents = largestRemainderPercents(sorted.map((i) => i.cards));
   const showCopies = total.copies !== total.cards;
   const legendId = `legend-${useId()}`;
-  const noun = unitLabel === "альбомами" ? "Усі альбоми" : "Усі учасниці";
+  const noun =
+    unitLabel === "альбомами" ? "Усі альбоми" : unitLabel === "групами" ? "Усі групи" : "Усі учасниці";
+  const columnLabel =
+    unitLabel === "альбомами" ? "Альбом" : unitLabel === "групами" ? "Група" : "Учасниця";
 
   return (
     <section className="min-w-0 space-y-4">
@@ -76,7 +79,7 @@ export function StatsBreakdown({
             <thead className="text-xs text-zinc-500">
               <tr>
                 <th scope="col" className="py-1 pr-4 font-medium">
-                  {unitLabel === "альбомами" ? "Альбом" : "Учасниця"}
+                  {columnLabel}
                 </th>
                 {showGroupColumn && (
                   <th scope="col" className="py-1 pr-4 font-medium">

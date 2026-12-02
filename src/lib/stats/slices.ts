@@ -42,6 +42,7 @@ export const CARD_FORMS_GEN: PluralForms = ["картки", "карток", "к�
 export const COPY_FORMS: PluralForms = ["копія", "копії", "копій"];
 export const ALBUM_FORMS: PluralForms = ["альбом", "альбоми", "альбомів"];
 export const MEMBER_FORMS: PluralForms = ["учасниця", "учасниці", "учасниць"];
+export const GROUP_FORMS: PluralForms = ["група", "групи", "груп"];
 
 /** Називний відмінок: 1 картка, 2 картки, 5 карток, 21 картка. */
 export function plural(n: number, forms: PluralForms): string {
@@ -206,6 +207,17 @@ export function memberItems(rows: MemberStatRow[]): StatItem[] {
     items.push({ key: "none", label: NO_MEMBER_LABEL, cards: noneCards, copies: noneCopies, kind: "none" });
   }
   return items;
+}
+
+/** «Усі групи»: один елемент діаграми на групу. */
+export function groupItems(groups: GroupTotal[]): StatItem[] {
+  return groups.map((g) => ({
+    key: g.id,
+    label: g.name,
+    cards: g.cards,
+    copies: g.copies,
+    kind: "item" as const,
+  }));
 }
 
 export type GroupTotal = { id: string; name: string; cards: number; copies: number };

@@ -20,6 +20,7 @@ export function CardTile({ card, sizes }: { card: CardListItem; sizes: string })
         <p className="truncate text-xs text-zinc-500">
           {card.group.name}
           {card.member ? ` · ${card.member.name}` : ""}
+          {card.album_title ? ` · ${card.album_title}` : ""}
         </p>
       </div>
     </Link>

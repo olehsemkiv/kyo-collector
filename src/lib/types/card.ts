@@ -20,6 +20,7 @@ export type CardListItem = {
   created_at: string;
   group: { id: string; name: string };
   member: { id: string; name: string } | null;
+  album_title: string | null;
 };
 
 export type CardDetail = CardRow & {
