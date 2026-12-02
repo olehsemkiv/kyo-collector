@@ -72,7 +72,7 @@ export async function ProfileView({
           {isOwner ? (
             <>
               <p>Карток ще немає</p>
-              <Link href="/cards/new" className="underline">
+              <Link href="/add" className="underline">
                 Додати першу картку
               </Link>
             </>

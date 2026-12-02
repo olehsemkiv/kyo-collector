@@ -55,7 +55,7 @@ export async function GroupStatsView({
           {isOwner ? (
             <>
               <p>У вас ще немає карток {isSolo ? "цього виконавця" : "цієї групи"}</p>
-              <Link href="/cards/new" className="underline">
+              <Link href="/add" className="underline">
                 Додати картку
               </Link>
             </>

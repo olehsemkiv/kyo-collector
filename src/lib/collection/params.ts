@@ -31,7 +31,12 @@ export const SORT_OPTIONS: { value: CollectionSort; label: string }[] = [
   { value: "qty", label: "Найбільше копій" },
 ];
 
+/** У каталозі немає кількості копій, тож і сортування за нею. */
+export const SORT_OPTIONS_CATALOG = SORT_OPTIONS.filter((o) => o.value !== "qty");
+
 const SORT_VALUES = new Set<string>(SORT_OPTIONS.map((o) => o.value));
+
+export type ParseMode = "collection" | "catalog";
 
 function all(v: string | string[] | undefined): string[] {
   if (v === undefined) return [];
@@ -47,7 +52,12 @@ function uuidParam(v: string | string[] | undefined): string | null {
   return typeof s === "string" && isUuid(s) ? s.toLowerCase() : null;
 }
 
-export function parseCollectionParams(raw: RawSearchParams): CollectionFilters {
+/** `catalog`: статуси, дублікати й сортування за кількістю не діють (їх ігноруємо). */
+export function parseCollectionParams(
+  raw: RawSearchParams,
+  opts: { mode?: ParseMode } = {},
+): CollectionFilters {
+  const catalog = opts.mode === "catalog";
   const groupId = uuidParam(raw.group);
   const memberId = groupId ? uuidParam(raw.member) : null;
   const albumId = groupId ? uuidParam(raw.album) : null;
@@ -70,13 +80,15 @@ export function parseCollectionParams(raw: RawSearchParams): CollectionFilters {
 
   const statusRaw = first(raw.status);
   const status: StatusFilter =
-    typeof statusRaw === "string" && (COLLECTION_STATUSES as readonly string[]).includes(statusRaw)
+    !catalog && typeof statusRaw === "string" && (COLLECTION_STATUSES as readonly string[]).includes(statusRaw)
       ? (statusRaw as StatusFilter)
       : "owned";
 
   const sortRaw = first(raw.sort);
   const sort: CollectionSort =
-    typeof sortRaw === "string" && SORT_VALUES.has(sortRaw) ? (sortRaw as CollectionSort) : "new";
+    typeof sortRaw === "string" && SORT_VALUES.has(sortRaw) && !(catalog && sortRaw === "qty")
+      ? (sortRaw as CollectionSort)
+      : "new";
 
   const pageRaw = first(raw.page);
   let page = 1;
@@ -85,7 +97,7 @@ export function parseCollectionParams(raw: RawSearchParams): CollectionFilters {
     if (n >= 1 && n <= MAX_PAGE) page = n;
   }
 
-  return { groupId, memberId, albumId, tagIds, q, dup: first(raw.dup) === "1", status, sort, page };
+  return { groupId, memberId, albumId, tagIds, q, dup: !catalog && first(raw.dup) === "1", status, sort, page };
 }
 
 /** Відкидає значення, яких немає серед доступних опцій (групи/учасниці/альбоми колекції власника, теги каталогу). */
@@ -151,12 +163,15 @@ export function resetFilters(f: CollectionFilters): CollectionFilters {
 }
 
 /** Для клієнтського submit: значення форми -> фільтри (page завжди 1). */
-export function filtersFromFormData(fd: FormData): CollectionFilters {
+export function filtersFromFormData(
+  fd: FormData,
+  opts: { mode?: ParseMode } = {},
+): CollectionFilters {
   const raw: RawSearchParams = {};
   for (const key of ["group", "member", "album", "q", "dup", "status", "sort"]) {
     const v = fd.get(key);
     if (typeof v === "string") raw[key] = v;
   }
   raw.tag = fd.getAll("tag").filter((v): v is string => typeof v === "string");
-  return { ...parseCollectionParams(raw), page: 1 };
+  return { ...parseCollectionParams(raw, opts), page: 1 };
 }

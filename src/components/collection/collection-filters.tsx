@@ -6,11 +6,13 @@ import { useEffect, useRef, useState, useTransition, type FormEvent } from "reac
 import {
   MAX_Q_LENGTH,
   SORT_OPTIONS,
+  SORT_OPTIONS_CATALOG,
   buildCollectionHref,
   filtersFromFormData,
   hasActiveFilters,
   resetFilters,
   type CollectionFilters,
+  type ParseMode,
 } from "@/lib/collection/params";
 
 type Named = { id: string; name: string };
@@ -22,6 +24,8 @@ const INPUT =
 const LABEL = "block text-xs font-medium uppercase tracking-wide text-zinc-500";
 
 type Props = {
+  /** У режимі каталогу немає «дублікатів» і сортування за кількістю. */
+  mode?: ParseMode;
   basePath: string;
   filters: CollectionFilters;
   groups: Named[];
@@ -81,6 +85,7 @@ export function CollectionFilters({ formKey, ...props }: Props & { formKey: stri
 }
 
 function FilterForm({
+  mode = "collection",
   basePath,
   filters,
   groups,
@@ -123,7 +128,7 @@ function FilterForm({
     e.preventDefault();
     const auto = autoRef.current;
     autoRef.current = false;
-    const f = filtersFromFormData(new FormData(e.currentTarget));
+    const f = filtersFromFormData(new FormData(e.currentTarget), { mode });
     const active = document.activeElement;
     const focusId = active instanceof HTMLElement && formRef.current?.contains(active) ? active.id || null : null;
     navigate(f, auto ? "replace" : "push", focusId);
@@ -149,7 +154,7 @@ function FilterForm({
       <form
         ref={formRef}
         role="search"
-        aria-label="Фільтри колекції"
+        aria-label={mode === "catalog" ? "Фільтри каталогу" : "Фільтри колекції"}
         id="collection-filters-panel"
         method="get"
         action={basePath}
@@ -251,17 +256,19 @@ function FilterForm({
           </fieldset>
         )}
 
-        <label className="flex items-center gap-2 text-sm text-zinc-700">
-          <input id="f-dup" type="checkbox" name="dup" value="1" defaultChecked={filters.dup} />
-          Лише з дублікатами (×2+)
-        </label>
+        {mode === "collection" && (
+          <label className="flex items-center gap-2 text-sm text-zinc-700">
+            <input id="f-dup" type="checkbox" name="dup" value="1" defaultChecked={filters.dup} />
+            Лише з дублікатами (×2+)
+          </label>
+        )}
 
         <div className="space-y-1">
           <label htmlFor="f-sort" className={LABEL}>
             Сортування
           </label>
           <select id="f-sort" name="sort" defaultValue={filters.sort} className={INPUT}>
-            {SORT_OPTIONS.map((o) => (
+            {(mode === "catalog" ? SORT_OPTIONS_CATALOG : SORT_OPTIONS).map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
               </option>

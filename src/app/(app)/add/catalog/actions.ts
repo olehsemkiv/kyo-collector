@@ -56,6 +56,8 @@ function finish(
     return { status: "error", message };
   }
   if (!res.data?.length) return { status: "error", message: NOT_FOUND_OR_FORBIDDEN };
+  revalidatePath("/add/catalog");
+  revalidatePath("/add");
   revalidatePath("/catalog");
   return { status: "success" };
 }
@@ -103,7 +105,8 @@ export async function setGroupKind(
   if (state.status === "success") {
     revalidatePath(`/groups/${id}`);
     revalidatePath("/cards");
-    revalidatePath("/cards/new");
+    revalidatePath("/add");
+    revalidatePath("/catalog");
   }
   return state;
 }
@@ -147,7 +150,7 @@ export async function deleteGroup(
     user.id,
     (photos ?? []).map((p) => p.photo_path),
   );
-  redirect("/catalog");
+  redirect("/add/catalog");
 }
 
 // ---- Учасниці ----
@@ -339,6 +342,8 @@ async function writeCatalogImage(
   if (!updated?.length) return { status: "error", message: NOT_FOUND_OR_FORBIDDEN };
 
   if (oldPath && oldPath !== path) await removeOwnFiles(user.id, [oldPath]);
+  revalidatePath("/add/catalog");
+  revalidatePath("/add");
   revalidatePath("/catalog");
   if (kind === "member" && current.group_id) revalidatePath(`/groups/${current.group_id}`);
   return { status: "success" };

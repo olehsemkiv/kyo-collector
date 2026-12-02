@@ -37,7 +37,7 @@ export async function CatalogContent({ searchParams }: { searchParams: SearchPar
               {groups.map((g) => (
                 <li key={g.id}>
                   <Link
-                    href={`/catalog?group=${g.id}`}
+                    href={`/add/catalog?group=${g.id}`}
                     aria-current={g.id === groupId ? "page" : undefined}
                     className={`block rounded-md px-3 py-2 text-sm ${
                       g.id === groupId

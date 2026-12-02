@@ -6,9 +6,9 @@ import {
   listGroups,
   listTags,
 } from "@/lib/catalog/queries";
-import { CardForm } from "../card-form";
+import { CardForm } from "../cards/card-form";
 
-export async function NewCardContent() {
+export async function AddCardContent() {
   const user = await requireUser();
   const [groups, members, albums, tags] = await Promise.all([
     listGroups(),
@@ -20,9 +20,9 @@ export async function NewCardContent() {
   if (groups.length === 0) {
     return (
       <p className="text-sm text-zinc-600">
-        Спершу додайте групу в{" "}
-        <Link href="/catalog" className="underline">
-          каталозі
+        Спершу додайте групу у{" "}
+        <Link href="/add/catalog" className="underline">
+          вкладці «Гурти, учасниці, альбоми, теги»
         </Link>
         .
       </p>

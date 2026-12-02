@@ -11,9 +11,10 @@ type CollectionRow = {
   id: string;
   caption: string;
   image_path: string;
-  quantity: number;
+  /** Лише в колекції; у каталозі (view catalog_cards) цих колонок немає. */
+  quantity?: number;
   created_at: string;
-  status: CollectionStatus;
+  status?: CollectionStatus;
   group_id: string;
   group_name: string;
   group_kind: GroupKind;
@@ -24,22 +25,30 @@ type CollectionRow = {
 
 const COLUMNS =
   "id, caption, image_path, quantity, created_at, status, group_id, group_name, group_kind, member_id, member_name, album_title";
+const CATALOG_COLUMNS =
+  "id, caption, image_path, created_at, group_id, group_name, group_kind, member_id, member_name, album_title";
+
+/** Де шукаємо: колекція власника (view collection_cards) чи увесь каталог (catalog_cards). */
+export type ListScope = { kind: "collection"; ownerId: string } | { kind: "catalog" };
 
 // Спільний для основного й count-запиту, щоб вони не розходились.
 // Generic над PostgREST-білдером дає TS2589 (надто глибока інстанціація), тому один вузький any.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function applyFilters<T extends { eq: any; in: any; overlaps: any; ilike: any; gt: any }>(
   query: T,
-  ownerId: string,
+  scope: ListScope,
   f: CollectionFilters,
 ): T {
-  let q = query.eq("owner_id", ownerId).in("status", statusFilterValues(f.status));
+  let q = query;
+  if (scope.kind === "collection") {
+    q = q.eq("owner_id", scope.ownerId).in("status", statusFilterValues(f.status));
+  }
   if (f.groupId) q = q.eq("group_id", f.groupId);
   if (f.memberId) q = q.eq("member_id", f.memberId);
   if (f.albumId) q = q.eq("album_id", f.albumId);
   if (f.tagIds.length > 0) q = q.overlaps("tag_ids", f.tagIds);
   if (f.q) q = q.ilike("caption", captionPattern(f.q));
-  if (f.dup) q = q.gt("quantity", 1);
+  if (f.dup && scope.kind === "collection") q = q.gt("quantity", 1);
   return q;
 }
 
@@ -48,9 +57,9 @@ function toCardListItem(r: CollectionRow): CardListItem {
     id: r.id,
     caption: r.caption,
     image_path: r.image_path,
-    quantity: r.quantity,
+    quantity: r.quantity ?? 1,
     created_at: r.created_at,
-    status: r.status,
+    status: r.status ?? null,
     group: { id: r.group_id, name: r.group_name, kind: r.group_kind },
     member: r.member_id && r.member_name ? { id: r.member_id, name: r.member_name } : null,
     album_title: r.album_title,
@@ -68,12 +77,19 @@ export async function listCollection(
   ownerId: string,
   f: CollectionFilters,
 ): Promise<CollectionPage> {
+  return listPage({ kind: "collection", ownerId }, f);
+}
+
+/** Усі картки спільного каталогу (без статусів і кількостей). */
+export async function listCatalog(f: CollectionFilters): Promise<CollectionPage> {
+  return listPage({ kind: "catalog" }, f);
+}
+
+async function listPage(scope: ListScope, f: CollectionFilters): Promise<CollectionPage> {
+  const table = scope.kind === "collection" ? "collection_cards" : "catalog_cards";
+  const columns = scope.kind === "collection" ? COLUMNS : CATALOG_COLUMNS;
   const supabase = await createClient();
-  let query = applyFilters(
-    supabase.from("collection_cards").select(COLUMNS, { count: "exact" }),
-    ownerId,
-    f,
-  );
+  let query = applyFilters(supabase.from(table).select(columns, { count: "exact" }), scope, f);
   for (const k of sortSpec(f.sort)) {
     query = query.order(k.column, { ascending: k.ascending, nullsFirst: k.nullsFirst });
   }
@@ -81,19 +97,19 @@ export async function listCollection(
   const { data, error, count } = await query.range(from, to).returns<CollectionRow[]>();
 
   if (error && error.code !== "PGRST103") {
-    console.error("listCollection failed", error);
+    console.error("listPage failed", error);
     return { items: [], total: 0, outOfRange: false, error: true };
   }
 
   if (error || ((data ?? []).length === 0 && (count ?? 0) > 0)) {
     // Сторінка за межами діапазону: рахуємо total окремо.
     const head = await applyFilters(
-      supabase.from("collection_cards").select("id", { count: "exact", head: true }),
-      ownerId,
+      supabase.from(table).select("id", { count: "exact", head: true }),
+      scope,
       f,
     );
     if (head.error) {
-      console.error("listCollection count failed", head.error);
+      console.error("listPage count failed", head.error);
       return { items: [], total: 0, outOfRange: false, error: true };
     }
     const total = head.count ?? 0;
@@ -161,6 +177,26 @@ export async function listCollectionFacets(
   ownerId: string,
   groupId: string | null,
   status: StatusFilter = "owned",
+): Promise<Facets> {
+  return listFacets({ kind: "collection", ownerId }, groupId, status);
+}
+
+/** Групи (а для вибраної — учасниці й альбоми), які є в каталозі. */
+export async function listCatalogFacets(groupId: string | null): Promise<Facets> {
+  return listFacets({ kind: "catalog" }, groupId, "owned");
+}
+
+type Facets = {
+  groups: FacetGroup[];
+  members: FacetMember[];
+  albums: FacetAlbum[];
+  error: boolean;
+};
+
+async function listFacets(
+  scope: ListScope,
+  groupId: string | null,
+  status: StatusFilter,
 ): Promise<{
   groups: FacetGroup[];
   members: FacetMember[];
@@ -169,21 +205,17 @@ export async function listCollectionFacets(
 }> {
   const supabase = await createClient();
   const statuses = statusFilterValues(status);
+  const table = scope.kind === "collection" ? "collection_facets" : "catalog_facets";
+  const base = () => {
+    const q = supabase.from(table).select("kind, group_id, item_id, name, year, release_date");
+    return scope.kind === "collection"
+      ? q.eq("owner_id", scope.ownerId).in("status", statuses)
+      : q;
+  };
   const [groupsRes, childRes] = await Promise.all([
-    supabase
-      .from("collection_facets")
-      .select("kind, group_id, item_id, name, year, release_date")
-      .eq("owner_id", ownerId)
-      .in("status", statuses)
-      .eq("kind", "group")
-      .order("name")
-      .returns<FacetRow[]>(),
+    base().eq("kind", "group").order("name").returns<FacetRow[]>(),
     groupId
-      ? supabase
-          .from("collection_facets")
-          .select("kind, group_id, item_id, name, year, release_date")
-          .eq("owner_id", ownerId)
-          .in("status", statuses)
+      ? base()
           .eq("group_id", groupId)
           .in("kind", ["member", "album"])
           .order("name")

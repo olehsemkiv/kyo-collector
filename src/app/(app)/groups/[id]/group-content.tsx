@@ -99,8 +99,8 @@ export async function GroupContent({
         collectionBasePath={collectionHrefFor(!friend, friend?.username ?? "")}
         group={{ id: group.id, name: group.name, kind: group.kind }}
       />
-      <Link href={`/catalog?group=${group.id}`} className="inline-block text-sm text-zinc-600 underline">
-        Каталог
+      <Link href={`/add/catalog?group=${group.id}`} className="inline-block text-sm text-zinc-600 underline">
+        Керувати гуртом у каталозі
       </Link>
     </div>
   );

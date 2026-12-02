@@ -369,11 +369,11 @@ notify pgrst, 'reload schema';
 9. [ ] Ручна перевірка (нижче). Коміт за командою → push → перевірка живого сайту → **застосувати C1b** → ще раз перевірити створення, редагування й видалення.
 
 ### C2
-10. [ ] `catalog/similar.ts` + тести.
-11. [ ] Перенести керування каталогом у `/add/catalog` (шляхи, revalidatePath, redirect). Створити `/add`, `add/layout.tsx`, `similar-cards.tsx`, редирект `/cards/new`, оновити посилання.
-12. [ ] Перегляд каталогу `/catalog`: режим `catalog` у `CollectionView`/фільтрах/плитках, `listCatalog`, `listCatalogFacets`, `listMyStatuses`.
-13. [ ] Меню в `layout.tsx`.
-14. [ ] lint/test/build, ручна перевірка, коміт, push.
+10. [x] `catalog/similar.ts` + тести.
+11. [x] Перенести керування каталогом у `/add/catalog` (шляхи, revalidatePath, redirect). Створити `/add`, `add/layout.tsx`, `similar-cards.tsx`, редирект `/cards/new`, оновити посилання.
+12. [x] Перегляд каталогу `/catalog`: режим `catalog` у `CollectionView`/фільтрах/плитках, `listCatalog`, `listCatalogFacets`, `listMyStatuses`.
+13. [x] Меню в `layout.tsx`.
+14. [~] lint/test/build зелені; ручна перевірка в браузері, коміт і push — за користувачем.
 
 ## Як перевірити
 

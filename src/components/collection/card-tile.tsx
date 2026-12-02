@@ -2,22 +2,27 @@ import Link from "next/link";
 import { CardImage } from "@/components/card-image";
 import { cardSubtitle } from "@/lib/catalog/display";
 import type { CardListItem } from "@/lib/types/card";
+import type { CollectionStatus } from "@/lib/collection/status";
+import { AddToCollection } from "./add-to-collection";
 import { StatusBadge } from "./status-badge";
 
 export function CardTile({
   card,
   sizes,
   fromUsername,
+  catalogAction,
 }: {
   card: CardListItem;
   sizes: string;
   /** Колекція друга: сторінка картки покаже «← До колекції …». */
   fromUsername?: string;
+  /** Режим каталогу: під плиткою мій статус або «Додати в колекцію» (поза посиланням). */
+  catalogAction?: { myStatus: CollectionStatus | null };
 }) {
   const href = fromUsername
     ? `/cards/${card.id}?from=${encodeURIComponent(fromUsername)}`
     : `/cards/${card.id}`;
-  return (
+  const link = (
     <Link href={href} className="group block space-y-2">
       <div className="relative">
         <CardImage path={card.image_path} alt={card.caption} fit="cover" sizes={sizes} />
@@ -44,5 +49,18 @@ export function CardTile({
         </p>
       </div>
     </Link>
+  );
+  if (!catalogAction) return link;
+  return (
+    <div className="space-y-2">
+      {link}
+      {catalogAction.myStatus ? (
+        <p className="flex items-center gap-2 text-xs text-zinc-600">
+          У колекції · <StatusBadge status={catalogAction.myStatus} always />
+        </p>
+      ) : (
+        <AddToCollection cardId={card.id} caption={card.caption} compact />
+      )}
+    </div>
   );
 }

@@ -34,6 +34,10 @@ const nextConfig: NextConfig = {
       ...supabaseImagePatterns,
     ],
   },
+  async redirects() {
+    // Форма нової картки переїхала у вкладку «Додати» (query-параметри пробрасуються).
+    return [{ source: "/cards/new", destination: "/add", permanent: false }];
+  },
   turbopack: {
     rules: {
       "*.css": {

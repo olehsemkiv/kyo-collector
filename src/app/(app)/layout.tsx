@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { MainNav } from "./main-nav";
 import { HeaderUser } from "./header-user";
 import { FriendsAside } from "@/components/friends/friends-aside";
 import { FriendsBar } from "@/components/friends/friends-bar";
@@ -17,14 +18,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <Link href="/" className="font-semibold text-zinc-900">
             kyo-collector
           </Link>
-          <nav aria-label="Основна навігація" className="flex gap-4">
-            <Link href="/cards" className="text-sm text-zinc-600 hover:text-zinc-900">
-              Картки
-            </Link>
-            <Link href="/catalog" className="text-sm text-zinc-600 hover:text-zinc-900">
-              Каталог
-            </Link>
-          </nav>
+          <Suspense fallback={<div className="h-5 w-48" />}>
+              <MainNav />
+            </Suspense>
         </div>
         <Suspense fallback={<HeaderUserSkeleton />}>
           <HeaderUser />

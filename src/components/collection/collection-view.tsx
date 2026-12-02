@@ -10,7 +10,13 @@ import {
   type RawSearchParams,
 } from "@/lib/collection/params";
 import { pluralCards, totalPages } from "@/lib/collection/query-helpers";
-import { listCollection, listCollectionFacets } from "@/lib/collection/queries";
+import {
+  listCatalog,
+  listCatalogFacets,
+  listCollection,
+  listCollectionFacets,
+} from "@/lib/collection/queries";
+import { listMyStatuses } from "@/lib/collection/item-queries";
 import { StatusTabs } from "./status-tabs";
 import { ActiveFilterChips } from "./active-filter-chips";
 import { CollectionFilters } from "./collection-filters";
@@ -24,6 +30,7 @@ export async function CollectionView({
   isOwner,
   ownerName,
   fromUsername,
+  catalog,
 }: {
   ownerId: string;
   basePath: string;
@@ -32,13 +39,19 @@ export async function CollectionView({
   ownerName?: string;
   /** Колекція друга: плитки ведуть на картку з `?from=<username>`. */
   fromUsername?: string;
+  /** Режим каталогу: усі картки спільного каталогу, без статусів/дублікатів; на плитках — мій статус або «Додати в колекцію». */
+  catalog?: { userId: string };
 }) {
-  const parsed = parseCollectionParams(rawParams);
+  const mode = catalog ? "catalog" : "collection";
+  const parsed = parseCollectionParams(rawParams, { mode });
+  const loadFacets = (groupId: string | null) =>
+    catalog ? listCatalogFacets(groupId) : listCollectionFacets(ownerId, groupId, parsed.status);
+  const loadPage = (f: typeof parsed) => (catalog ? listCatalog(f) : listCollection(ownerId, f));
   // Основний запит стартує паралельно з фасетами. Якщо санітизація щось змінила, перезапитуємо.
   const [facets, tags, firstPage] = await Promise.all([
-    listCollectionFacets(ownerId, parsed.groupId, parsed.status),
+    loadFacets(parsed.groupId),
     listTags(),
-    listCollection(ownerId, parsed),
+    loadPage(parsed),
   ]);
   const filters = sanitizeCollectionFilters(parsed, {
     groupIds: new Set(facets.groups.map((g) => g.id)),
@@ -48,19 +61,22 @@ export async function CollectionView({
   const page =
     JSON.stringify(filters) === JSON.stringify(parsed)
       ? firstPage
-      : await listCollection(ownerId, filters);
+      : await loadPage(filters);
   const { items, total, outOfRange } = page;
   const active = hasActiveFilters(filters);
 
   if (page.error || facets.error) {
     return (
       <p className="text-sm text-red-700" role="alert">
-        Не вдалося завантажити колекцію. Спробуйте оновити сторінку.
+        Не вдалося завантажити {catalog ? "каталог" : "колекцію"}. Спробуйте оновити сторінку.
       </p>
     );
   }
 
-  const tabs = <StatusTabs basePath={basePath} filters={filters} />;
+  const tabs = catalog ? null : <StatusTabs basePath={basePath} filters={filters} />;
+  const myStatuses = catalog
+    ? await listMyStatuses(catalog.userId, items.map((c) => c.id))
+    : undefined;
 
   if (total === 0 && !active) {
     const who = ownerName ?? "цього користувача";
@@ -73,12 +89,19 @@ export async function CollectionView({
       <div className="space-y-4">
         {tabs}
         <div className="space-y-2 text-sm text-zinc-600">
-          {filters.status !== "owned" ? (
+          {catalog ? (
+            <>
+              <p>У каталозі ще немає карток</p>
+              <Link href="/add" className="underline">
+                Додати першу картку
+              </Link>
+            </>
+          ) : filters.status !== "owned" ? (
             <p>{empty[filters.status]}</p>
           ) : isOwner ? (
             <>
               <p>Карток ще немає</p>
-              <Link href="/cards/new" className="underline">
+              <Link href="/add" className="underline">
                 Додати першу картку
               </Link>
             </>
@@ -99,6 +122,7 @@ export async function CollectionView({
     <div className="grid grid-cols-1 gap-8 md:grid-cols-[16rem_1fr]">
       <CollectionFilters
         formKey={canonical}
+        mode={mode}
         basePath={basePath}
         filters={filters}
         groups={facets.groups}
@@ -137,7 +161,7 @@ export async function CollectionView({
           </div>
         ) : (
           <>
-            <CollectionGrid items={items} fromUsername={fromUsername} />
+            <CollectionGrid items={items} fromUsername={fromUsername} myStatuses={myStatuses} />
             <Pagination basePath={basePath} filters={filters} total={total} />
           </>
         )}
