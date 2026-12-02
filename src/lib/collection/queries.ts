@@ -37,6 +37,18 @@ function applyFilters<T extends { eq: any; overlaps: any; ilike: any; gt: any }>
   return q;
 }
 
+function toCardListItem(r: CollectionRow): CardListItem {
+  return {
+    id: r.id,
+    caption: r.caption,
+    image_path: r.image_path,
+    quantity: r.quantity,
+    created_at: r.created_at,
+    group: { id: r.group_id, name: r.group_name },
+    member: r.member_id && r.member_name ? { id: r.member_id, name: r.member_name } : null,
+  };
+}
+
 export type CollectionPage = {
   items: CardListItem[];
   total: number;
@@ -80,16 +92,29 @@ export async function listCollection(
     return { items: [], total, outOfRange: total > 0, error: false };
   }
 
-  const items: CardListItem[] = (data ?? []).map((r) => ({
-    id: r.id,
-    caption: r.caption,
-    image_path: r.image_path,
-    quantity: r.quantity,
-    created_at: r.created_at,
-    group: { id: r.group_id, name: r.group_name },
-    member: r.member_id && r.member_name ? { id: r.member_id, name: r.member_name } : null,
-  }));
+  const items = (data ?? []).map(toCardListItem);
   return { items, total: count ?? 0, outOfRange: false, error: false };
+}
+
+/** Найновіші додані картки власника (за created_at). */
+export async function listRecentCards(
+  ownerId: string,
+  limit = 12,
+): Promise<{ items: CardListItem[]; error: boolean }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("collection_cards")
+    .select(COLUMNS)
+    .eq("owner_id", ownerId)
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(limit)
+    .returns<CollectionRow[]>();
+  if (error) {
+    console.error("listRecentCards failed", error);
+    return { items: [], error: true };
+  }
+  return { items: (data ?? []).map(toCardListItem), error: false };
 }
 
 export type FacetGroup = { id: string; name: string };

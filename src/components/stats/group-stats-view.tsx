@@ -1,0 +1,121 @@
+import Link from "next/link";
+import { buildCollectionHref, parseCollectionParams } from "@/lib/collection/params";
+import { listAlbumStats, listMemberStats } from "@/lib/stats/queries";
+import {
+  CARD_FORMS,
+  COPY_FORMS,
+  MEMBER_FORMS,
+  albumItems,
+  bucketSlices,
+  countsLabel,
+  memberItems,
+  plural,
+  toSlices,
+  totals,
+} from "@/lib/stats/slices";
+import { StatsBreakdown } from "./stats-breakdown";
+
+export async function GroupStatsView({
+  ownerId,
+  isOwner,
+  ownerName,
+  group,
+}: {
+  ownerId: string;
+  isOwner: boolean;
+  ownerName?: string;
+  group: { id: string; name: string };
+}) {
+  const [albums, members] = await Promise.all([
+    listAlbumStats(ownerId, group.id),
+    listMemberStats(ownerId, group.id),
+  ]);
+
+  const title = <h1 className="break-words text-2xl font-semibold text-zinc-900">{group.name}</h1>;
+
+  if (albums.error || members.error) {
+    return (
+      <div className="space-y-4">
+        {title}
+        <p className="text-sm text-red-700" role="alert">
+          Не вдалося завантажити статистику. Спробуйте оновити сторінку.
+        </p>
+      </div>
+    );
+  }
+
+  const total = totals(albums.rows);
+  if (total.cards === 0) {
+    return (
+      <div className="space-y-4">
+        {title}
+        <div className="space-y-2 text-sm text-zinc-600">
+          {isOwner ? (
+            <>
+              <p>У вас ще немає карток цієї групи</p>
+              <Link href="/cards/new" className="underline">
+                Додати картку
+              </Link>
+            </>
+          ) : (
+            <p>У {ownerName ?? "цього користувача"} немає карток цієї групи</p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const albumAll = albumItems(albums.rows, group.id);
+  const memberAll = memberItems(members.rows);
+  const albumSlices = toSlices(bucketSlices(albumAll));
+  const memberSlices = toSlices(
+    bucketSlices(memberAll, {
+      otherLabel: (k) => `Інші (${k} ${plural(k, MEMBER_FORMS)})`,
+    }),
+  );
+  const cardsText = `${total.cards} ${plural(total.cards, CARD_FORMS)}`;
+  const copiesText =
+    total.copies !== total.cards ? ` (${total.copies} ${plural(total.copies, COPY_FORMS)})` : "";
+
+  return (
+    <div className="space-y-8">
+      <div className="space-y-2">
+        {title}
+        <p className="text-sm text-zinc-700">
+          {isOwner
+            ? `У вас ${cardsText} цієї групи${copiesText}`
+            : `У колекції ${ownerName ?? "користувача"} — ${countsLabel(total)}`}
+        </p>
+        {isOwner && (
+          <Link
+            href={buildCollectionHref("/cards", {
+              ...parseCollectionParams({}),
+              groupId: group.id,
+            })}
+            className="text-sm text-zinc-600 underline"
+          >
+            Переглянути в колекції →
+          </Link>
+        )}
+      </div>
+      <div className="grid gap-10 md:grid-cols-2">
+        <StatsBreakdown
+          title="За альбомами"
+          slices={albumSlices}
+          items={albumAll}
+          total={totals(albumAll)}
+          showGroupColumn={false}
+          unitLabel="альбомами"
+        />
+        <StatsBreakdown
+          title="За учасницями"
+          slices={memberSlices}
+          items={memberAll}
+          total={totals(memberAll)}
+          showGroupColumn={false}
+          unitLabel="учасницями"
+        />
+      </div>
+    </div>
+  );
+}

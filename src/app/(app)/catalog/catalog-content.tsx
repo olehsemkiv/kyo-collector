@@ -72,6 +72,12 @@ export async function CatalogContent({ searchParams }: { searchParams: SearchPar
                 canEdit={selected.group.created_by === user.id}
                 confirmText={`Видалити групу «${selected.group.name}»?`}
               />
+              <Link
+                href={`/groups/${selected.group.id}`}
+                className="-mt-4 inline-block text-sm text-zinc-600 underline"
+              >
+                Статистика групи →
+              </Link>
 
               <div className="space-y-3">
                 <h2 className="text-sm font-medium uppercase tracking-wide text-zinc-500">

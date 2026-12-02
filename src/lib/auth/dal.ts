@@ -27,7 +27,11 @@ export const requireUser = cache(async (): Promise<CurrentUser> => {
     .eq("id", claims.sub)
     .maybeSingle<Profile>();
 
-  if (profileError) console.error("requireUser: profile query failed", profileError);
+  if (profileError) {
+    // Збій БД не повинен розлогінювати: кидаємо, обробить error.tsx.
+    console.error("requireUser: profile query failed", profileError);
+    throw new Error("Не вдалося завантажити профіль");
+  }
   // RLS повернула порожньо: email вилучено зі списку (або профілю немає).
   if (!profile) redirect("/auth/signout?error=not_allowed");
 

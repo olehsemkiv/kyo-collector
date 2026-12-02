@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizeUsername, validateProfileInput } from "./validation";
+import { isValidUsername, normalizeUsername, validateProfileInput } from "./validation";
 
 describe("normalizeUsername", () => {
   it("trim + lowercase", () => expect(normalizeUsername("  AbC_1 ")).toBe("abc_1"));
@@ -94,5 +94,32 @@ describe("validateProfileInput: межі та крайні випадки", () =
   });
   it("normalizeUsername не змінює вже нормалізоване", () => {
     expect(normalizeUsername("abc_1")).toBe("abc_1");
+  });
+});
+
+describe("isValidUsername", () => {
+  it("приймає валідні", () => expect(isValidUsername("ann_1")).toBe(true));
+  it("відхиляє невалідні", () => {
+    for (const u of ["An", "ann-1", "a".repeat(21), "../x", "", "A!"]) {
+      expect(isValidUsername(u)).toBe(false);
+    }
+  });
+});
+
+describe("isValidUsername (межі)", () => {
+  it("довжина 2/3/20/21", () => {
+    expect(isValidUsername("ab")).toBe(false);
+    expect(isValidUsername("abc")).toBe(true);
+    expect(isValidUsername("a".repeat(20))).toBe(true);
+    expect(isValidUsername("a".repeat(21))).toBe(false);
+  });
+  it("символи: цифри, _, регістр, пробіли, юнікод, перенос рядка", () => {
+    expect(isValidUsername("___")).toBe(true);
+    expect(isValidUsername("123")).toBe(true);
+    expect(isValidUsername("ABC")).toBe(false);
+    expect(isValidUsername(" abc")).toBe(false);
+    expect(isValidUsername("abc\n")).toBe(false);
+    expect(isValidUsername("абв")).toBe(false);
+    expect(isValidUsername("a.b")).toBe(false);
   });
 });

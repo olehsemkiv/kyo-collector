@@ -6,8 +6,14 @@ export async function HeaderUser() {
   const { profile } = await requireUser();
   return (
     <div className="flex items-center gap-3 text-sm">
-      <Avatar url={profile.avatar_url} name={profile.display_name} />
-      <span className="text-zinc-900">{profile.display_name}</span>
+      <Link
+        href={`/u/${profile.username}`}
+        aria-label="Мій профіль"
+        className="flex items-center gap-3 text-zinc-900"
+      >
+        <Avatar url={profile.avatar_url} name={profile.display_name} alt="" />
+        <span>{profile.display_name}</span>
+      </Link>
       <Link href="/settings" className="text-zinc-600 hover:text-zinc-900">
         Налаштування
       </Link>

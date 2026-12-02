@@ -88,3 +88,19 @@ export const listAllAlbums = cache(async (): Promise<Album[]> => {
   if (error) console.error("listAllAlbums failed", error);
   return data ?? [];
 });
+
+export const getGroupBasic = cache(
+  async (groupId: string): Promise<{ id: string; name: string } | null> => {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("groups")
+      .select("id, name")
+      .eq("id", groupId)
+      .maybeSingle<{ id: string; name: string }>();
+    if (error) {
+      console.error("getGroupBasic failed", error);
+      throw new Error("Не вдалося завантажити групу");
+    }
+    return data;
+  },
+);

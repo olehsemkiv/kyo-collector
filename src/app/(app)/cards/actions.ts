@@ -57,6 +57,13 @@ function cardParams(d: CardInput) {
   };
 }
 
+// Статистика живе на /, /u/[username] і /groups/[id]; layout-wide не потрібен.
+function revalidateStats() {
+  revalidatePath("/");
+  revalidatePath("/u/[username]", "page");
+  revalidatePath("/groups/[id]", "page");
+}
+
 export async function createCard(
   _prev: CardFormState,
   formData: FormData,
@@ -75,6 +82,7 @@ export async function createCard(
   const id = res.data;
 
   revalidatePath("/cards");
+  revalidateStats();
   redirect(`/cards/${id}`);
 }
 
@@ -110,6 +118,7 @@ export async function updateCard(
 
   revalidatePath("/cards");
   revalidatePath(`/cards/${id}`);
+  revalidateStats();
   return { status: "success", message: "Збережено" };
 }
 
@@ -138,5 +147,6 @@ export async function deleteCard(
   }
 
   revalidatePath("/cards");
+  revalidateStats();
   redirect("/cards");
 }

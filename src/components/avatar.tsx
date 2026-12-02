@@ -11,10 +11,12 @@ export function Avatar({
   url,
   name,
   size = 32,
+  alt,
 }: {
   url: string | null;
   name: string;
   size?: number;
+  alt?: string;
 }) {
   const style = { width: size, height: size };
   if (!url || !isRenderableAvatarUrl(url, process.env.NEXT_PUBLIC_SUPABASE_URL)) {
@@ -31,7 +33,7 @@ export function Avatar({
   return (
     <Image
       src={url}
-      alt={name}
+      alt={alt ?? name}
       width={size}
       height={size}
       style={style}

@@ -6,6 +6,11 @@ export type ProfileValidation =
 
 const USERNAME_RE = /^[a-z0-9_]{3,20}$/;
 
+/** Той самий regex, що й check-обмеження username у БД. */
+export function isValidUsername(value: string): boolean {
+  return USERNAME_RE.test(value);
+}
+
 export function normalizeUsername(value: string): string {
   return value.trim().toLowerCase();
 }

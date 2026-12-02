@@ -1,0 +1,140 @@
+import Link from "next/link";
+import { Avatar } from "@/components/avatar";
+import { CollectionGrid } from "@/components/collection/collection-grid";
+import type { RawSearchParams } from "@/lib/collection/params";
+import { listRecentCards } from "@/lib/collection/queries";
+import { parseStatsParams, sanitizeStatsGroup } from "@/lib/stats/params";
+import { listAlbumStats } from "@/lib/stats/queries";
+import {
+  albumItems,
+  bucketSlices,
+  countsLabel,
+  groupTotals,
+  toSlices,
+  totals,
+} from "@/lib/stats/slices";
+import type { Profile } from "@/lib/types/profile";
+import { GroupSwitcher } from "./group-switcher";
+import { StatsBreakdown } from "./stats-breakdown";
+
+export async function ProfileView({
+  owner,
+  isOwner,
+  basePath,
+  rawParams,
+}: {
+  owner: Profile;
+  isOwner: boolean;
+  basePath: string;
+  rawParams: RawSearchParams;
+}) {
+  const [stats, recent] = await Promise.all([listAlbumStats(owner.id), listRecentCards(owner.id, 12)]);
+
+  const header = (
+    <div className="flex flex-wrap items-center gap-4">
+      <Avatar url={owner.avatar_url} name={owner.display_name} size={96} />
+      <div className="min-w-0 space-y-1">
+        <h1 className="break-words text-2xl font-semibold text-zinc-900">{owner.display_name}</h1>
+        <p className="text-sm text-zinc-500">@{owner.username}</p>
+        {!stats.error && stats.rows.length > 0 && (
+          <p className="text-sm text-zinc-700">{countsLabel(totals(stats.rows))}</p>
+        )}
+        {isOwner && (
+          <Link href="/settings" className="text-sm text-zinc-600 underline">
+            Налаштування
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+
+  if (stats.error) {
+    return (
+      <div className="space-y-8">
+        {header}
+        <p className="text-sm text-red-700" role="alert">
+          Не вдалося завантажити статистику. Спробуйте оновити сторінку.
+        </p>
+      </div>
+    );
+  }
+
+  const all = totals(stats.rows);
+  if (all.cards === 0) {
+    return (
+      <div className="space-y-8">
+        {header}
+        <div className="space-y-2 text-sm text-zinc-600">
+          {isOwner ? (
+            <>
+              <p>Карток ще немає</p>
+              <Link href="/cards/new" className="underline">
+                Додати першу картку
+              </Link>
+            </>
+          ) : (
+            <p>У {owner.display_name} ще немає карток</p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  const groups = groupTotals(stats.rows);
+  const groupId = sanitizeStatsGroup(
+    parseStatsParams(rawParams).groupId,
+    new Set(groups.map((g) => g.id)),
+  );
+  const groupName = groups.find((g) => g.id === groupId)?.name;
+  const items = albumItems(stats.rows, groupId);
+  const slices = toSlices(bucketSlices(items));
+
+  return (
+    <div className="space-y-10">
+      {header}
+
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="text-lg font-semibold text-zinc-900">Колекція за альбомами</h2>
+          {groupId && isOwner && (
+            <Link href={`/groups/${groupId}`} className="text-sm text-zinc-600 underline">
+              Сторінка групи →
+            </Link>
+          )}
+        </div>
+        <GroupSwitcher
+          basePath={basePath}
+          groups={groups}
+          activeGroupId={groupId}
+          totalCards={all.cards}
+        />
+        <StatsBreakdown
+          title={groupName ?? "Усі групи"}
+          slices={slices}
+          items={items}
+          total={totals(items)}
+          showGroupColumn={groupId === null}
+          unitLabel="альбомами"
+        />
+      </section>
+
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <h2 className="text-lg font-semibold text-zinc-900">Останні додані</h2>
+          {isOwner && (
+            <Link href="/cards" className="text-sm text-zinc-600 underline">
+              Уся колекція →
+            </Link>
+          )}
+        </div>
+        {recent.error ? (
+          <p className="text-sm text-red-700" role="alert">
+            Не вдалося завантажити останні картки. Спробуйте оновити сторінку.
+          </p>
+        ) : (
+          <CollectionGrid items={recent.items} />
+        )}
+      </section>
+    </div>
+  );
+}

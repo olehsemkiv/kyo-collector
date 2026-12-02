@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/dal";
 import { isUuid } from "@/lib/catalog/validation";
@@ -36,7 +37,15 @@ export async function CardDetailContent({
       <h1 className="break-words text-2xl font-semibold text-zinc-900">{card.caption}</h1>
       <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">
         <dt className="text-zinc-500">Група</dt>
-        <dd className="text-zinc-900">{card.group.name}</dd>
+        <dd className="text-zinc-900">
+          {isOwner ? (
+            <Link href={`/cards?group=${card.group.id}`} className="underline">
+              {card.group.name}
+            </Link>
+          ) : (
+            card.group.name
+          )}
+        </dd>
         <dt className="text-zinc-500">Учасниця</dt>
         <dd className="text-zinc-900">{card.member?.name ?? "— вся група —"}</dd>
         <dt className="text-zinc-500">Альбом</dt>
