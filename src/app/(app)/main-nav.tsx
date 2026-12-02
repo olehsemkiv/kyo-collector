@@ -2,19 +2,21 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { navSection, type NavSection } from "@/lib/nav";
 
-const ITEMS = [
-  { href: "/cards", label: "Колекція", match: (p: string) => p.startsWith("/cards") || (p.startsWith("/u/") && p.endsWith("/collection")) },
-  { href: "/catalog", label: "Каталог", match: (p: string) => p.startsWith("/catalog") },
-  { href: "/add", label: "Додати", match: (p: string) => p.startsWith("/add") },
+const ITEMS: { href: string; label: string; section: NavSection }[] = [
+  { href: "/cards", label: "Колекція", section: "collection" },
+  { href: "/groups", label: "Мої гурти", section: "groups" },
+  { href: "/catalog", label: "Каталог", section: "catalog" },
+  { href: "/add", label: "Додати", section: "add" },
 ];
 
 export function MainNav() {
-  const pathname = usePathname();
+  const current = navSection(usePathname());
   return (
-    <nav aria-label="Основна навігація" className="flex gap-4">
+    <nav aria-label="Основна навігація" className="flex flex-wrap gap-x-4 gap-y-1">
       {ITEMS.map((i) => {
-        const active = i.match(pathname);
+        const active = i.section === current;
         return (
           <Link
             key={i.href}

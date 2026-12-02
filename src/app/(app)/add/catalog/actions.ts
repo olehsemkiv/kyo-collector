@@ -22,6 +22,12 @@ import {
   type NameValidation,
 } from "@/lib/catalog/validation";
 
+/** Сторінки гуртів (мої й друзів) показують дані каталогу: обкладинки, назви, учасниць. */
+function revalidateGroupPages() {
+  revalidatePath("/groups", "layout");
+  revalidatePath("/u/[username]/groups", "layout");
+}
+
 export type CatalogFormState = {
   status: "idle" | "success" | "error";
   message?: string;
@@ -59,6 +65,7 @@ function finish(
   revalidatePath("/add/catalog");
   revalidatePath("/add");
   revalidatePath("/catalog");
+  revalidateGroupPages();
   return { status: "success" };
 }
 
@@ -103,7 +110,7 @@ export async function setGroupKind(
     .select("id");
   const state = finish(res, "group", "update", "name");
   if (state.status === "success") {
-    revalidatePath(`/groups/${id}`);
+    revalidateGroupPages();
     revalidatePath("/cards");
     revalidatePath("/add");
     revalidatePath("/catalog");
@@ -345,7 +352,7 @@ async function writeCatalogImage(
   revalidatePath("/add/catalog");
   revalidatePath("/add");
   revalidatePath("/catalog");
-  if (kind === "member" && current.group_id) revalidatePath(`/groups/${current.group_id}`);
+  revalidateGroupPages();
   return { status: "success" };
 }
 

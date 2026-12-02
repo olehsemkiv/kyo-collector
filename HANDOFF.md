@@ -1,6 +1,6 @@
 # HANDOFF — kyo-collector
 
-> Читай цей файл на початку нової сесії. Оновлено: 2026-12-03, після фідбеку №1, етапів A, B, C1.
+> Читай цей файл на початку нової сесії. Оновлено: 2026-12-03, після фідбеку №1, етапів A, B, C1, C2, D (D ще не закомічено).
 > Користувач пише українською — відповідай українською.
 
 ## 1. Де ми зараз (коротко)
@@ -57,6 +57,7 @@
 - План і рішення: `docs/plan.md` (розділ «Відомі обмеження» в кінці), фічі: `docs/features/01…06-*.md`.
 - Міграції (застосовані в цьому порядку): `supabase/migrations/20261202…_auth_profiles.sql`, `…03_catalog.sql`, `…04_cards.sql`, `…05_collection.sql`, `…06_stats.sql`, `…07_friends.sql`, `…08_collection_album_title.sql`, `…09_catalog_extras.sql`, `…10_catalog_cards.sql`, `…11_catalog_cards_cleanup.sql` (C1b; застосовано після деплою C1). `supabase/dev/rollback_catalog_cards_c1.sql` після C1b НЕ працює. Нова міграція = новий файл, ідемпотентна, застосовується вручну.
 - Dev-скрипти тестових даних: `supabase/dev/seed_collection.sql` / `cleanup_collection_seed.sql` (120 карток), `seed_stats.sql` / `cleanup_stats_seed.sql` (71 картка / 73 копії, відомі відсотки). Підписи `[seed] …`; cleanup чіпає лише `[seed]`. У базі є **справжні** картки користувачів — їх не чіпати.
+- Маршрути (етап D): `/groups` — «Мої гурти»; `/groups/[id]` (`?member=&album=`) — біндер гурту; `/groups/[id]/stats` — діаграми; те саме для друга під `/u/<username>/groups[/<id>[/stats]]` (свій username — мій вигляд без редиректу). `/groups/<id>?user=<x>` редіректить (next.config.ts) на `/u/<x>/groups/<id>`. Логіка: `src/lib/groups/{binder,my-groups,owner,switcher}.ts`, `src/lib/nav.ts`, компоненти `src/components/groups/`. Міграцій немає. Не перевірено в браузері.
 - Маршрути: `/cards` — моя колекція; `/catalog` — перегляд каталогу; `/add` — нова картка; `/add/catalog` — керування гуртами/учасницями/альбомами/тегами; `/cards/new` → редірект на `/add` (`next.config.ts`).
 - Код: `src/app/(app)/…` (сторінки), `src/components/{collection,stats,friends}`, `src/lib/{auth,supabase,catalog,cards,collection,stats,friends,profile}`.
 - Стек: Next 16.4.6, React 19.3, Tailwind 4, @supabase/ssr 0.12, supabase-js 2.120, recharts 3.11 (+ react-is 19), vitest 4. Тести: `npm run test` (503 зелені), `npm run lint`, `npm run build`.

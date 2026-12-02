@@ -36,7 +36,17 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     // Форма нової картки переїхала у вкладку «Додати» (query-параметри пробрасуються).
-    return [{ source: "/cards/new", destination: "/add", permanent: false }];
+    return [
+      { source: "/cards/new", destination: "/add", permanent: false },
+      // Старі посилання на гурт друга: /groups/<id>?user=<username> -> /u/<username>/groups/<id>.
+      {
+        source: "/groups/:id",
+        // Next сам обгортає value у ^…$, тож `?user=ann!!` не збігається.
+        has: [{ type: "query", key: "user", value: "(?<user>[A-Za-z0-9_]{3,20})" }],
+        destination: "/u/:user/groups/:id",
+        permanent: false,
+      },
+    ];
   },
   turbopack: {
     rules: {

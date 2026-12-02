@@ -6,14 +6,17 @@ export function CollectionGrid({
   items,
   fromUsername,
   myStatuses,
+  className = "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4",
 }: {
   items: CardListItem[];
   fromUsername?: string;
   /** Лише в каталозі: мої статуси карток (немає запису — кнопка «Додати в колекцію»). */
   myStatuses?: Map<string, CollectionStatus>;
+  /** Колонки сітки (Tailwind grid-cols-*). */
+  className?: string;
 }) {
   return (
-    <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+    <ul className={`grid gap-4 ${className}`}>
       {items.map((c) => (
         <li key={c.id} className="min-w-0">
           <CardTile

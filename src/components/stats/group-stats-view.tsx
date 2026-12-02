@@ -19,12 +19,15 @@ export async function GroupStatsView({
   owner,
   collectionBasePath,
   group,
+  hideTitle = false,
 }: {
   ownerId: string;
   /** null = поточний користувач. */
   owner: { username: string; display_name: string } | null;
   collectionBasePath: string;
   group: { id: string; name: string; kind?: "group" | "solo" };
+  /** `<h1>` вже є в шапці сторінки гурту. */
+  hideTitle?: boolean;
 }) {
   const isSolo = group.kind === "solo";
   const isOwner = owner === null;
@@ -33,7 +36,7 @@ export async function GroupStatsView({
     listMemberStats(ownerId, group.id),
   ]);
 
-  const title = <h1 className="break-words text-2xl font-semibold text-zinc-900">{group.name}</h1>;
+  const title = hideTitle ? null : <h1 className="break-words text-2xl font-semibold text-zinc-900">{group.name}</h1>;
 
   if (albums.error || members.error) {
     return (

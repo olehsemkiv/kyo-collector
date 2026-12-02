@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { CollectionGrid } from "@/components/collection/collection-grid";
-import { friendCollectionHref, groupStatsHref } from "@/lib/friends/links";
+import { friendCollectionHref, groupHref, groupsBaseHref } from "@/lib/friends/links";
 import type { RawSearchParams } from "@/lib/collection/params";
 import { listRecentCards } from "@/lib/collection/queries";
 import { parseStatsParams, sanitizeStatsGroup } from "@/lib/stats/params";
@@ -84,6 +84,7 @@ export async function ProfileView({
     );
   }
 
+  const groupsBase = groupsBaseHref(isOwner ? null : owner.username);
   const groups = groupTotals(stats.rows);
   const groupId = sanitizeStatsGroup(
     parseStatsParams(rawParams).groupId,
@@ -108,14 +109,16 @@ export async function ProfileView({
           <h2 className="text-lg font-semibold text-zinc-900">
             {groupId ? "Колекція за альбомами" : "Колекція за групами"}
           </h2>
-          {groupId && (
-            <Link
-              href={groupStatsHref(groupId, isOwner ? null : owner.username)}
-              className="text-sm text-zinc-600 underline"
-            >
-              Сторінка групи →
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            {groupId && (
+              <Link href={groupHref(groupsBase, groupId)} className="text-zinc-600 underline">
+                Сторінка групи →
+              </Link>
+            )}
+            <Link href={groupsBase} className="text-zinc-600 underline">
+              Усі гурти →
             </Link>
-          )}
+          </div>
         </div>
         <GroupSwitcher
           basePath={basePath}

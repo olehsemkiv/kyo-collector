@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseUserParam, parseUsernameSegment } from "./params";
+import { parseUsernameSegment } from "./params";
 
 describe("parseUsernameSegment (edge)", () => {
   it("великі літери й змішаний регістр -> нижній", () => {
@@ -33,33 +33,5 @@ describe("parseUsernameSegment (edge)", () => {
   });
   it("пробіли навколо обрізаються (у т.ч. закодовані)", () => {
     expect(parseUsernameSegment("%20ann%20")).toBe("ann");
-  });
-});
-
-describe("parseUserParam (edge)", () => {
-  it("порожній масив / [''] / перший порожній -> none", () => {
-    expect(parseUserParam({ user: [] })).toEqual({ kind: "none" });
-    expect(parseUserParam({ user: [""] })).toEqual({ kind: "none" });
-    expect(parseUserParam({ user: ["", "ann"] })).toEqual({ kind: "none" });
-  });
-  it("береться лише перше значення масиву", () => {
-    expect(parseUserParam({ user: ["bad!", "ann"] })).toEqual({ kind: "invalid" });
-    expect(parseUserParam({ user: ["ANN", "bo"] })).toEqual({ kind: "user", username: "ann" });
-  });
-  it("лише пробіли -> invalid (не none)", () => {
-    expect(parseUserParam({ user: "   " })).toEqual({ kind: "invalid" });
-  });
-  it("кирилиця, %, слеш, довге -> invalid", () => {
-    for (const v of ["Аня", "%41nn", "a/b", "ann\n x", "x".repeat(1000), "a".repeat(21)]) {
-      expect(parseUserParam({ user: v })).toEqual({ kind: "invalid" });
-    }
-  });
-  it("межі довжини", () => {
-    expect(parseUserParam({ user: "abc" })).toEqual({ kind: "user", username: "abc" });
-    expect(parseUserParam({ user: "a".repeat(20) })).toEqual({ kind: "user", username: "a".repeat(20) });
-    expect(parseUserParam({ user: "ab" })).toEqual({ kind: "invalid" });
-  });
-  it("власні ключі прототипу (constructor/toString) не вважаються user", () => {
-    expect(parseUserParam(Object.create({ user: "ann" }))).toEqual({ kind: "none" });
   });
 });

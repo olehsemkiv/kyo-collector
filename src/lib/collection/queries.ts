@@ -1,11 +1,11 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
-import type { CardListItem } from "@/lib/types/card";
+import type { CardListItem, GroupCard } from "@/lib/types/card";
 import type { GroupKind } from "@/lib/types/catalog";
 import { COLLECTION_PAGE_SIZE, type CollectionFilters } from "./params";
 import { compareAlbumsByRelease } from "@/lib/catalog/album-date";
 import { captionPattern, pageRange, sortSpec } from "./query-helpers";
-import { COUNTED_STATUSES, statusFilterValues, type CollectionStatus, type StatusFilter } from "./status";
+import { COUNTED_STATUSES, OWNED_STATUSES, statusFilterValues, type CollectionStatus, type StatusFilter } from "./status";
 
 type CollectionRow = {
   id: string;
@@ -21,6 +21,7 @@ type CollectionRow = {
   member_id: string | null;
   member_name: string | null;
   album_title: string | null;
+  album_id?: string | null;
 };
 
 const COLUMNS =
@@ -140,6 +141,36 @@ export async function listRecentCards(
     return { items: [], error: true };
   }
   return { items: (data ?? []).map(toCardListItem), error: false };
+}
+
+export const GROUP_CARDS_LIMIT = 1000;
+
+/** Усі картки гурту в колекції власника (have + shipping), без пагінації: для групування за альбомами. */
+export async function listGroupCollectionCards(
+  ownerId: string,
+  groupId: string,
+): Promise<{ items: GroupCard[]; truncated: boolean; error: boolean }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("collection_cards")
+    .select(`${COLUMNS}, album_id`)
+    .eq("owner_id", ownerId)
+    .eq("group_id", groupId)
+    .in("status", [...OWNED_STATUSES])
+    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(GROUP_CARDS_LIMIT)
+    .returns<CollectionRow[]>();
+  if (error) {
+    console.error("listGroupCollectionCards failed", error);
+    return { items: [], truncated: false, error: true };
+  }
+  const rows = data ?? [];
+  return {
+    items: rows.map((r) => ({ ...toCardListItem(r), album_id: r.album_id ?? null })),
+    truncated: rows.length >= GROUP_CARDS_LIMIT,
+    error: false,
+  };
 }
 
 export type FacetGroup = { id: string; name: string };

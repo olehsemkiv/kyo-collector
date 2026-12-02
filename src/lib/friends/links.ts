@@ -6,9 +6,27 @@ export function friendCollectionHref(username: string): string {
   return `/u/${username}/collection`;
 }
 
-/** Сторінка статистики групи; `username = null` — власна (поточного користувача). */
-export function groupStatsHref(groupId: string, username: string | null): string {
-  return username ? `/groups/${groupId}?user=${username}` : `/groups/${groupId}`;
+/** Базовий шлях гуртів: `/groups` для себе, інакше `/u/<username>/groups`. */
+export function groupsBaseHref(username: string | null): string {
+  return username ? `/u/${encodeURIComponent(username)}/groups` : "/groups";
+}
+
+/** Сторінка гурту (картки за альбомами). Порожні фільтри не пишемо, порядок стабільний. */
+export function groupHref(
+  basePath: string,
+  groupId: string,
+  opts: { memberId?: string | null; albumId?: string | null } = {},
+): string {
+  const sp = new URLSearchParams();
+  if (opts.memberId) sp.set("member", opts.memberId);
+  if (opts.albumId) sp.set("album", opts.albumId);
+  const qs = sp.toString();
+  return `${basePath}/${groupId}${qs ? `?${qs}` : ""}`;
+}
+
+/** Статистика гурту. */
+export function groupStatsHref(basePath: string, groupId: string): string {
+  return `${basePath}/${groupId}/stats`;
 }
 
 /** Базовий шлях колекції: `/cards` для власника, інакше колекція друга. */
