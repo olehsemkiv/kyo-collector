@@ -6,6 +6,7 @@
 -- Картки НЕ ідемпотентні: якщо '[seed] stats ' картки цього користувача вже є, скрипт зупиняється.
 -- Якщо раніше запускали seed_collection.sql (120 карток), спершу виконайте його cleanup, інакше числа в UI не збігуться.
 --
+-- Потребує міграції C1 (collection_items). Усі записи мають status 'have' (статистика рахує лише його).
 -- Очікувано (лише seed): 71 картка, 73 копії.
 --   [seed] Alpha: 16 карток, 18 копій (One 6, Two 3, Three 3 (одна x3), без альбому 4; Ari 7, Bo 5, Ceya 2, без учасниці 2)
 --   [seed] Beta:  55 карток, 55 копій (Beta 01..10 = 10, 9, ... 1)
@@ -22,13 +23,15 @@ declare
   v_alpha_members text[] := array['Ari','Ari','Ari','Ari','Ari','Ari','Ari','Bo','Bo','Bo','Bo','Bo','Ceya','Ceya',null,null];
   v_title text;
   n int; k int; i int := 0; qty int; idx int := 0;
-  v_cards int; v_copies int;
+  v_cards int; v_copies int; v_card uuid;
 begin
   select id into v_owner from public.profiles where username = v_username;
   if v_owner is null then
     raise exception 'profile not found for username %. Replace REPLACE_ME.', v_username;
   end if;
-  if exists (select 1 from public.cards where owner_id = v_owner and caption like '[seed] stats %') then
+  if exists (select 1 from public.cards where owner_id = v_owner and caption like '[seed] stats %')
+     or exists (select 1 from public.collection_items i join public.cards c on c.id = i.card_id
+                where i.user_id = v_owner and c.caption like '[seed] stats %') then
     raise exception 'stats seed cards already exist for %. Run cleanup_stats_seed.sql first.', v_username;
   end if;
 
@@ -71,11 +74,14 @@ begin
         select id into v_member from public.members where group_id = g_alpha and name = v_alpha_members[idx];
       end if;
       qty := case when n = 3 and k = 1 then 3 else 1 end;  -- одна картка Alpha Three має 3 копії
-      insert into public.cards (owner_id, group_id, member_id, album_id, caption, image_path, quantity, created_at)
+      insert into public.cards (owner_id, group_id, member_id, album_id, caption, image_path, created_at)
       values (v_owner, g_alpha, v_member, v_album,
               '[seed] stats ' || coalesce(replace(v_title, '[seed] ', ''), 'Alpha без альбому') || ' #' || k,
-              v_owner::text || '/' || gen_random_uuid()::text || '.webp', qty,
-              now() - make_interval(mins => i));
+              v_owner::text || '/' || gen_random_uuid()::text || '.webp',
+              now() - make_interval(mins => i))
+      returning id into v_card;
+      insert into public.collection_items (user_id, card_id, status, quantity, added_at)
+      values (v_owner, v_card, 'have', qty, now() - make_interval(mins => i));
     end loop;
   end loop;
 
@@ -87,15 +93,19 @@ begin
       i := i + 1;
       select id into v_member from public.members
         where group_id = g_beta and name = case when i % 2 = 0 then 'Dana' else 'Eun' end;
-      insert into public.cards (owner_id, group_id, member_id, album_id, caption, image_path, quantity, created_at)
+      insert into public.cards (owner_id, group_id, member_id, album_id, caption, image_path, created_at)
       values (v_owner, g_beta, v_member, v_album,
               '[seed] stats ' || replace(v_title, '[seed] ', '') || ' #' || k,
-              v_owner::text || '/' || gen_random_uuid()::text || '.webp', 1,
-              now() - make_interval(mins => i));
+              v_owner::text || '/' || gen_random_uuid()::text || '.webp',
+              now() - make_interval(mins => i))
+      returning id into v_card;
+      insert into public.collection_items (user_id, card_id, status, quantity, added_at)
+      values (v_owner, v_card, 'have', 1, now() - make_interval(mins => i));
     end loop;
   end loop;
 
-  select count(*), coalesce(sum(quantity), 0) into v_cards, v_copies
-    from public.cards where owner_id = v_owner and caption like '[seed] stats %';
+  select count(*), coalesce(sum(i.quantity), 0) into v_cards, v_copies
+    from public.collection_items i join public.cards c on c.id = i.card_id
+    where i.user_id = v_owner and c.caption like '[seed] stats %';
   raise notice 'seed для %: % карток, % копій (очікується 71 / 73)', v_username, v_cards, v_copies;
 end $$;

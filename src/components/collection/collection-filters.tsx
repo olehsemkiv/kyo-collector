@@ -9,6 +9,7 @@ import {
   buildCollectionHref,
   filtersFromFormData,
   hasActiveFilters,
+  resetFilters,
   type CollectionFilters,
 } from "@/lib/collection/params";
 
@@ -156,6 +157,8 @@ function FilterForm({
         onChange={onChange}
         className={`${open ? "block" : "hidden md:block"} space-y-4`}
       >
+        {/* таб статусу не скидається submit-ом фільтрів */}
+        <input type="hidden" name="status" value={filters.status} />
         <div className="space-y-1">
           <label htmlFor="f-q" className={LABEL}>
             Пошук
@@ -275,7 +278,10 @@ function FilterForm({
             {isPending ? "Застосування…" : "Застосувати"}
           </button>
           {(hasActiveFilters(filters) || filters.sort !== "new") && (
-            <Link href={basePath} className="text-sm text-zinc-500 underline hover:text-zinc-800">
+            <Link
+              href={buildCollectionHref(basePath, resetFilters(filters))}
+              className="text-sm text-zinc-500 underline hover:text-zinc-800"
+            >
               Скинути фільтри
             </Link>
           )}

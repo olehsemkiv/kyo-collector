@@ -5,11 +5,13 @@ import {
   buildCollectionHref,
   hasActiveFilters,
   parseCollectionParams,
+  resetFilters,
   sanitizeCollectionFilters,
   type RawSearchParams,
 } from "@/lib/collection/params";
 import { pluralCards, totalPages } from "@/lib/collection/query-helpers";
 import { listCollection, listCollectionFacets } from "@/lib/collection/queries";
+import { StatusTabs } from "./status-tabs";
 import { ActiveFilterChips } from "./active-filter-chips";
 import { CollectionFilters } from "./collection-filters";
 import { CollectionGrid } from "./collection-grid";
@@ -21,17 +23,20 @@ export async function CollectionView({
   rawParams,
   isOwner,
   ownerName,
+  fromUsername,
 }: {
   ownerId: string;
   basePath: string;
   rawParams: RawSearchParams;
   isOwner: boolean;
   ownerName?: string;
+  /** Колекція друга: плитки ведуть на картку з `?from=<username>`. */
+  fromUsername?: string;
 }) {
   const parsed = parseCollectionParams(rawParams);
   // Основний запит стартує паралельно з фасетами. Якщо санітизація щось змінила, перезапитуємо.
   const [facets, tags, firstPage] = await Promise.all([
-    listCollectionFacets(ownerId, parsed.groupId),
+    listCollectionFacets(ownerId, parsed.groupId, parsed.status),
     listTags(),
     listCollection(ownerId, parsed),
   ]);
@@ -55,19 +60,32 @@ export async function CollectionView({
     );
   }
 
+  const tabs = <StatusTabs basePath={basePath} filters={filters} />;
+
   if (total === 0 && !active) {
+    const who = ownerName ?? "цього користувача";
+    const empty: Record<string, string> = {
+      have: isOwner ? "Немає карток зі статусом «В наявності»" : `У ${who} немає карток «В наявності»`,
+      shipping: isOwner ? "Немає карток «В дорозі»" : `У ${who} немає карток «В дорозі»`,
+      wishlist: isOwner ? "У Wishlist поки порожньо" : `У Wishlist ${who} поки порожньо`,
+    };
     return (
-      <div className="space-y-2 text-sm text-zinc-600">
-        {isOwner ? (
-          <>
-            <p>Карток ще немає</p>
-            <Link href="/cards/new" className="underline">
-              Додати першу картку
-            </Link>
-          </>
-        ) : (
-          <p>У {ownerName ?? "цього користувача"} ще немає карток</p>
-        )}
+      <div className="space-y-4">
+        {tabs}
+        <div className="space-y-2 text-sm text-zinc-600">
+          {filters.status !== "owned" ? (
+            <p>{empty[filters.status]}</p>
+          ) : isOwner ? (
+            <>
+              <p>Карток ще немає</p>
+              <Link href="/cards/new" className="underline">
+                Додати першу картку
+              </Link>
+            </>
+          ) : (
+            <p>У {who} ще немає карток</p>
+          )}
+        </div>
       </div>
     );
   }
@@ -76,6 +94,8 @@ export async function CollectionView({
   const lastPage = totalPages(total, COLLECTION_PAGE_SIZE);
 
   return (
+    <div className="space-y-6">
+    {tabs}
     <div className="grid grid-cols-1 gap-8 md:grid-cols-[16rem_1fr]">
       <CollectionFilters
         formKey={canonical}
@@ -111,17 +131,18 @@ export async function CollectionView({
         ) : total === 0 ? (
           <div className="space-y-2 text-sm text-zinc-600">
             <p>За цими фільтрами нічого не знайдено</p>
-            <Link href={basePath} className="underline">
+            <Link href={buildCollectionHref(basePath, resetFilters(filters))} className="underline">
               Скинути фільтри
             </Link>
           </div>
         ) : (
           <>
-            <CollectionGrid items={items} />
+            <CollectionGrid items={items} fromUsername={fromUsername} />
             <Pagination basePath={basePath} filters={filters} total={total} />
           </>
         )}
       </section>
+    </div>
     </div>
   );
 }

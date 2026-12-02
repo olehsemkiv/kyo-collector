@@ -1,4 +1,5 @@
 import { isUuid, normalizeName } from "@/lib/catalog/validation";
+import { COLLECTION_STATUSES, type StatusFilter } from "./status";
 
 export type CollectionSort = "new" | "old" | "caption" | "group" | "qty";
 
@@ -9,6 +10,8 @@ export type CollectionFilters = {
   tagIds: string[];
   q: string | null;
   dup: boolean;
+  /** Таб статусу: «owned» (дефолт) = в наявності + в дорозі. */
+  status: StatusFilter;
   sort: CollectionSort;
   page: number;
 };
@@ -65,6 +68,12 @@ export function parseCollectionParams(raw: RawSearchParams): CollectionFilters {
     q = cut === "" ? null : cut;
   }
 
+  const statusRaw = first(raw.status);
+  const status: StatusFilter =
+    typeof statusRaw === "string" && (COLLECTION_STATUSES as readonly string[]).includes(statusRaw)
+      ? (statusRaw as StatusFilter)
+      : "owned";
+
   const sortRaw = first(raw.sort);
   const sort: CollectionSort =
     typeof sortRaw === "string" && SORT_VALUES.has(sortRaw) ? (sortRaw as CollectionSort) : "new";
@@ -76,7 +85,7 @@ export function parseCollectionParams(raw: RawSearchParams): CollectionFilters {
     if (n >= 1 && n <= MAX_PAGE) page = n;
   }
 
-  return { groupId, memberId, albumId, tagIds, q, dup: first(raw.dup) === "1", sort, page };
+  return { groupId, memberId, albumId, tagIds, q, dup: first(raw.dup) === "1", status, sort, page };
 }
 
 /** Відкидає значення, яких немає серед доступних опцій (групи/учасниці/альбоми колекції власника, теги каталогу). */
@@ -125,6 +134,7 @@ export function buildCollectionHref(
   for (const t of [...next.tagIds].sort()) p.append("tag", t);
   if (next.q) p.append("q", next.q);
   if (next.dup) p.append("dup", "1");
+  if (next.status !== "owned") p.append("status", next.status);
   if (next.sort !== "new") p.append("sort", next.sort);
   if (next.page > 1) p.append("page", String(next.page));
   const s = p.toString();
@@ -135,10 +145,15 @@ export function hasActiveFilters(f: CollectionFilters): boolean {
   return !!(f.groupId || f.memberId || f.albumId || f.tagIds.length > 0 || f.q || f.dup);
 }
 
+/** Фільтри «з нуля», але з тим самим табом статусу (для «Скинути фільтри»). */
+export function resetFilters(f: CollectionFilters): CollectionFilters {
+  return { ...parseCollectionParams({}), status: f.status };
+}
+
 /** Для клієнтського submit: значення форми -> фільтри (page завжди 1). */
 export function filtersFromFormData(fd: FormData): CollectionFilters {
   const raw: RawSearchParams = {};
-  for (const key of ["group", "member", "album", "q", "dup", "sort"]) {
+  for (const key of ["group", "member", "album", "q", "dup", "status", "sort"]) {
     const v = fd.get(key);
     if (typeof v === "string") raw[key] = v;
   }

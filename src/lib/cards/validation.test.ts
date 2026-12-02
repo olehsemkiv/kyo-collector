@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { validateCardInput, type CardRawInput } from "./validation";
+import {
+  validateCardInput,
+  validateNewCardInput,
+  type CardRawInput,
+  type NewCardRawInput,
+} from "./validation";
 
 const UID = "11111111-1111-4111-8111-111111111111";
 const OTHER = "22222222-2222-4222-8222-222222222222";
@@ -15,8 +20,6 @@ function raw(over: Partial<CardRawInput> = {}): CardRawInput {
     groupId: G,
     memberId: M,
     albumId: A,
-    quantity: "1",
-    note: "",
     imagePath: `${UID}/${FILE}.webp`,
     tagIds: [],
     ...over,
@@ -31,7 +34,7 @@ function errs(over: Partial<CardRawInput>) {
 describe("validateCardInput", () => {
   it("валідний ввід нормалізується", () => {
     const r = validateCardInput(
-      raw({ caption: "  Winter   POB ", memberId: "", albumId: "", note: "  ", quantity: "3" }),
+      raw({ caption: "  Winter   POB ", memberId: "", albumId: "" }),
       UID,
     );
     expect(r).toEqual({
@@ -41,8 +44,6 @@ describe("validateCardInput", () => {
         groupId: G,
         memberId: null,
         albumId: null,
-        quantity: 3,
-        note: null,
         imagePath: `${UID}/${FILE}.webp`,
         tagIds: [],
       },
@@ -69,21 +70,6 @@ describe("validateCardInput", () => {
     expect(errs({ memberId: "", albumId: "" })).toBeNull();
   });
 
-  it("quantity", () => {
-    for (const q of ["0", "100", "1.5", "-1", "", "abc", "007"]) {
-      expect(errs({ quantity: q })?.quantity, q).toBeTruthy();
-    }
-    expect(errs({ quantity: "1" })).toBeNull();
-    expect(errs({ quantity: "99" })).toBeNull();
-  });
-
-  it("note", () => {
-    expect(errs({ note: "a".repeat(500) })).toBeNull();
-    expect(errs({ note: "a".repeat(501) })?.note).toBeTruthy();
-    const r = validateCardInput(raw({ note: "рядок 1\nрядок 2" }), UID);
-    expect(r.ok && r.data.note).toBe("рядок 1\nрядок 2");
-  });
-
   it("tagIds", () => {
     const r = validateCardInput(raw({ tagIds: [T1, T1] }), UID);
     expect(r.ok && r.data.tagIds).toEqual([T1]);
@@ -106,3 +92,43 @@ describe("validateCardInput", () => {
   });
 });
 
+
+describe("validateNewCardInput (каталог + запис колекції)", () => {
+  const base = (over: Partial<NewCardRawInput> = {}): NewCardRawInput => ({
+    ...raw(),
+    addStatus: "have",
+    quantity: "1",
+    note: "",
+    ...over,
+  });
+  const run = (over: Partial<NewCardRawInput>) => validateNewCardInput(base(over), UID);
+
+  it("addStatus '' -> без запису колекції; quantity/note не впливають", () => {
+    const r = run({ addStatus: "", quantity: "abc", note: "x".repeat(900) });
+    expect(r.ok && r.data.item).toBeNull();
+  });
+  it("have + кількість 3 + нотатка -> запис", () => {
+    const r = run({ addStatus: "have", quantity: "3", note: " hi " });
+    expect(r.ok && r.data.item).toEqual({ status: "have", quantity: 3, note: "hi" });
+  });
+  it("shipping працює як have", () => {
+    const r = run({ addStatus: "shipping", quantity: "2" });
+    expect(r.ok && r.data.item).toEqual({ status: "shipping", quantity: 2, note: null });
+  });
+  it("wishlist -> кількість 1 (поле ігнорується)", () => {
+    const r = run({ addStatus: "wishlist", quantity: "" });
+    expect(r.ok && r.data.item).toEqual({ status: "wishlist", quantity: 1, note: null });
+  });
+  it("некоректний addStatus -> помилка addStatus", () => {
+    const r = run({ addStatus: "sold" });
+    expect(!r.ok && r.errors.addStatus).toBeTruthy();
+  });
+  it("помилки кількості/нотатки й каталогу збираються разом", () => {
+    const r = run({ addStatus: "have", quantity: "0", note: "a".repeat(501), caption: "" });
+    expect(!r.ok && Object.keys(r.errors).sort()).toEqual(["caption", "note", "quantity"]);
+  });
+  it("поля каталогу валідуються як раніше", () => {
+    const r = run({ addStatus: "", imagePath: "" });
+    expect(!r.ok && r.errors.image).toBeTruthy();
+  });
+});

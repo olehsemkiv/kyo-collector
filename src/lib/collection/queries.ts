@@ -5,6 +5,7 @@ import type { GroupKind } from "@/lib/types/catalog";
 import { COLLECTION_PAGE_SIZE, type CollectionFilters } from "./params";
 import { compareAlbumsByRelease } from "@/lib/catalog/album-date";
 import { captionPattern, pageRange, sortSpec } from "./query-helpers";
+import { COUNTED_STATUSES, statusFilterValues, type CollectionStatus, type StatusFilter } from "./status";
 
 type CollectionRow = {
   id: string;
@@ -12,6 +13,7 @@ type CollectionRow = {
   image_path: string;
   quantity: number;
   created_at: string;
+  status: CollectionStatus;
   group_id: string;
   group_name: string;
   group_kind: GroupKind;
@@ -21,17 +23,17 @@ type CollectionRow = {
 };
 
 const COLUMNS =
-  "id, caption, image_path, quantity, created_at, group_id, group_name, group_kind, member_id, member_name, album_title";
+  "id, caption, image_path, quantity, created_at, status, group_id, group_name, group_kind, member_id, member_name, album_title";
 
 // Спільний для основного й count-запиту, щоб вони не розходились.
 // Generic над PostgREST-білдером дає TS2589 (надто глибока інстанціація), тому один вузький any.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyFilters<T extends { eq: any; overlaps: any; ilike: any; gt: any }>(
+function applyFilters<T extends { eq: any; in: any; overlaps: any; ilike: any; gt: any }>(
   query: T,
   ownerId: string,
   f: CollectionFilters,
 ): T {
-  let q = query.eq("owner_id", ownerId);
+  let q = query.eq("owner_id", ownerId).in("status", statusFilterValues(f.status));
   if (f.groupId) q = q.eq("group_id", f.groupId);
   if (f.memberId) q = q.eq("member_id", f.memberId);
   if (f.albumId) q = q.eq("album_id", f.albumId);
@@ -48,6 +50,7 @@ function toCardListItem(r: CollectionRow): CardListItem {
     image_path: r.image_path,
     quantity: r.quantity,
     created_at: r.created_at,
+    status: r.status,
     group: { id: r.group_id, name: r.group_name, kind: r.group_kind },
     member: r.member_id && r.member_name ? { id: r.member_id, name: r.member_name } : null,
     album_title: r.album_title,
@@ -101,7 +104,7 @@ export async function listCollection(
   return { items, total: count ?? 0, outOfRange: false, error: false };
 }
 
-/** Найновіші додані картки власника (за created_at). */
+/** Найновіші картки власника в наявності (за моментом потрапляння в колекцію). */
 export async function listRecentCards(
   ownerId: string,
   limit = 12,
@@ -111,6 +114,7 @@ export async function listRecentCards(
     .from("collection_cards")
     .select(COLUMNS)
     .eq("owner_id", ownerId)
+    .in("status", [...COUNTED_STATUSES])
     .order("created_at", { ascending: false })
     .order("id", { ascending: false })
     .limit(limit)
@@ -133,6 +137,7 @@ export type FacetAlbum = {
 
 type FacetRow = {
   kind: "group" | "member" | "album";
+  status?: string;
   group_id: string;
   item_id: string;
   name: string;
@@ -140,10 +145,22 @@ type FacetRow = {
   release_date: string | null;
 };
 
-/** Групи (а для вибраної групи ще учасниці й альбоми), які реально є в картках власника. */
+/** Рядок на (елемент, статус): лишаємо перше входження кожного (порядок за name зберігається). */
+function dedupeFacets(rows: FacetRow[]): FacetRow[] {
+  const seen = new Set<string>();
+  return rows.filter((r) => {
+    const key = `${r.kind}:${r.item_id}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** Групи (а для вибраної групи ще учасниці й альбоми), які реально є в картках власника з обраним табом. */
 export async function listCollectionFacets(
   ownerId: string,
   groupId: string | null,
+  status: StatusFilter = "owned",
 ): Promise<{
   groups: FacetGroup[];
   members: FacetMember[];
@@ -151,11 +168,13 @@ export async function listCollectionFacets(
   error: boolean;
 }> {
   const supabase = await createClient();
+  const statuses = statusFilterValues(status);
   const [groupsRes, childRes] = await Promise.all([
     supabase
       .from("collection_facets")
       .select("kind, group_id, item_id, name, year, release_date")
       .eq("owner_id", ownerId)
+      .in("status", statuses)
       .eq("kind", "group")
       .order("name")
       .returns<FacetRow[]>(),
@@ -164,6 +183,7 @@ export async function listCollectionFacets(
           .from("collection_facets")
           .select("kind, group_id, item_id, name, year, release_date")
           .eq("owner_id", ownerId)
+          .in("status", statuses)
           .eq("group_id", groupId)
           .in("kind", ["member", "album"])
           .order("name")
@@ -173,10 +193,10 @@ export async function listCollectionFacets(
   if (groupsRes.error) console.error("collection facets (groups) failed", groupsRes.error);
   if (childRes.error) console.error("collection facets (children) failed", childRes.error);
 
-  const children = childRes.data ?? [];
+  const children = dedupeFacets(childRes.data ?? []);
   return {
     error: !!(groupsRes.error || childRes.error),
-    groups: (groupsRes.data ?? []).map((r) => ({ id: r.item_id, name: r.name })),
+    groups: dedupeFacets(groupsRes.data ?? []).map((r) => ({ id: r.item_id, name: r.name })),
     members: children
       .filter((r) => r.kind === "member")
       .map((r) => ({ id: r.item_id, name: r.name })),

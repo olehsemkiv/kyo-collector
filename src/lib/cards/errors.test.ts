@@ -43,3 +43,33 @@ describe("cardErrorMessage", () => {
     );
   });
 });
+
+describe("cardErrorMessage: каталог і колекція (етап C)", () => {
+  it("kyo:card_in_use -> текст про інших колекціонерів", () => {
+    const r = cardErrorMessage("delete", { code: "23514", message: "kyo:card_in_use" });
+    expect(r.field).toBeUndefined();
+    expect(r.message).toContain("мають у колекціях інші");
+  });
+  it("інша 23514 лишається «Некоректні дані»", () => {
+    expect(cardErrorMessage("create", { code: "23514", message: "check" }).message).toBe(
+      "Некоректні дані",
+    );
+  });
+  it("23505 collection_items_pkey -> вже у вашій колекції", () => {
+    const r = cardErrorMessage("add", {
+      code: "23505",
+      message: 'duplicate key value violates unique constraint "collection_items_pkey"',
+    });
+    expect(r.message).toBe("Картка вже у вашій колекції");
+  });
+  it("23503 collection_items_card_fkey -> картку видалено з каталогу", () => {
+    const r = cardErrorMessage("add", {
+      code: "23503",
+      message: 'insert or update on table "collection_items" violates foreign key constraint "collection_items_card_fkey"',
+    });
+    expect(r.message).toBe("Картку видалено з каталогу");
+  });
+  it("збій додавання/зміни запису: загальний текст про збереження", () => {
+    expect(cardErrorMessage("item", {}).message).toBe("Не вдалося зберегти. Спробуйте ще раз.");
+  });
+});

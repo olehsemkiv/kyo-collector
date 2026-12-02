@@ -17,6 +17,9 @@ begin
     raise exception 'profile not found for username %. Replace REPLACE_ME.', v_username;
   end if;
 
+  -- cards_delete_guard: спершу записи колекції цих карток (усіх користувачів), потім самі картки
+  delete from public.collection_items
+    where card_id in (select id from public.cards where owner_id = v_owner and caption like '[seed] stats %');
   delete from public.cards where owner_id = v_owner and caption like '[seed] stats %';
   get diagnostics v_deleted = row_count;
   raise notice 'видалено seed-карток: %', v_deleted;

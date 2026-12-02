@@ -22,6 +22,7 @@ const DEFAULTS: CollectionFilters = {
   tagIds: [],
   q: null,
   dup: false,
+  status: "owned",
   sort: "new",
   page: 1,
 };
@@ -144,6 +145,7 @@ describe("buildCollectionHref", () => {
       tagIds: [T1, T2],
       q: "а b&c#d",
       dup: true,
+      status: "owned",
       sort: "group",
       page: 3,
     };
@@ -196,5 +198,40 @@ describe("filtersFromFormData", () => {
     fd.set("q", " abc ");
     const f = filtersFromFormData(fd);
     expect(f).toEqual({ ...DEFAULTS, groupId: G, tagIds: [T1, T2], q: "abc" });
+  });
+});
+
+describe("status (таб колекції)", () => {
+  it("за замовчуванням owned", () => {
+    expect(parseCollectionParams({}).status).toBe("owned");
+  });
+  it("відомі значення приймаються, невідомі -> owned", () => {
+    for (const s of ["have", "shipping", "wishlist"] as const) {
+      expect(parseCollectionParams({ status: s }).status).toBe(s);
+    }
+    for (const bad of ["foo", "HAVE", "", "have,wishlist", "have)", "owned"]) {
+      expect(parseCollectionParams({ status: bad }).status, bad).toBe("owned");
+    }
+    expect(parseCollectionParams({ status: ["wishlist", "have"] }).status).toBe("wishlist");
+  });
+  it("buildCollectionHref не пише status=owned, round-trip для інших", () => {
+    const f = parseCollectionParams({});
+    expect(buildCollectionHref("/cards", f)).toBe("/cards");
+    const w = { ...f, status: "wishlist" as const };
+    const href = buildCollectionHref("/cards", w);
+    expect(href).toBe("/cards?status=wishlist");
+    const back = parseCollectionParams(Object.fromEntries(new URL(href, "http://x").searchParams));
+    expect(back).toEqual(w);
+  });
+  it("зміна status скидає page", () => {
+    const f = { ...parseCollectionParams({}), page: 3 };
+    expect(buildCollectionHref("/cards", f, { status: "shipping" })).toBe("/cards?status=shipping");
+  });
+  it("filtersFromFormData зберігає status, hasActiveFilters його ігнорує", () => {
+    const fd = new FormData();
+    fd.set("status", "wishlist");
+    const f = filtersFromFormData(fd);
+    expect(f.status).toBe("wishlist");
+    expect(hasActiveFilters(f)).toBe(false);
   });
 });

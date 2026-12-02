@@ -8,7 +8,7 @@ import { CardForm } from "../card-form";
 
 const initialState: CardFormState = { status: "idle" };
 
-export function CardOwnerPanel({
+export function CardAuthorPanel({
   card,
   userId,
   groups,
@@ -16,6 +16,7 @@ export function CardOwnerPanel({
   albums,
   tags,
   image,
+  othersCount,
   children,
 }: {
   card: CardDetail;
@@ -25,6 +26,8 @@ export function CardOwnerPanel({
   albums: Album[];
   tags: Tag[];
   image: React.ReactNode;
+  /** Скільки ІНШИХ користувачів мають картку в колекції (зміни побачать вони, видалити не можна). */
+  othersCount: number;
   children: React.ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
@@ -64,12 +67,12 @@ export function CardOwnerPanel({
           onClick={() => setEditing(true)}
           className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
         >
-          Редагувати
+          Редагувати картку
         </button>
         <form
           action={deleteAction}
           onSubmit={(e) => {
-            if (!window.confirm(`Видалити картку «${card.caption}»? Фото теж буде видалено.`)) {
+            if (!window.confirm(`Видалити картку «${card.caption}» з каталогу? Вона зникне і з вашої колекції. Фото теж буде видалено.`)) {
               e.preventDefault();
             }
           }}
@@ -80,10 +83,15 @@ export function CardOwnerPanel({
             disabled={deletePending}
             className="rounded-md px-3 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
           >
-            {deletePending ? "Видалення…" : "Видалити"}
+            {deletePending ? "Видалення…" : "Видалити картку"}
           </button>
         </form>
       </div>
+      {othersCount > 0 && (
+        <p className="text-xs text-zinc-500">
+          Зміни картки побачать усі, хто має її в колекції.
+        </p>
+      )}
       {deleteState.status === "error" && deleteState.message && (
         <p role="alert" className="text-sm text-red-600">
           {deleteState.message}

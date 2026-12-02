@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { buildCollectionHref, type CollectionFilters } from "@/lib/collection/params";
+import { buildCollectionHref, resetFilters, type CollectionFilters } from "@/lib/collection/params";
 
 type Named = { id: string; name: string };
 
@@ -53,7 +53,10 @@ export function ActiveFilterChips({
         </Link>
       ))}
       {chips.length > 1 && (
-        <Link href={basePath} className="text-xs text-zinc-500 underline hover:text-zinc-800">
+        <Link
+          href={buildCollectionHref(basePath, resetFilters(filters))}
+          className="text-xs text-zinc-500 underline hover:text-zinc-800"
+        >
           Скинути все
         </Link>
       )}

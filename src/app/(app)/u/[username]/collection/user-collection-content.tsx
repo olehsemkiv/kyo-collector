@@ -27,7 +27,7 @@ export async function UserCollectionContent({
     <div className="space-y-6">
       {isOwner ? (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold text-zinc-900">Мої картки</h1>
+          <h1 className="text-2xl font-semibold text-zinc-900">Моя колекція</h1>
           <Link
             href="/cards/new"
             className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700"
@@ -52,6 +52,7 @@ export async function UserCollectionContent({
         rawParams={rawParams}
         isOwner={isOwner}
         ownerName={owner.display_name}
+        fromUsername={isOwner ? undefined : owner.username}
       />
     </div>
   );

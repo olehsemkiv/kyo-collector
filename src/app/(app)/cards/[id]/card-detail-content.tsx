@@ -9,27 +9,52 @@ import {
   listTags,
 } from "@/lib/catalog/queries";
 import { friendCollectionHref, profileHref } from "@/lib/friends/links";
-import { buildCollectionHref, parseCollectionParams } from "@/lib/collection/params";
+import { parseUsernameSegment } from "@/lib/friends/params";
+import {
+  buildCollectionHref,
+  parseCollectionParams,
+  type RawSearchParams,
+} from "@/lib/collection/params";
 import { Avatar } from "@/components/avatar";
 import { getCard } from "@/lib/cards/queries";
+import { listCardHolders } from "@/lib/collection/item-queries";
 import { CardImage } from "@/components/card-image";
-import { CardOwnerPanel } from "./card-owner-panel";
+import { CardAuthorPanel } from "./card-author-panel";
+import { CardHolders } from "./card-holders";
+import { MyItemPanel } from "./my-item-panel";
 
 export async function CardDetailContent({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<RawSearchParams>;
 }) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const user = await requireUser();
-  const card = await getCard(id);
+  const [card, { holders, myItem }, rawParams] = await Promise.all([
+    getCard(id),
+    listCardHolders(id, user.id),
+    searchParams,
+  ]);
   if (!card) notFound();
 
-  const isOwner = card.owner_id === user.id;
-  const catalogs = isOwner
+  const isAuthor = card.created_by === user.id;
+  const catalogs = isAuthor
     ? await Promise.all([listGroups(), listAllMembers(), listAllAlbums(), listTags()])
     : null;
+
+  // ?from=<username>: прийшли з колекції друга. Беремо профіль лише серед тих, кого вже знаємо
+  // (власники записів і автор), тож невалідне/чуже значення просто ігнорується.
+  const fromRaw = rawParams.from;
+  const fromUsername = parseUsernameSegment(Array.isArray(fromRaw) ? (fromRaw[0] ?? "") : (fromRaw ?? ""));
+  const knownProfiles = [card.author, ...holders.map((h) => h.user)];
+  const from =
+    fromUsername !== null
+      ? (knownProfiles.find((p) => p.username === fromUsername && p.id !== user.id) ?? null)
+      : null;
+  const othersCount = holders.filter((h) => h.user_id !== user.id).length;
 
   const dateLabel = new Intl.DateTimeFormat("uk-UA", { dateStyle: "long" }).format(
     new Date(card.created_at),
@@ -38,79 +63,70 @@ export async function CardDetailContent({
   // Соло (за kind): єдина учасниця тезка виконавця, тож рядок «Учасниця» зайвий.
   const isSoloMember = card.group.kind === "solo";
 
+  const groupHref = from
+    ? buildCollectionHref(friendCollectionHref(from.username), {
+        ...parseCollectionParams({}),
+        groupId: card.group.id,
+      })
+    : `/cards?group=${card.group.id}`;
+
   const view = (
-    <div className="space-y-4">
-      <h1 className="break-words text-2xl font-semibold text-zinc-900">{card.caption}</h1>
-      <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">
-        <dt className="text-zinc-500">Гурт / виконавець</dt>
-        <dd className="text-zinc-900">
-          {isOwner ? (
-            <Link href={`/cards?group=${card.group.id}`} className="underline">
+    <div className="space-y-6">
+      <div className="space-y-4">
+        <h1 className="break-words text-2xl font-semibold text-zinc-900">{card.caption}</h1>
+        <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">
+          <dt className="text-zinc-500">Гурт / виконавець</dt>
+          <dd className="text-zinc-900">
+            <Link href={groupHref} className="underline">
               {card.group.name}
             </Link>
-          ) : (
-            <Link
-              href={buildCollectionHref(friendCollectionHref(card.owner.username), {
-                ...parseCollectionParams({}),
-                groupId: card.group.id,
-              })}
-              className="underline"
-            >
-              {card.group.name}
-            </Link>
+          </dd>
+          {!isSoloMember && (
+            <>
+              <dt className="text-zinc-500">Учасниця</dt>
+              <dd className="text-zinc-900">{card.member?.name ?? "— вся група —"}</dd>
+            </>
           )}
-        </dd>
-        {!isSoloMember && (
-          <>
-            <dt className="text-zinc-500">Учасниця</dt>
-            <dd className="text-zinc-900">{card.member?.name ?? "— вся група —"}</dd>
-          </>
-        )}
-        <dt className="text-zinc-500">Альбом</dt>
-        <dd className="text-zinc-900">
-          {card.album
-            ? `${card.album.title}${card.album.year != null ? ` (${card.album.year})` : ""}`
-            : "—"}
-        </dd>
-        <dt className="text-zinc-500">Теги</dt>
-        <dd>
-          {card.tags.length === 0 ? (
-            <span className="text-zinc-900">—</span>
-          ) : (
-            <ul className="flex flex-wrap gap-1">
-              {card.tags.map((t) => (
-                <li key={t.id} className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-700">
-                  {t.name}
-                </li>
-              ))}
-            </ul>
+          <dt className="text-zinc-500">Альбом</dt>
+          <dd className="text-zinc-900">
+            {card.album
+              ? `${card.album.title}${card.album.year != null ? ` (${card.album.year})` : ""}`
+              : "—"}
+          </dd>
+          <dt className="text-zinc-500">Теги</dt>
+          <dd>
+            {card.tags.length === 0 ? (
+              <span className="text-zinc-900">—</span>
+            ) : (
+              <ul className="flex flex-wrap gap-1">
+                {card.tags.map((t) => (
+                  <li key={t.id} className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-700">
+                    {t.name}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </dd>
+          <dt className="text-zinc-500">В каталозі з</dt>
+          <dd className="text-zinc-900">{dateLabel}</dd>
+          {!isAuthor && (
+            <>
+              <dt className="text-zinc-500">Автор</dt>
+              <dd className="text-zinc-900">
+                <Link
+                  href={profileHref(card.author.username)}
+                  className="inline-flex items-center gap-2 underline"
+                >
+                  <Avatar url={card.author.avatar_url} name={card.author.display_name} size={24} alt="" />
+                  {card.author.display_name}
+                </Link>
+              </dd>
+            </>
           )}
-        </dd>
-        <dt className="text-zinc-500">Кількість</dt>
-        <dd className="text-zinc-900">{card.quantity}</dd>
-        {card.note && (
-          <>
-            <dt className="text-zinc-500">Нотатка</dt>
-            <dd className="whitespace-pre-wrap break-words text-zinc-900">{card.note}</dd>
-          </>
-        )}
-        <dt className="text-zinc-500">Додано</dt>
-        <dd className="text-zinc-900">{dateLabel}</dd>
-        {!isOwner && (
-          <>
-            <dt className="text-zinc-500">Власник</dt>
-            <dd className="text-zinc-900">
-              <Link
-                href={profileHref(card.owner.username)}
-                className="inline-flex items-center gap-2 underline"
-              >
-                <Avatar url={card.owner.avatar_url} name={card.owner.display_name} size={24} alt="" />
-                {card.owner.display_name}
-              </Link>
-            </dd>
-          </>
-        )}
-      </dl>
+        </dl>
+      </div>
+      <MyItemPanel cardId={card.id} item={myItem} />
+      <CardHolders holders={holders} userId={user.id} />
     </div>
   );
 
@@ -124,13 +140,13 @@ export async function CardDetailContent({
     />
   );
 
-  const back = isOwner ? (
-    <Link href="/cards" className="text-sm text-zinc-600 underline">
-      ← До моїх карток
+  const back = from ? (
+    <Link href={friendCollectionHref(from.username)} className="text-sm text-zinc-600 underline">
+      ← До колекції {from.display_name}
     </Link>
   ) : (
-    <Link href={friendCollectionHref(card.owner.username)} className="text-sm text-zinc-600 underline">
-      ← До колекції {card.owner.display_name}
+    <Link href="/cards" className="text-sm text-zinc-600 underline">
+      ← До моїх карток
     </Link>
   );
 
@@ -138,7 +154,7 @@ export async function CardDetailContent({
     return (
       <div className="space-y-4">
         {back}
-        <CardOwnerPanel
+        <CardAuthorPanel
           card={card}
           userId={user.id}
           groups={catalogs[0]}
@@ -146,9 +162,10 @@ export async function CardDetailContent({
           albums={catalogs[2]}
           tags={catalogs[3]}
           image={image}
+          othersCount={othersCount}
         >
           {view}
-        </CardOwnerPanel>
+        </CardAuthorPanel>
       </div>
     );
   }

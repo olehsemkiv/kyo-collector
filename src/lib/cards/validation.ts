@@ -1,4 +1,10 @@
 import { isUuid, normalizeName } from "@/lib/catalog/validation";
+import {
+  itemRawFromFormData,
+  validateCollectionItemInput,
+  type CollectionItemField,
+  type CollectionItemInput,
+} from "@/lib/collection/item-validation";
 import { isOwnCardPath } from "./storage";
 
 export const MAX_TAGS_PER_CARD = 20;
@@ -8,8 +14,6 @@ export type CardRawInput = {
   groupId: string;
   memberId: string;
   albumId: string;
-  quantity: string;
-  note: string;
   imagePath: string;
   tagIds: string[];
 };
@@ -19,8 +23,6 @@ export type CardInput = {
   groupId: string;
   memberId: string | null;
   albumId: string | null;
-  quantity: number;
-  note: string | null;
   imagePath: string;
   tagIds: string[];
 };
@@ -30,8 +32,6 @@ export type CardField =
   | "groupId"
   | "memberId"
   | "albumId"
-  | "quantity"
-  | "note"
   | "tagIds"
   | "image";
 
@@ -45,7 +45,7 @@ export function validateCardInput(raw: CardRawInput, userId: string): CardValida
   const caption = normalizeName(raw.caption.replace(/\r\n?/g, "\n"));
   const captionLen = [...caption].length;
   if (captionLen < 1 || captionLen > 100) {
-    errors.caption = "Підпис: від 1 до 100 символів";
+    errors.caption = "Назва версії: від 1 до 100 символів";
   }
 
   if (!isUuid(raw.groupId)) errors.groupId = "Оберіть групу";
@@ -60,21 +60,6 @@ export function validateCardInput(raw: CardRawInput, userId: string): CardValida
   if (raw.albumId !== "") {
     if (isUuid(raw.albumId)) albumId = raw.albumId;
     else errors.albumId = "Некоректний альбом";
-  }
-
-  let quantity = 0;
-  const q = raw.quantity.trim();
-  if (/^\d{1,2}$/.test(q) && Number(q) >= 1 && Number(q) <= 99) {
-    quantity = Number(q);
-  } else {
-    errors.quantity = "Кількість: ціле число від 1 до 99";
-  }
-
-  const noteTrim = raw.note.replace(/\r\n?/g, "\n").trim();
-  let note: string | null = null;
-  if (noteTrim !== "") {
-    if ([...noteTrim].length > 500) errors.note = "Нотатка: не більше 500 символів";
-    else note = noteTrim;
   }
 
   const tagIds = [...new Set(raw.tagIds)];
@@ -94,8 +79,6 @@ export function validateCardInput(raw: CardRawInput, userId: string): CardValida
       groupId: raw.groupId,
       memberId,
       albumId,
-      quantity,
-      note,
       imagePath: raw.imagePath,
       tagIds,
     },
@@ -110,9 +93,57 @@ export function cardRawFromFormData(formData: FormData, imagePath?: string): Car
     groupId: s("groupId"),
     memberId: s("memberId"),
     albumId: s("albumId"),
-    quantity: s("quantity"),
-    note: s("note"),
     imagePath: imagePath ?? s("imagePath"),
     tagIds: formData.getAll("tagIds").map(String),
+  };
+}
+
+// ===== Нова картка + (необов'язково) запис у власній колекції =====
+
+export type NewCardRawInput = CardRawInput & {
+  /** '' = «Не додавати в колекцію» */
+  addStatus: string;
+  quantity: string;
+  note: string;
+};
+
+export type NewCardInput = CardInput & { item: CollectionItemInput | null };
+
+export type NewCardField = CardField | CollectionItemField | "addStatus";
+
+export type NewCardValidation =
+  | { ok: true; data: NewCardInput }
+  | { ok: false; errors: Partial<Record<NewCardField, string>> };
+
+export function validateNewCardInput(raw: NewCardRawInput, userId: string): NewCardValidation {
+  const card = validateCardInput(raw, userId);
+  const errors: Partial<Record<NewCardField, string>> = card.ok ? {} : { ...card.errors };
+
+  let item: CollectionItemInput | null = null;
+  if (raw.addStatus !== "") {
+    const it = validateCollectionItemInput({
+      status: raw.addStatus,
+      quantity: raw.quantity,
+      note: raw.note,
+    });
+    if (it.ok) item = it.data;
+    else {
+      const { status, ...rest } = it.errors;
+      Object.assign(errors, rest);
+      if (status) errors.addStatus = status;
+    }
+  }
+
+  if (!card.ok || Object.keys(errors).length > 0) return { ok: false, errors };
+  return { ok: true, data: { ...card.data, item } };
+}
+
+export function newCardRawFromFormData(formData: FormData, imagePath?: string): NewCardRawInput {
+  const item = itemRawFromFormData(formData, "addStatus");
+  return {
+    ...cardRawFromFormData(formData, imagePath),
+    addStatus: item.status,
+    quantity: item.quantity,
+    note: item.note,
   };
 }

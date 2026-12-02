@@ -13,8 +13,6 @@ function raw(over: Partial<CardRawInput> = {}): CardRawInput {
     groupId: G,
     memberId: "",
     albumId: "",
-    quantity: "1",
-    note: "",
     imagePath: `${UID}/${FILE}.webp`,
     tagIds: [],
     ...over,
@@ -39,14 +37,6 @@ describe("validateCardInput: ліміти в code points", () => {
     // 99 емодзі + 1 літера = 100 ok
     expect(errs({ caption: "💖".repeat(99) + "a" })).toBeNull();
   });
-  it("note: 500 кирилиці/емодзі ok, 501 помилка", () => {
-    expect(errs({ note: "ї".repeat(500) })).toBeNull();
-    expect(errs({ note: "💖".repeat(500) })).toBeNull();
-    expect(errs({ note: "💖".repeat(501) })?.note).toBeTruthy();
-  });
-  it("note: довжина після trim (пробіли по краях не рахуються)", () => {
-    expect(errs({ note: ` ${"a".repeat(500)} ` })).toBeNull();
-  });
   it("whitespace-only caption", () => {
     for (const c of ["   ", "\t", "\n", " ", " \t\n "]) {
       expect(errs({ caption: c })?.caption, JSON.stringify(c)).toBeTruthy();
@@ -55,29 +45,6 @@ describe("validateCardInput: ліміти в code points", () => {
   it("caption: внутрішні пробіли схлопуються, значення без trim-розбіжності з CHECK", () => {
     const r = run({ caption: "\t a \n b c " });
     expect(r.ok && r.data.caption).toBe("a b c");
-  });
-  it("note whitespace-only → null", () => {
-    const r = run({ note: " \n\t " });
-    expect(r.ok && r.data.note).toBeNull();
-  });
-});
-
-describe("validateCardInput: quantity", () => {
-  it.each(["0", "100", "1.5", "-1", "+1", "", " ", "abc", "1e1", "١", "٣", "1 2", "007", "1,5"])(
-    "відхиляє %j",
-    (q) => {
-      expect(errs({ quantity: q })?.quantity).toBeTruthy();
-    },
-  );
-  it.each([
-    ["1", 1],
-    ["99", 99],
-    [" 3 ", 3],
-    ["07", 7],
-    ["10", 10],
-  ])("приймає %j → %i", (q, n) => {
-    const r = run({ quantity: q });
-    expect(r.ok && r.data.quantity).toBe(n);
   });
 });
 
@@ -100,8 +67,8 @@ describe("validateCardInput: member/album/group", () => {
     expect(errs({ groupId: ` ${G}` })?.groupId).toBeTruthy();
   });
   it("збирає кілька помилок одразу", () => {
-    const e = errs({ caption: "", groupId: "x", quantity: "0", imagePath: "" });
-    expect(Object.keys(e ?? {}).sort()).toEqual(["caption", "groupId", "image", "quantity"]);
+    const e = errs({ caption: "", groupId: "x", imagePath: "" });
+    expect(Object.keys(e ?? {}).sort()).toEqual(["caption", "groupId", "image"]);
   });
 });
 
@@ -165,8 +132,6 @@ describe("cardRawFromFormData", () => {
       groupId: "",
       memberId: "",
       albumId: "",
-      quantity: "",
-      note: "",
       imagePath: "",
       tagIds: [],
     });

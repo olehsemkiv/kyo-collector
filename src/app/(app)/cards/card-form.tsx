@@ -11,7 +11,13 @@ import {
   cardObjectPath,
 } from "@/lib/cards/storage";
 import { compareAlbumsByRelease } from "@/lib/catalog/album-date";
-import { cardRawFromFormData, validateCardInput } from "@/lib/cards/validation";
+import {
+  cardRawFromFormData,
+  newCardRawFromFormData,
+  validateCardInput,
+  validateNewCardInput,
+} from "@/lib/cards/validation";
+import { STATUS_LABELS, type CollectionStatus } from "@/lib/collection/status";
 import { createCard, updateCard, type CardFormState } from "./actions";
 import { PhotoPicker, type PickedPhoto } from "./photo-picker";
 
@@ -48,8 +54,10 @@ export function CardForm({
   const [tagIds, setTagIds] = useState<Set<string>>(
     () => new Set(initial?.tags.map((t) => t.id) ?? []),
   );
-  const [quantity, setQuantity] = useState(String(initial?.quantity ?? 1));
-  const [note, setNote] = useState(initial?.note ?? "");
+  // Лише для режиму create: чи додавати картку в мою колекцію (і з яким статусом).
+  const [addStatus, setAddStatus] = useState<CollectionStatus | "">("have");
+  const [quantity, setQuantity] = useState("1");
+  const [note, setNote] = useState("");
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
 
   const [state, formAction, pending] = useActionState(
@@ -58,7 +66,10 @@ export function CardForm({
         ? cardObjectPath(userId, crypto.randomUUID(), photo.blob.type)
         : (initial?.image_path ?? "");
       // Та сама валідація, що й на сервері: якщо не пройшла, у Storage нічого не вантажимо.
-      const v = validateCardInput(cardRawFromFormData(fd, path), userId);
+      const v =
+        mode === "create"
+          ? validateNewCardInput(newCardRawFromFormData(fd, path), userId)
+          : validateCardInput(cardRawFromFormData(fd, path), userId);
       if (!v.ok) return { status: "error", errors: v.errors };
 
       const supabase = createClient();
@@ -169,7 +180,7 @@ export function CardForm({
 
       <div>
         <label htmlFor={`${uid}-caption`} className={labelClass}>
-          Підпис
+          Назва версії
         </label>
         <input
           id={`${uid}-caption`}
@@ -181,6 +192,7 @@ export function CardForm({
           className={inputClass}
           {...a11y("caption")}
         />
+        <p className="mt-1 text-xs text-zinc-500">напр. «Ver. A», «POB Soundwave»</p>
         {fieldError("caption")}
       </div>
 
@@ -301,43 +313,78 @@ export function CardForm({
         {fieldError("tagIds")}
       </fieldset>
 
-      <div className="max-w-40">
-        <label htmlFor={`${uid}-qty`} className={labelClass}>
-          Кількість
-        </label>
-        <input
-          id={`${uid}-qty`}
-          name="quantity"
-          type="number"
-          inputMode="numeric"
-          min={1}
-          max={99}
-          value={quantity}
-          onChange={(e) => setQuantity(e.target.value)}
-          required
-          className={inputClass}
-          {...a11y("quantity")}
-        />
-        {fieldError("quantity")}
-      </div>
+      {mode === "create" && (
+        <fieldset className="space-y-3 rounded-md border border-zinc-200 p-4">
+          <legend className={`${labelClass} px-1`}>Додати собі в колекцію</legend>
+          <div className="flex flex-wrap gap-2">
+            {(
+              [
+                ["have", STATUS_LABELS.have],
+                ["shipping", STATUS_LABELS.shipping],
+                ["wishlist", STATUS_LABELS.wishlist],
+                ["", "Не додавати"],
+              ] as const
+            ).map(([value, label]) => (
+              <label
+                key={value}
+                className="flex cursor-pointer items-center gap-2 rounded-md border border-zinc-300 px-3 py-1.5 text-sm text-zinc-700"
+              >
+                <input
+                  type="radio"
+                  name="addStatus"
+                  value={value}
+                  checked={addStatus === value}
+                  onChange={() => setAddStatus(value)}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+          {fieldError("addStatus")}
 
-      <div>
-        <label htmlFor={`${uid}-note`} className={labelClass}>
-          Нотатка
-        </label>
-        <textarea
-          id={`${uid}-note`}
-          name="note"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
-          maxLength={500}
-          rows={4}
-          className={inputClass}
-          {...a11y("note")}
-        />
-        <p className="mt-1 text-xs text-zinc-500">{[...note].length}/500</p>
-        {fieldError("note")}
-      </div>
+          {(addStatus === "have" || addStatus === "shipping") && (
+            <div className="max-w-40">
+              <label htmlFor={`${uid}-qty`} className={labelClass}>
+                Кількість
+              </label>
+              <input
+                id={`${uid}-qty`}
+                name="quantity"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={99}
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+                required
+                className={inputClass}
+                {...a11y("quantity")}
+              />
+              {fieldError("quantity")}
+            </div>
+          )}
+
+          {addStatus !== "" && (
+            <div>
+              <label htmlFor={`${uid}-note`} className={labelClass}>
+                Нотатка
+              </label>
+              <textarea
+                id={`${uid}-note`}
+                name="note"
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                maxLength={500}
+                rows={4}
+                className={inputClass}
+                {...a11y("note")}
+              />
+              <p className="mt-1 text-xs text-zinc-500">{[...note].length}/500</p>
+              {fieldError("note")}
+            </div>
+          )}
+        </fieldset>
+      )}
 
       {state.status === "error" && state.message && (
         <p role="alert" className="text-sm text-red-600">

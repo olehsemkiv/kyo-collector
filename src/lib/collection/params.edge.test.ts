@@ -25,6 +25,7 @@ const DEFAULTS: CollectionFilters = {
   tagIds: [],
   q: null,
   dup: false,
+  status: "owned",
   sort: "new",
   page: 1,
 };
@@ -246,6 +247,7 @@ describe("buildCollectionHref: канонічність і стабільніс�
     tagIds: [T1, T2],
     q: "Winter POB",
     dup: true,
+    status: "owned",
     sort: "qty",
     page: 2,
   };
@@ -255,6 +257,7 @@ describe("buildCollectionHref: канонічність і стабільніс�
       page: 2,
       sort: "qty",
       dup: true,
+      status: "owned",
       q: "Winter POB",
       tagIds: [T1, T2],
       albumId: A,
@@ -312,6 +315,7 @@ describe("buildCollectionHref: patch", () => {
     tagIds: [T1],
     q: "x",
     dup: true,
+    status: "owned",
     sort: "old",
     page: 4,
   };

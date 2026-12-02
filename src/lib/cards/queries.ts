@@ -3,7 +3,8 @@ import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { CardDetail } from "@/lib/types/card";
 
-type DetailRow = Omit<CardDetail, "member" | "album" | "tags"> & {
+type DetailRow = Omit<CardDetail, "member" | "album" | "tags" | "created_by"> & {
+  owner_id: string;
   card_tags: { tag: { id: string; name: string } | null }[];
 };
 
@@ -12,15 +13,15 @@ export const getCard = cache(async (id: string): Promise<CardDetail | null> => {
   const { data, error } = await supabase
     .from("cards")
     .select(
-      "id, owner_id, group_id, member_id, album_id, caption, image_path, quantity, note, created_at, updated_at, " +
+      "id, owner_id, group_id, member_id, album_id, caption, image_path, created_at, updated_at, " +
         "group:groups(id, name, kind), " +
-        "owner:profiles!cards_owner_fkey(id, username, display_name, avatar_url), " +
+        "author:profiles!cards_owner_fkey(id, username, display_name, avatar_url), " +
         "card_tags(tag:tags(id, name))",
     )
     .eq("id", id)
     .maybeSingle<DetailRow>();
   if (error) console.error("getCard failed", error);
-  if (!data || !data.group || !data.owner) return null;
+  if (!data || !data.group || !data.author) return null;
 
   const [memberRes, albumRes] = await Promise.all([
     data.member_id
@@ -44,11 +45,11 @@ export const getCard = cache(async (id: string): Promise<CardDetail | null> => {
       : Promise.resolve({ data: null }),
   ]);
 
-  const { card_tags, ...rest } = data;
+  const { card_tags, owner_id, ...rest } = data;
   const tags = card_tags
     .map((ct) => ct.tag)
     .filter((t): t is { id: string; name: string } => !!t)
     .sort((a, b) => a.name.localeCompare(b.name, "uk"));
 
-  return { ...rest, member: memberRes.data, album: albumRes.data, tags };
+  return { ...rest, created_by: owner_id, member: memberRes.data, album: albumRes.data, tags };
 });

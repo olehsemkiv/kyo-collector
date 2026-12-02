@@ -1,16 +1,27 @@
 import type { GroupKind } from "@/lib/types/catalog";
+import type { CollectionStatus } from "@/lib/collection/status";
 
+/** Картка спільного каталогу. `created_by` — автор (редагує/видаляє лише він). */
 export type CardRow = {
   id: string;
-  owner_id: string;
+  created_by: string;
   group_id: string;
   member_id: string | null;
   album_id: string | null;
   caption: string;
   image_path: string;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Особистий запис колекції: картка каталогу + статус + кількість + нотатка. */
+export type CollectionItem = {
+  user_id: string;
+  card_id: string;
+  status: CollectionStatus;
   quantity: number;
   note: string | null;
-  created_at: string;
+  added_at: string;
   updated_at: string;
 };
 
@@ -20,6 +31,8 @@ export type CardListItem = {
   image_path: string;
   quantity: number;
   created_at: string;
+  /** Статус запису колекції (у колекції — власника колекції). */
+  status: CollectionStatus | null;
   group: { id: string; name: string; kind: GroupKind };
   member: { id: string; name: string } | null;
   album_title: string | null;
@@ -35,5 +48,5 @@ export type CardDetail = CardRow & {
     release_date: string | null;
   } | null;
   tags: { id: string; name: string }[];
-  owner: { id: string; username: string; display_name: string; avatar_url: string | null };
+  author: { id: string; username: string; display_name: string; avatar_url: string | null };
 };
