@@ -1,12 +1,13 @@
 # HANDOFF — kyo-collector
 
-> Читай цей файл на початку нової сесії. Оновлено: 2026-12-02, після етапів 0–6 і 8.
+> Читай цей файл на початку нової сесії. Оновлено: 2026-12-03, після фідбеку №1, етапів A, B, C1.
 > Користувач пише українською — відповідай українською.
 
 ## 1. Де ми зараз (коротко)
 
 - **Сайт працює:** https://kyo-collector.vercel.app — вхід через Google, 2 користувачі (власник + друг).
-- **Фідбек №1** (`docs/feedback-01.md`) розбито на етапи A–F. **A** і **B** готові (B — `docs/features/07-catalog-extras.md`); далі C (каталог карток → колекція зі статусами), D, E, F, потім дизайн.
+- **Фідбек №1** (`docs/feedback-01.md`) розбито на етапи A–F. **A**, **B** і **C1** готові (B — `docs/features/07-catalog-extras.md`, C — `docs/features/08-catalog-cards.md`). Далі **C2** (меню «Колекція / Каталог / Додати», `/catalog` = усі картки каталогу, `/add`, `/add/catalog`; без міграції — view `catalog_cards`/`catalog_facets` уже є), потім D, E, F і дизайн.
+- **Модель після C1:** `cards` = спільний каталог (`owner_id` = автор), `collection_items` = записи колекції (status have/shipping/wishlist, quantity, note). Статистика й лічильники рахують лише `have`. Картку, яку має хтось інший, автор видалити не може (`kyo:card_in_use`).
 - **Готово:** етапи 0–6 і 8 з `docs/plan.md`. **Не зроблено:** етап 7 (дизайн) і «пізніше» (шаблони альбомів, вішліст).
 - **Стан проєкту:** ⏸ **на холді** — користувач і друг тестують і збирають фідбек. Наступна сесія почнеться з їхнього фідбеку та дизайну.
 - **Git:** гілка `main`, усе закомічено й запушено. Останній коміт етапів — `524a997` (етап 6) + коміт із цим файлом.
@@ -49,11 +50,12 @@
 6. **Context7** налаштований у `.mcp.json`, але в цій сесії не завантажувався — агенти перевіряли API за `node_modules` (`node_modules/next/dist/docs/` для Next). У новій сесії підтвердити `context7`, якщо застосунок спитає.
 7. **`window.confirm()` у каталозі** (видалення, гурт↔соло) вішає автоматизацію Chrome. Перед кліком виконати `window.confirm = () => true` через javascript_tool.
 8. **Етап B, свідомі компроміси:** bucket `catalog` (обкладинки, фото учасниць) публічний, як і `cards`. Тригери соло — security definer у межах групи автора. Фото соло-учасниці, додане не автором групи, після видалення групи лишається сиротою в Storage. Тригер `cards_solo_member` на етапі C треба перенести на нову таблицю каталожних карток.
-9. **Вікно Chrome користувача розгорнуте** — `resize_window` не змінює viewport, мобільний вигляд так перевірити не вдалося.
+9. **Великі міграції з даними:** перед застосуванням знімок агрегатів (кількості/суми), після — звірка; перевірки поведінки — одним `do $$ … raise exception 'REPORT…' $$` (усе відкочується). Результат SQL Editor читати з DOM (`[role=gridcell]`), вихід javascript_tool обрізається ~1000 символів. Міграції, що ламають старий код, ділити на «сумісна → деплой → прибирання».
+10. **Вікно Chrome користувача розгорнуте** — `resize_window` не змінює viewport, мобільний вигляд так перевірити не вдалося.
 
 ## 6. Структура (де що)
 - План і рішення: `docs/plan.md` (розділ «Відомі обмеження» в кінці), фічі: `docs/features/01…06-*.md`.
-- Міграції (застосовані в цьому порядку): `supabase/migrations/20261202…_auth_profiles.sql`, `…03_catalog.sql`, `…04_cards.sql`, `…05_collection.sql`, `…06_stats.sql`, `…07_friends.sql`, `…08_collection_album_title.sql`, `…09_catalog_extras.sql`. Нова міграція = новий файл, ідемпотентна, застосовується вручну.
+- Міграції (застосовані в цьому порядку): `supabase/migrations/20261202…_auth_profiles.sql`, `…03_catalog.sql`, `…04_cards.sql`, `…05_collection.sql`, `…06_stats.sql`, `…07_friends.sql`, `…08_collection_album_title.sql`, `…09_catalog_extras.sql`, `…10_catalog_cards.sql`, `…11_catalog_cards_cleanup.sql` (C1b; застосовано після деплою C1). `supabase/dev/rollback_catalog_cards_c1.sql` після C1b НЕ працює. Нова міграція = новий файл, ідемпотентна, застосовується вручну.
 - Dev-скрипти тестових даних: `supabase/dev/seed_collection.sql` / `cleanup_collection_seed.sql` (120 карток), `seed_stats.sql` / `cleanup_stats_seed.sql` (71 картка / 73 копії, відомі відсотки). Підписи `[seed] …`; cleanup чіпає лише `[seed]`. У базі є **справжні** картки користувачів — їх не чіпати.
 - Код: `src/app/(app)/…` (сторінки), `src/components/{collection,stats,friends}`, `src/lib/{auth,supabase,catalog,cards,collection,stats,friends,profile}`.
 - Стек: Next 16.4.6, React 19.3, Tailwind 4, @supabase/ssr 0.12, supabase-js 2.120, recharts 3.11 (+ react-is 19), vitest 4. Тести: `npm run test` (503 зелені), `npm run lint`, `npm run build`.
