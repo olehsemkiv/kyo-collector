@@ -1,18 +1,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { CardsGrid } from "./cards-grid";
+import { CollectionSkeleton } from "@/components/collection/collection-skeleton";
+import { MyCollection } from "./my-collection";
 
-function GridSkeleton() {
-  return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-      {Array.from({ length: 10 }, (_, i) => (
-        <div key={i} className="aspect-[55/85] animate-pulse rounded-md bg-zinc-100" />
-      ))}
-    </div>
-  );
-}
-
-export default function CardsPage() {
+export default function CardsPage(props: PageProps<"/cards">) {
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -24,8 +15,8 @@ export default function CardsPage() {
           Додати картку
         </Link>
       </div>
-      <Suspense fallback={<GridSkeleton />}>
-        <CardsGrid />
+      <Suspense fallback={<CollectionSkeleton />}>
+        <MyCollection searchParams={props.searchParams} />
       </Suspense>
     </div>
   );

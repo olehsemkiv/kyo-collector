@@ -1,0 +1,152 @@
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import type { CardListItem } from "@/lib/types/card";
+import { COLLECTION_PAGE_SIZE, type CollectionFilters } from "./params";
+import { captionPattern, pageRange, sortSpec } from "./query-helpers";
+
+type CollectionRow = {
+  id: string;
+  caption: string;
+  image_path: string;
+  quantity: number;
+  created_at: string;
+  group_id: string;
+  group_name: string;
+  member_id: string | null;
+  member_name: string | null;
+};
+
+const COLUMNS =
+  "id, caption, image_path, quantity, created_at, group_id, group_name, member_id, member_name";
+
+// Спільний для основного й count-запиту, щоб вони не розходились.
+// Generic над PostgREST-білдером дає TS2589 (надто глибока інстанціація), тому один вузький any.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function applyFilters<T extends { eq: any; overlaps: any; ilike: any; gt: any }>(
+  query: T,
+  ownerId: string,
+  f: CollectionFilters,
+): T {
+  let q = query.eq("owner_id", ownerId);
+  if (f.groupId) q = q.eq("group_id", f.groupId);
+  if (f.memberId) q = q.eq("member_id", f.memberId);
+  if (f.albumId) q = q.eq("album_id", f.albumId);
+  if (f.tagIds.length > 0) q = q.overlaps("tag_ids", f.tagIds);
+  if (f.q) q = q.ilike("caption", captionPattern(f.q));
+  if (f.dup) q = q.gt("quantity", 1);
+  return q;
+}
+
+export type CollectionPage = {
+  items: CardListItem[];
+  total: number;
+  outOfRange: boolean;
+  error: boolean;
+};
+
+export async function listCollection(
+  ownerId: string,
+  f: CollectionFilters,
+): Promise<CollectionPage> {
+  const supabase = await createClient();
+  let query = applyFilters(
+    supabase.from("collection_cards").select(COLUMNS, { count: "exact" }),
+    ownerId,
+    f,
+  );
+  for (const k of sortSpec(f.sort)) {
+    query = query.order(k.column, { ascending: k.ascending, nullsFirst: k.nullsFirst });
+  }
+  const { from, to } = pageRange(f.page, COLLECTION_PAGE_SIZE);
+  const { data, error, count } = await query.range(from, to).returns<CollectionRow[]>();
+
+  if (error && error.code !== "PGRST103") {
+    console.error("listCollection failed", error);
+    return { items: [], total: 0, outOfRange: false, error: true };
+  }
+
+  if (error || ((data ?? []).length === 0 && (count ?? 0) > 0)) {
+    // Сторінка за межами діапазону: рахуємо total окремо.
+    const head = await applyFilters(
+      supabase.from("collection_cards").select("id", { count: "exact", head: true }),
+      ownerId,
+      f,
+    );
+    if (head.error) {
+      console.error("listCollection count failed", head.error);
+      return { items: [], total: 0, outOfRange: false, error: true };
+    }
+    const total = head.count ?? 0;
+    return { items: [], total, outOfRange: total > 0, error: false };
+  }
+
+  const items: CardListItem[] = (data ?? []).map((r) => ({
+    id: r.id,
+    caption: r.caption,
+    image_path: r.image_path,
+    quantity: r.quantity,
+    created_at: r.created_at,
+    group: { id: r.group_id, name: r.group_name },
+    member: r.member_id && r.member_name ? { id: r.member_id, name: r.member_name } : null,
+  }));
+  return { items, total: count ?? 0, outOfRange: false, error: false };
+}
+
+export type FacetGroup = { id: string; name: string };
+export type FacetMember = { id: string; name: string };
+export type FacetAlbum = { id: string; title: string; year: number | null };
+
+type FacetRow = {
+  kind: "group" | "member" | "album";
+  group_id: string;
+  item_id: string;
+  name: string;
+  year: number | null;
+};
+
+/** Групи (а для вибраної групи ще учасниці й альбоми), які реально є в картках власника. */
+export async function listCollectionFacets(
+  ownerId: string,
+  groupId: string | null,
+): Promise<{
+  groups: FacetGroup[];
+  members: FacetMember[];
+  albums: FacetAlbum[];
+  error: boolean;
+}> {
+  const supabase = await createClient();
+  const [groupsRes, childRes] = await Promise.all([
+    supabase
+      .from("collection_facets")
+      .select("kind, group_id, item_id, name, year")
+      .eq("owner_id", ownerId)
+      .eq("kind", "group")
+      .order("name")
+      .returns<FacetRow[]>(),
+    groupId
+      ? supabase
+          .from("collection_facets")
+          .select("kind, group_id, item_id, name, year")
+          .eq("owner_id", ownerId)
+          .eq("group_id", groupId)
+          .in("kind", ["member", "album"])
+          .order("name")
+          .returns<FacetRow[]>()
+      : Promise.resolve({ data: [] as FacetRow[], error: null }),
+  ]);
+  if (groupsRes.error) console.error("collection facets (groups) failed", groupsRes.error);
+  if (childRes.error) console.error("collection facets (children) failed", childRes.error);
+
+  const children = childRes.data ?? [];
+  return {
+    error: !!(groupsRes.error || childRes.error),
+    groups: (groupsRes.data ?? []).map((r) => ({ id: r.item_id, name: r.name })),
+    members: children
+      .filter((r) => r.kind === "member")
+      .map((r) => ({ id: r.item_id, name: r.name })),
+    albums: children
+      .filter((r) => r.kind === "album")
+      .map((r) => ({ id: r.item_id, title: r.name, year: r.year }))
+      .sort((a, b) => (b.year ?? -1) - (a.year ?? -1)),
+  };
+}

@@ -1,57 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
-import type { CardDetail, CardListItem } from "@/lib/types/card";
-
-export const CARDS_LIMIT = 200;
-
-type ListRow = {
-  id: string;
-  caption: string;
-  image_path: string;
-  quantity: number;
-  created_at: string;
-  member_id: string | null;
-  group: { id: string; name: string } | null;
-};
-
-export const listMyCards = cache(async (userId: string): Promise<CardListItem[]> => {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("cards")
-    .select("id, caption, image_path, quantity, created_at, member_id, group:groups(id, name)")
-    .eq("owner_id", userId)
-    .order("created_at", { ascending: false })
-    .limit(CARDS_LIMIT)
-    .returns<ListRow[]>();
-  if (error) console.error("listMyCards failed", error);
-  const rows = data ?? [];
-
-  // Учасниць беремо окремим запитом (складений FK не вживаємо в embed).
-  const memberIds = [...new Set(rows.map((r) => r.member_id).filter((x): x is string => !!x))];
-  const members = new Map<string, { id: string; name: string }>();
-  if (memberIds.length > 0) {
-    const res = await supabase
-      .from("members")
-      .select("id, name")
-      .in("id", memberIds)
-      .returns<{ id: string; name: string }[]>();
-    if (res.error) console.error("listMyCards members failed", res.error);
-    for (const m of res.data ?? []) members.set(m.id, m);
-  }
-
-  return rows
-    .filter((r) => r.group)
-    .map((r) => ({
-      id: r.id,
-      caption: r.caption,
-      image_path: r.image_path,
-      quantity: r.quantity,
-      created_at: r.created_at,
-      group: r.group!,
-      member: r.member_id ? (members.get(r.member_id) ?? null) : null,
-    }));
-});
+import type { CardDetail } from "@/lib/types/card";
 
 type DetailRow = Omit<CardDetail, "member" | "album" | "tags"> & {
   card_tags: { tag: { id: string; name: string } | null }[];
