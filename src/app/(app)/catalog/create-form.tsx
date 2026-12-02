@@ -13,6 +13,13 @@ const actions = {
   tag: createTag,
 } as const;
 
+/** Вибір дати автоматично підставляє її рік у поле «Рік» тієї ж форми. */
+function syncYearFromDate(e: React.ChangeEvent<HTMLInputElement>) {
+  const year = e.target.value.slice(0, 4);
+  const field = e.target.form?.elements.namedItem("year");
+  if (field instanceof HTMLInputElement && /^[0-9]{4}$/.test(year)) field.value = year;
+}
+
 const inputClass = "w-full rounded-md border border-zinc-300 px-3 py-2 text-sm";
 
 export function CreateForm({
@@ -33,6 +40,8 @@ export function CreateForm({
   const yearError = state.errors?.year;
   const nameErrId = `${uid}-name-err`;
   const yearErrId = `${uid}-year-err`;
+  const dateError = state.errors?.releaseDate;
+  const dateErrId = `${uid}-date-err`;
 
   return (
     <form action={formAction} className="space-y-1">
@@ -59,6 +68,30 @@ export function CreateForm({
             </p>
           )}
         </div>
+        {isAlbum && (
+          <div className="w-40">
+            <label htmlFor={`${uid}-date`} className="sr-only">
+              Дата релізу
+            </label>
+            <input
+              id={`${uid}-date`}
+              name="releaseDate"
+              type="date"
+              min="1990-01-01"
+              max="2100-12-31"
+              defaultValue={state.values?.releaseDate ?? ""}
+              onChange={syncYearFromDate}
+              aria-invalid={dateError ? true : undefined}
+              aria-describedby={dateError ? dateErrId : undefined}
+              className={inputClass}
+            />
+            {dateError && (
+              <p id={dateErrId} role="alert" className="mt-1 text-sm text-red-600">
+                {dateError}
+              </p>
+            )}
+          </div>
+        )}
         {isAlbum && (
           <div className="w-24">
             <label htmlFor={`${uid}-year`} className="sr-only">
@@ -92,6 +125,22 @@ export function CreateForm({
           {pending ? "Додавання…" : "Додати"}
         </button>
       </div>
+      {isAlbum && (
+        <p className="text-xs text-zinc-500">Можна вказати лише рік; дата потрібна для сортування.</p>
+      )}
+      {kind === "group" && (
+        <fieldset className="flex gap-4 text-sm text-zinc-700">
+          <legend className="sr-only">Тип</legend>
+          <label className="inline-flex items-center gap-1.5">
+            <input type="radio" name="kind" value="group" defaultChecked />
+            Гурт
+          </label>
+          <label className="inline-flex items-center gap-1.5">
+            <input type="radio" name="kind" value="solo" />
+            Соло-виконавець
+          </label>
+        </fieldset>
+      )}
       {state.status === "error" && state.message && (
         <p role="alert" className="text-sm text-red-600">
           {state.message}

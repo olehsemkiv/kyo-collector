@@ -100,3 +100,28 @@ describe("catalogErrorMessage: повна матриця", () => {
     }
   });
 });
+
+describe("catalogErrorMessage: kyo-повідомлення", () => {
+  it("відомі коди", () => {
+    expect(catalogErrorMessage("member", "update", "23514", "kyo:solo_member_locked")).toContain(
+      "соло-виконавця",
+    );
+    expect(catalogErrorMessage("group", "update", "23514", "kyo:solo_many_members")).toContain(
+      "лише одну учасницю",
+    );
+    expect(
+      catalogErrorMessage("group", "update", "23514", "kyo:solo_foreign_group_cards"),
+    ).toContain("вся група");
+    expect(catalogErrorMessage("album", "update", "42501", "kyo:image_not_own")).toBe(
+      "Немає прав на цю дію",
+    );
+  });
+  it("невідомий kyo: загальний текст", () => {
+    expect(catalogErrorMessage("group", "update", "23514", "kyo:wat")).toBe(
+      "Не вдалося зберегти. Спробуйте ще раз.",
+    );
+  });
+  it("без message нічого не змінилось", () => {
+    expect(catalogErrorMessage("group", "update", "23514")).toBe("Некоректні дані");
+  });
+});

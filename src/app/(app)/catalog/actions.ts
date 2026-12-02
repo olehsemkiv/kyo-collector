@@ -6,13 +6,16 @@ import { requireUser } from "@/lib/auth/dal";
 import { createClient } from "@/lib/supabase/server";
 import {
   catalogErrorMessage,
+  catalogImageErrorMessage,
   NOT_FOUND_OR_FORBIDDEN,
   type CatalogEntity,
   type CatalogOp,
 } from "@/lib/catalog/errors";
+import { CATALOG_BUCKET, isOwnCatalogPath } from "@/lib/catalog/images";
 import {
   isUuid,
   validateAlbumInput,
+  validateGroupKind,
   validateGroupName,
   validateMemberName,
   validateTagName,
@@ -29,7 +32,7 @@ export type CatalogFormState = {
 
 type DbResult = {
   data: { id: string }[] | null;
-  error: { code?: string } | null;
+  error: { code?: string; message?: string } | null;
 };
 
 const BAD_ID: CatalogFormState = { status: "error", message: "Некоректний запис" };
@@ -45,7 +48,7 @@ function finish(
   fieldKey: string,
 ): CatalogFormState {
   if (res.error) {
-    const message = catalogErrorMessage(entity, op, res.error.code);
+    const message = catalogErrorMessage(entity, op, res.error.code, res.error.message);
     // Помилки валідації/дубля показуємо під полем, решту — загальним повідомленням.
     if (op !== "delete" && res.error.code === "23505") {
       return { status: "error", errors: { [fieldKey]: message } };
@@ -70,9 +73,39 @@ export async function createGroup(
   await requireUser();
   const v = validateGroupName(str(formData, "name"));
   if (!v.ok) return nameErrors(v)!;
+  const kind = validateGroupKind(str(formData, "kind"));
+  if (!kind.ok) return { status: "error", message: kind.errors.kind };
   const supabase = await createClient();
-  const res = await supabase.from("groups").insert({ name: v.data }).select("id");
+  const res = await supabase
+    .from("groups")
+    .insert({ name: v.data, kind: kind.data })
+    .select("id");
   return finish(res, "group", "create", "name");
+}
+
+/** Зміна типу гурт <-> соло (лише автор; решту робить тригер у БД). */
+export async function setGroupKind(
+  _prev: CatalogFormState,
+  formData: FormData,
+): Promise<CatalogFormState> {
+  await requireUser();
+  const id = str(formData, "id");
+  if (!isUuid(id)) return BAD_ID;
+  const kind = validateGroupKind(str(formData, "kind"));
+  if (!kind.ok) return { status: "error", message: kind.errors.kind };
+  const supabase = await createClient();
+  const res = await supabase
+    .from("groups")
+    .update({ kind: kind.data })
+    .eq("id", id)
+    .select("id");
+  const state = finish(res, "group", "update", "name");
+  if (state.status === "success") {
+    revalidatePath(`/groups/${id}`);
+    revalidatePath("/cards");
+    revalidatePath("/cards/new");
+  }
+  return state;
 }
 
 export async function renameGroup(
@@ -97,13 +130,23 @@ export async function deleteGroup(
   _prev: CatalogFormState,
   formData: FormData,
 ): Promise<CatalogFormState> {
-  await requireUser();
+  const user = await requireUser();
   const id = str(formData, "id");
   if (!isUuid(id)) return BAD_ID;
   const supabase = await createClient();
+  // Учасницю соло видаляє тригер разом із групою, тож шлях її фото читаємо наперед.
+  const { data: photos } = await supabase
+    .from("members")
+    .select("photo_path")
+    .eq("group_id", id)
+    .returns<{ photo_path: string | null }[]>();
   const res = await supabase.from("groups").delete().eq("id", id).select("id");
   const state = finish(res, "group", "delete", "name");
   if (state.status === "error") return state;
+  await removeOwnFiles(
+    user.id,
+    (photos ?? []).map((p) => p.photo_path),
+  );
   redirect("/catalog");
 }
 
@@ -148,12 +191,20 @@ export async function deleteMember(
   _prev: CatalogFormState,
   formData: FormData,
 ): Promise<CatalogFormState> {
-  await requireUser();
+  const user = await requireUser();
   const id = str(formData, "id");
   if (!isUuid(id)) return BAD_ID;
   const supabase = await createClient();
-  const res = await supabase.from("members").delete().eq("id", id).select("id");
-  return finish(res, "member", "delete", "name");
+  const res = await supabase
+    .from("members")
+    .delete()
+    .eq("id", id)
+    .select("id, photo_path");
+  const state = finish(res, "member", "delete", "name");
+  if (state.status === "success") {
+    await removeOwnFiles(user.id, (res.data ?? []).map((r) => r.photo_path));
+  }
+  return state;
 }
 
 // ---- Альбоми ----
@@ -168,12 +219,18 @@ export async function createAlbum(
   const v = validateAlbumInput({
     title: str(formData, "title"),
     year: str(formData, "year"),
+    releaseDate: str(formData, "releaseDate"),
   });
   if (!v.ok) return { status: "error", errors: v.errors };
   const supabase = await createClient();
   const res = await supabase
     .from("albums")
-    .insert({ group_id: groupId, title: v.data.title, year: v.data.year })
+    .insert({
+      group_id: groupId,
+      title: v.data.title,
+      year: v.data.year,
+      release_date: v.data.releaseDate,
+    })
     .select("id");
   return finish(res, "album", "create", "title");
 }
@@ -188,12 +245,13 @@ export async function updateAlbum(
   const v = validateAlbumInput({
     title: str(formData, "title"),
     year: str(formData, "year"),
+    releaseDate: str(formData, "releaseDate"),
   });
   if (!v.ok) return { status: "error", errors: v.errors };
   const supabase = await createClient();
   const res = await supabase
     .from("albums")
-    .update({ title: v.data.title, year: v.data.year })
+    .update({ title: v.data.title, year: v.data.year, release_date: v.data.releaseDate })
     .eq("id", id)
     .select("id");
   return finish(res, "album", "update", "title");
@@ -203,12 +261,103 @@ export async function deleteAlbum(
   _prev: CatalogFormState,
   formData: FormData,
 ): Promise<CatalogFormState> {
-  await requireUser();
+  const user = await requireUser();
   const id = str(formData, "id");
   if (!isUuid(id)) return BAD_ID;
   const supabase = await createClient();
-  const res = await supabase.from("albums").delete().eq("id", id).select("id");
-  return finish(res, "album", "delete", "title");
+  const res = await supabase
+    .from("albums")
+    .delete()
+    .eq("id", id)
+    .select("id, cover_path");
+  const state = finish(res, "album", "delete", "title");
+  if (state.status === "success") {
+    await removeOwnFiles(user.id, (res.data ?? []).map((r) => r.cover_path));
+  }
+  return state;
+}
+
+// ---- Зображення (обкладинки альбомів, фото учасниць) ----
+
+export type CatalogImageResult = { status: "success" } | { status: "error"; message: string };
+
+const IMAGE_TARGETS = {
+  album: { table: "albums", column: "cover_path" },
+  member: { table: "members", column: "photo_path" },
+} as const;
+
+/** Видаляє зі Storage лише файли у папці користувача; помилки лише логуємо. */
+async function removeOwnFiles(userId: string, paths: (string | null | undefined)[]) {
+  const own = paths.filter(
+    (p): p is string => !!p && isOwnCatalogPath(p, userId),
+  );
+  if (own.length === 0) return;
+  const supabase = await createClient();
+  const { error } = await supabase.storage.from(CATALOG_BUCKET).remove(own);
+  if (error) console.error("catalog image cleanup failed", error);
+}
+
+async function writeCatalogImage(
+  input: { kind: string; id: string; path: string | null },
+): Promise<CatalogImageResult> {
+  const user = await requireUser();
+  const { kind, id, path } = input;
+  if (kind !== "album" && kind !== "member") return { status: "error", message: BAD_ID.message! };
+  if (!isUuid(id)) return { status: "error", message: BAD_ID.message! };
+  if (path !== null && !isOwnCatalogPath(path, user.id)) {
+    return { status: "error", message: "Некоректний файл" };
+  }
+  const { table, column } = IMAGE_TARGETS[kind];
+  const supabase = await createClient();
+
+  if (path !== null) {
+    const { data: exists } = await supabase.storage.from(CATALOG_BUCKET).exists(path);
+    if (!exists) return { status: "error", message: "Файл не знайдено. Спробуйте ще раз." };
+  }
+
+  const { data: current, error: readError } = await supabase
+    .from(table)
+    .select(`id, ${column}${kind === "member" ? ", group_id" : ""}`)
+    .eq("id", id)
+    .maybeSingle<Record<string, string | null>>();
+  if (readError) {
+    console.error("catalog image read failed", readError);
+    return { status: "error", message: catalogImageErrorMessage(readError.code) };
+  }
+  if (!current) return { status: "error", message: NOT_FOUND_OR_FORBIDDEN };
+  const oldPath = current[column] ?? null;
+
+  const { data: updated, error } = await supabase
+    .from(table)
+    .update({ [column]: path })
+    .eq("id", id)
+    .select("id");
+  if (error) {
+    console.error("catalog image update failed", error);
+    return { status: "error", message: catalogImageErrorMessage(error.code) };
+  }
+  if (!updated?.length) return { status: "error", message: NOT_FOUND_OR_FORBIDDEN };
+
+  if (oldPath && oldPath !== path) await removeOwnFiles(user.id, [oldPath]);
+  revalidatePath("/catalog");
+  if (kind === "member" && current.group_id) revalidatePath(`/groups/${current.group_id}`);
+  return { status: "success" };
+}
+
+/** Ставить або замінює зображення (файл уже завантажено клієнтом у свою папку). */
+export async function setCatalogImage(input: {
+  kind: "album" | "member";
+  id: string;
+  path: string;
+}): Promise<CatalogImageResult> {
+  return writeCatalogImage(input);
+}
+
+export async function removeCatalogImage(input: {
+  kind: "album" | "member";
+  id: string;
+}): Promise<CatalogImageResult> {
+  return writeCatalogImage({ ...input, path: null });
 }
 
 // ---- Теги ----

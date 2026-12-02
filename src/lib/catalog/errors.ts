@@ -10,11 +10,35 @@ const DUPLICATE: Record<CatalogEntity, string> = {
   tag: "Такий тег уже існує",
 };
 
+const GENERIC = {
+  delete: "Не вдалося видалити. Спробуйте ще раз.",
+  save: "Не вдалося зберегти. Спробуйте ще раз.",
+};
+
+const KYO_MESSAGES: Record<string, string> = {
+  solo_member_locked: "Учасницю соло-виконавця змінюють через саму картку виконавця",
+  solo_many_members: "Соло може мати лише одну учасницю: спершу видаліть зайвих",
+  solo_foreign_group_cards:
+    "Не можна: у когось із друзів є картки «вся група» цього гурту",
+  image_not_own: "Немає прав на цю дію",
+};
+
+export function catalogImageErrorMessage(code?: string): string {
+  if (code === "42501") return "Немає прав на цю дію";
+  return "Не вдалося зберегти фото. Спробуйте ще раз.";
+}
+
 export function catalogErrorMessage(
   entity: CatalogEntity,
   op: CatalogOp,
   code?: string,
+  message?: string,
 ): string {
+  if (message?.startsWith("kyo:")) {
+    const key = message.slice(4);
+    const known = Object.hasOwn(KYO_MESSAGES, key) ? KYO_MESSAGES[key] : undefined;
+    return known ?? (op === "delete" ? GENERIC.delete : GENERIC.save);
+  }
   switch (code) {
     case "23505":
       return DUPLICATE[entity];

@@ -35,11 +35,14 @@ export async function CardDetailContent({
     new Date(card.created_at),
   );
 
+  // Соло (за kind): єдина учасниця тезка виконавця, тож рядок «Учасниця» зайвий.
+  const isSoloMember = card.group.kind === "solo";
+
   const view = (
     <div className="space-y-4">
       <h1 className="break-words text-2xl font-semibold text-zinc-900">{card.caption}</h1>
       <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">
-        <dt className="text-zinc-500">Група</dt>
+        <dt className="text-zinc-500">Гурт / виконавець</dt>
         <dd className="text-zinc-900">
           {isOwner ? (
             <Link href={`/cards?group=${card.group.id}`} className="underline">
@@ -57,8 +60,12 @@ export async function CardDetailContent({
             </Link>
           )}
         </dd>
-        <dt className="text-zinc-500">Учасниця</dt>
-        <dd className="text-zinc-900">{card.member?.name ?? "— вся група —"}</dd>
+        {!isSoloMember && (
+          <>
+            <dt className="text-zinc-500">Учасниця</dt>
+            <dd className="text-zinc-900">{card.member?.name ?? "— вся група —"}</dd>
+          </>
+        )}
         <dt className="text-zinc-500">Альбом</dt>
         <dd className="text-zinc-900">
           {card.album

@@ -173,10 +173,10 @@ function FilterForm({
 
         <div className="space-y-1">
           <label htmlFor="f-group" className={LABEL}>
-            Група
+            Гурт / виконавець
           </label>
           <select id="f-group" name="group" defaultValue={filters.groupId ?? ""} className={INPUT}>
-            <option value="">Усі групи</option>
+            <option value="">Усі гурти й виконавці</option>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}

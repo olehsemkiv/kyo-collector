@@ -10,6 +10,7 @@ import {
   CARD_CACHE_CONTROL,
   cardObjectPath,
 } from "@/lib/cards/storage";
+import { compareAlbumsByRelease } from "@/lib/catalog/album-date";
 import { cardRawFromFormData, validateCardInput } from "@/lib/cards/validation";
 import { createCard, updateCard, type CardFormState } from "./actions";
 import { PhotoPicker, type PickedPhoto } from "./photo-picker";
@@ -121,7 +122,12 @@ export function CardForm({
     ) : null;
 
   const groupMembers = members.filter((m) => m.group_id === groupId);
-  const groupAlbums = albums.filter((a) => a.group_id === groupId);
+  const groupAlbums = albums
+    .filter((a) => a.group_id === groupId)
+    .sort(compareAlbumsByRelease);
+  const isSolo = groups.find((g) => g.id === groupId)?.kind === "solo";
+  // Соло: учасниця одна, її підставляємо автоматично (на сервері те саме гарантує тригер).
+  const soloMemberId = isSolo ? (groupMembers[0]?.id ?? "") : "";
   const sortedTags = [...tags].sort(
     (a, b) => Number(b.is_system) - Number(a.is_system) || a.name.localeCompare(b.name, "uk"),
   );
@@ -181,7 +187,7 @@ export function CardForm({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div>
           <label htmlFor={`${uid}-group`} className={labelClass}>
-            Група
+            Гурт / виконавець
           </label>
           <select
             id={`${uid}-group`}
@@ -196,15 +202,25 @@ export function CardForm({
             className={inputClass}
             {...a11y("groupId")}
           >
-            <option value="">Оберіть групу</option>
+            <option value="">Оберіть гурт або виконавця</option>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>
                 {g.name}
+                {g.kind === "solo" ? " (соло)" : ""}
               </option>
             ))}
           </select>
           {fieldError("groupId")}
         </div>
+        {isSolo ? (
+          <div>
+            <span className={labelClass}>Учасниця</span>
+            <input type="hidden" name="memberId" value={soloMemberId} />
+            <p className="mt-2 text-sm text-zinc-600">
+              Соло-виконавець — учасницю підставлено автоматично
+            </p>
+          </div>
+        ) : (
         <div>
           <label htmlFor={`${uid}-member`} className={labelClass}>
             Учасниця
@@ -228,6 +244,7 @@ export function CardForm({
           {!groupId && <p className="mt-1 text-xs text-zinc-500">Спершу оберіть групу</p>}
           {fieldError("memberId")}
         </div>
+        )}
         <div>
           <label htmlFor={`${uid}-album`} className={labelClass}>
             Альбом

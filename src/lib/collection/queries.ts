@@ -1,7 +1,9 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { CardListItem } from "@/lib/types/card";
+import type { GroupKind } from "@/lib/types/catalog";
 import { COLLECTION_PAGE_SIZE, type CollectionFilters } from "./params";
+import { compareAlbumsByRelease } from "@/lib/catalog/album-date";
 import { captionPattern, pageRange, sortSpec } from "./query-helpers";
 
 type CollectionRow = {
@@ -12,13 +14,14 @@ type CollectionRow = {
   created_at: string;
   group_id: string;
   group_name: string;
+  group_kind: GroupKind;
   member_id: string | null;
   member_name: string | null;
   album_title: string | null;
 };
 
 const COLUMNS =
-  "id, caption, image_path, quantity, created_at, group_id, group_name, member_id, member_name, album_title";
+  "id, caption, image_path, quantity, created_at, group_id, group_name, group_kind, member_id, member_name, album_title";
 
 // Спільний для основного й count-запиту, щоб вони не розходились.
 // Generic над PostgREST-білдером дає TS2589 (надто глибока інстанціація), тому один вузький any.
@@ -45,7 +48,7 @@ function toCardListItem(r: CollectionRow): CardListItem {
     image_path: r.image_path,
     quantity: r.quantity,
     created_at: r.created_at,
-    group: { id: r.group_id, name: r.group_name },
+    group: { id: r.group_id, name: r.group_name, kind: r.group_kind },
     member: r.member_id && r.member_name ? { id: r.member_id, name: r.member_name } : null,
     album_title: r.album_title,
   };
@@ -121,7 +124,12 @@ export async function listRecentCards(
 
 export type FacetGroup = { id: string; name: string };
 export type FacetMember = { id: string; name: string };
-export type FacetAlbum = { id: string; title: string; year: number | null };
+export type FacetAlbum = {
+  id: string;
+  title: string;
+  year: number | null;
+  release_date: string | null;
+};
 
 type FacetRow = {
   kind: "group" | "member" | "album";
@@ -129,6 +137,7 @@ type FacetRow = {
   item_id: string;
   name: string;
   year: number | null;
+  release_date: string | null;
 };
 
 /** Групи (а для вибраної групи ще учасниці й альбоми), які реально є в картках власника. */
@@ -145,7 +154,7 @@ export async function listCollectionFacets(
   const [groupsRes, childRes] = await Promise.all([
     supabase
       .from("collection_facets")
-      .select("kind, group_id, item_id, name, year")
+      .select("kind, group_id, item_id, name, year, release_date")
       .eq("owner_id", ownerId)
       .eq("kind", "group")
       .order("name")
@@ -153,7 +162,7 @@ export async function listCollectionFacets(
     groupId
       ? supabase
           .from("collection_facets")
-          .select("kind, group_id, item_id, name, year")
+          .select("kind, group_id, item_id, name, year, release_date")
           .eq("owner_id", ownerId)
           .eq("group_id", groupId)
           .in("kind", ["member", "album"])
@@ -173,7 +182,12 @@ export async function listCollectionFacets(
       .map((r) => ({ id: r.item_id, name: r.name })),
     albums: children
       .filter((r) => r.kind === "album")
-      .map((r) => ({ id: r.item_id, title: r.name, year: r.year }))
-      .sort((a, b) => (b.year ?? -1) - (a.year ?? -1)),
+      .map((r) => ({
+        id: r.item_id,
+        title: r.name,
+        year: r.year,
+        release_date: r.release_date,
+      }))
+      .sort(compareAlbumsByRelease),
   };
 }

@@ -13,7 +13,7 @@ export const getCard = cache(async (id: string): Promise<CardDetail | null> => {
     .from("cards")
     .select(
       "id, owner_id, group_id, member_id, album_id, caption, image_path, quantity, note, created_at, updated_at, " +
-        "group:groups(id, name), " +
+        "group:groups(id, name, kind), " +
         "owner:profiles!cards_owner_fkey(id, username, display_name, avatar_url), " +
         "card_tags(tag:tags(id, name))",
     )
@@ -33,9 +33,14 @@ export const getCard = cache(async (id: string): Promise<CardDetail | null> => {
     data.album_id
       ? supabase
           .from("albums")
-          .select("id, title, year")
+          .select("id, title, year, release_date")
           .eq("id", data.album_id)
-          .maybeSingle<{ id: string; title: string; year: number | null }>()
+          .maybeSingle<{
+              id: string;
+              title: string;
+              year: number | null;
+              release_date: string | null;
+            }>()
       : Promise.resolve({ data: null }),
   ]);
 

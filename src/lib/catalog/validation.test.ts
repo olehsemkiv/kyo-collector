@@ -3,6 +3,7 @@ import {
   isUuid,
   normalizeName,
   validateAlbumInput,
+  validateGroupKind,
   validateGroupName,
   validateMemberName,
   validateTagName,
@@ -53,11 +54,11 @@ describe("validateAlbumInput", () => {
   it("рік: порожній → null, 2023 → 2023", () => {
     expect(validateAlbumInput({ title: "X", year: "" })).toEqual({
       ok: true,
-      data: { title: "X", year: null },
+      data: { title: "X", year: null, releaseDate: null },
     });
     expect(validateAlbumInput({ title: "X", year: "2023" })).toEqual({
       ok: true,
-      data: { title: "X", year: 2023 },
+      data: { title: "X", year: 2023, releaseDate: null },
     });
   });
   it.each(["1989", "2101", "20.5", "abc"])("рік %s — помилка", (year) => {
@@ -131,11 +132,11 @@ describe("validateAlbumInput: рік і назва (крайні випадки)
     [" 2024 ", 2024],
     ["\t2024\n", 2024],
   ])("рік %j → %d", (year, expected) => {
-    expect(ok(year)).toEqual({ ok: true, data: { title: "X", year: expected } });
+    expect(ok(year)).toEqual({ ok: true, data: { title: "X", year: expected, releaseDate: null } });
   });
 
   it.each(["", " ", "   ", "\t"])("порожній/пробільний рік %j → null", (year) => {
-    expect(ok(year)).toEqual({ ok: true, data: { title: "X", year: null } });
+    expect(ok(year)).toEqual({ ok: true, data: { title: "X", year: null, releaseDate: null } });
   });
 
   it.each([
@@ -170,7 +171,7 @@ describe("validateAlbumInput: рік і назва (крайні випадки)
   it("назва нормалізується (trim + схлопування)", () => {
     expect(validateAlbumInput({ title: "  My   World ", year: "2011" })).toEqual({
       ok: true,
-      data: { title: "My World", year: 2011 },
+      data: { title: "My World", year: 2011, releaseDate: null },
     });
   });
 
@@ -202,5 +203,46 @@ describe("isUuid: крайні випадки", () => {
     "' or 1=1 --",
   ])("%j → false", (v) => {
     expect(isUuid(v)).toBe(false);
+  });
+});
+
+describe("validateAlbumInput: дата релізу", () => {
+  const v = (year: string, releaseDate: string) =>
+    validateAlbumInput({ title: "X", year, releaseDate });
+  it("порожні рік і дата -> null", () => {
+    expect(v("", "")).toEqual({ ok: true, data: { title: "X", year: null, releaseDate: null } });
+  });
+  it("рік береться з дати", () => {
+    expect(v("", "2022-03-12")).toEqual({
+      ok: true,
+      data: { title: "X", year: 2022, releaseDate: "2022-03-12" },
+    });
+  });
+  it("збіг року й дати", () => {
+    expect(v("2022", "2022-03-12").ok).toBe(true);
+  });
+  it("розбіжність року й дати", () => {
+    const r = v("2021", "2022-03-12");
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.releaseDate).toBe("Рік не збігається з датою");
+  });
+  it.each(["2022-02-30", "2022-13-01", "22-03-12", "1989-12-31", "2101-01-01", "abc", "2023-02-29"])(
+    "некоректна дата %s",
+    (d) => {
+      expect(v("", d).ok).toBe(false);
+    },
+  );
+  it("високосний рік", () => {
+    expect(v("", "2024-02-29").ok).toBe(true);
+  });
+});
+
+describe("validateGroupKind", () => {
+  it("значення", () => {
+    expect(validateGroupKind("")).toEqual({ ok: true, data: "group" });
+    expect(validateGroupKind("group")).toEqual({ ok: true, data: "group" });
+    expect(validateGroupKind("solo")).toEqual({ ok: true, data: "solo" });
+    expect(validateGroupKind("SOLO").ok).toBe(false);
+    expect(validateGroupKind("band").ok).toBe(false);
   });
 });

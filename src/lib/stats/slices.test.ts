@@ -76,6 +76,22 @@ const none = (cards: number): StatItem => ({
   kind: "none",
 });
 
+describe("sortStatItems: дата релізу", () => {
+  it("при рівних картках і році спершу новіша дата", () => {
+    const mk = (key: string, releaseDate: string | null): StatItem => ({
+      key,
+      label: key,
+      cards: 3,
+      copies: 3,
+      kind: "item",
+      year: 2022,
+      releaseDate,
+    });
+    const sorted = sortStatItems([mk("a", "2022-03-12"), mk("b", "2022-11-01"), mk("c", null)]);
+    expect(sorted.map((i) => i.key)).toEqual(["b", "a", "c"]);
+  });
+});
+
 describe("sortStatItems", () => {
   it("рівні cards: новіший рік, null-рік після, назва, id", () => {
     const sorted = sortStatItems([

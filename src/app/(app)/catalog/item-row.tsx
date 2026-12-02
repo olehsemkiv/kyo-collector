@@ -1,6 +1,8 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
+import { CatalogImage } from "@/components/catalog-image";
+import { albumYearLabel } from "@/lib/catalog/album-date";
 import {
   deleteAlbum,
   deleteGroup,
@@ -19,6 +21,10 @@ export type RowItem = {
   id: string;
   label: string;
   year?: number | null;
+  /** ISO YYYY-MM-DD; показується лише в полі редагування. */
+  releaseDate?: string | null;
+  /** Шлях обкладинки/фото для мініатюри (album/member). */
+  imagePath?: string | null;
 };
 
 const renameActions = {
@@ -35,6 +41,13 @@ const deleteActions = {
   tag: deleteTag,
 } as const;
 
+/** Вибір дати автоматично підставляє її рік у поле «Рік» тієї ж форми. */
+function syncYearFromDate(e: React.ChangeEvent<HTMLInputElement>) {
+  const year = e.target.value.slice(0, 4);
+  const field = e.target.form?.elements.namedItem("year");
+  if (field instanceof HTMLInputElement && /^[0-9]{4}$/.test(year)) field.value = year;
+}
+
 const inputClass = "rounded-md border border-zinc-300 px-2 py-1 text-sm";
 const linkButton =
   "rounded-md px-2 py-1 text-sm text-zinc-600 hover:bg-zinc-100 disabled:opacity-50";
@@ -45,12 +58,15 @@ export function ItemRow({
   canEdit,
   confirmText,
   heading = false,
+  extra,
 }: {
   item: RowItem;
   kind: ItemKind;
   canEdit: boolean;
   confirmText: string;
   heading?: boolean;
+  /** Слот під рядком (наприклад, завантаження фото). */
+  extra?: ReactNode;
 }) {
   const uid = useId();
   const [renameState, renameAction, renamePending] = useCatalogAction(
@@ -70,12 +86,15 @@ export function ItemRow({
 
   const isAlbum = kind === "album";
   const renameError =
-    fresh?.message ?? fresh?.errors?.name ?? fresh?.errors?.title ?? fresh?.errors?.year;
+    fresh?.message ?? fresh?.errors?.name ?? fresh?.errors?.title ??
+    fresh?.errors?.year ??
+    fresh?.errors?.releaseDate;
   const deleteError =
     !deletePending && deleteState.status === "error" ? deleteState.message : undefined;
   const nameKey = isAlbum ? "title" : "name";
   const errId = `${uid}-err`;
 
+  const showThumb = kind === "album" || kind === "member";
   const text = (
     <span
       className={`min-w-0 break-words ${
@@ -84,7 +103,7 @@ export function ItemRow({
     >
       {item.label}
       {isAlbum && item.year != null && (
-        <span className="ml-2 text-zinc-500">{item.year}</span>
+        <span className="ml-2 text-zinc-500">{albumYearLabel({ year: item.year })}</span>
       )}
     </span>
   );
@@ -130,6 +149,19 @@ export function ItemRow({
                 placeholder="Рік"
                 className={`${inputClass} w-24`}
               />
+              <label htmlFor={`${uid}-date`} className="sr-only">
+                Дата релізу
+              </label>
+              <input
+                id={`${uid}-date`}
+                name="releaseDate"
+                type="date"
+                min="1990-01-01"
+                max="2100-12-31"
+                defaultValue={fresh?.values?.releaseDate ?? item.releaseDate ?? ""}
+                onChange={syncYearFromDate}
+                className={`${inputClass} w-40`}
+              />
             </>
           )}
           <button
@@ -145,7 +177,17 @@ export function ItemRow({
         </form>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          {text}
+          <div className="flex min-w-0 items-center gap-3">
+            {showThumb && (
+              <CatalogImage
+                path={item.imagePath ?? null}
+                alt={item.label}
+                sizes="40px"
+                className="size-10"
+              />
+            )}
+            {text}
+          </div>
           {canEdit && (
             <div className="flex items-center gap-1">
               <button
@@ -176,6 +218,7 @@ export function ItemRow({
           )}
         </div>
       )}
+      {!editing && extra}
       {editing && renameError && (
         <p id={errId} role="alert" className="text-sm text-red-600">
           {renameError}

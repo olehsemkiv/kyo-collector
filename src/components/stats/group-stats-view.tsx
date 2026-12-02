@@ -24,8 +24,9 @@ export async function GroupStatsView({
   /** null = поточний користувач. */
   owner: { username: string; display_name: string } | null;
   collectionBasePath: string;
-  group: { id: string; name: string };
+  group: { id: string; name: string; kind?: "group" | "solo" };
 }) {
+  const isSolo = group.kind === "solo";
   const isOwner = owner === null;
   const [albums, members] = await Promise.all([
     listAlbumStats(ownerId, group.id),
@@ -53,13 +54,16 @@ export async function GroupStatsView({
         <div className="space-y-2 text-sm text-zinc-600">
           {isOwner ? (
             <>
-              <p>У вас ще немає карток цієї групи</p>
+              <p>У вас ще немає карток {isSolo ? "цього виконавця" : "цієї групи"}</p>
               <Link href="/cards/new" className="underline">
                 Додати картку
               </Link>
             </>
           ) : (
-            <p>У {owner?.display_name ?? "цього користувача"} немає карток цієї групи</p>
+            <p>
+              У {owner?.display_name ?? "цього користувача"} немає карток{" "}
+              {isSolo ? "цього виконавця" : "цієї групи"}
+            </p>
           )}
         </div>
       </div>
@@ -84,8 +88,8 @@ export async function GroupStatsView({
         {title}
         <p className="text-sm text-zinc-700">
           {isOwner
-            ? `У вас ${cardsText} цієї групи${copiesText}`
-            : `У ${owner?.display_name ?? "користувача"} ${cardsText} цієї групи${copiesText}`}
+            ? `У вас ${cardsText} ${isSolo ? "цього виконавця" : "цієї групи"}${copiesText}`
+            : `У ${owner?.display_name ?? "користувача"} ${cardsText} ${isSolo ? "цього виконавця" : "цієї групи"}${copiesText}`}
         </p>
         <Link
           href={buildCollectionHref(collectionBasePath, {
@@ -97,7 +101,7 @@ export async function GroupStatsView({
           {owner ? `Переглянути в колекції ${owner.display_name} →` : "Переглянути в колекції →"}
         </Link>
       </div>
-      <div className="grid gap-10 md:grid-cols-2">
+      <div className={`grid gap-10 ${isSolo ? "" : "md:grid-cols-2"}`}>
         <StatsBreakdown
           title="За альбомами"
           slices={albumSlices}
@@ -106,14 +110,16 @@ export async function GroupStatsView({
           showGroupColumn={false}
           unitLabel="альбомами"
         />
-        <StatsBreakdown
-          title="За учасницями"
-          slices={memberSlices}
-          items={memberAll}
-          total={totals(memberAll)}
-          showGroupColumn={false}
-          unitLabel="учасницями"
-        />
+        {!isSolo && (
+          <StatsBreakdown
+            title="За учасницями"
+            slices={memberSlices}
+            items={memberAll}
+            total={totals(memberAll)}
+            showGroupColumn={false}
+            unitLabel="учасницями"
+          />
+        )}
       </div>
     </div>
   );

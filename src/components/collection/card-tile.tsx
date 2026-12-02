@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CardImage } from "@/components/card-image";
+import { cardSubtitle } from "@/lib/catalog/display";
 import type { CardListItem } from "@/lib/types/card";
 
 export function CardTile({ card, sizes }: { card: CardListItem; sizes: string }) {
@@ -18,9 +19,12 @@ export function CardTile({ card, sizes }: { card: CardListItem; sizes: string })
           {card.caption}
         </p>
         <p className="truncate text-xs text-zinc-500">
-          {card.group.name}
-          {card.member ? ` · ${card.member.name}` : ""}
-          {card.album_title ? ` · ${card.album_title}` : ""}
+          {cardSubtitle({
+            groupName: card.group.name,
+            memberName: card.member?.name,
+            albumTitle: card.album_title,
+            groupKind: card.group.kind,
+          })}
         </p>
       </div>
     </Link>

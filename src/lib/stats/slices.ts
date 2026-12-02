@@ -6,6 +6,7 @@ export type AlbumStatRow = {
   album_id: string | null;
   album_title: string | null;
   album_year: number | null;
+  album_release_date?: string | null;
   cards: number;
   copies: number;
 };
@@ -26,6 +27,7 @@ export type StatItem = {
   copies: number;
   kind: "item" | "none" | "other";
   year?: number | null;
+  releaseDate?: string | null;
 };
 
 export type Slice = StatItem & {
@@ -87,6 +89,13 @@ function compareItems(a: StatItem, b: StatItem): number {
     if (ay === null) return 1;
     if (by === null) return -1;
     return by - ay;
+  }
+  const ad = a.releaseDate ?? null;
+  const bd = b.releaseDate ?? null;
+  if (ad !== bd) {
+    if (ad === null) return 1;
+    if (bd === null) return -1;
+    return ad < bd ? 1 : -1;
   }
   const byLabel = a.label.localeCompare(b.label, "uk");
   if (byLabel !== 0) return byLabel;
@@ -175,6 +184,7 @@ export function albumItems(rows: AlbumStatRow[], groupId: string | null): StatIt
       copies: r.copies,
       kind: "item",
       year: r.album_year,
+      releaseDate: r.album_release_date ?? null,
     });
   }
   if (hasNone) {

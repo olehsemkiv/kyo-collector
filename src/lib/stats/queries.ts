@@ -11,7 +11,7 @@ export async function listAlbumStats(
   const supabase = await createClient();
   let query = supabase
     .from("collection_album_stats")
-    .select("group_id, group_name, album_id, album_title, album_year, cards, copies")
+    .select("group_id, group_name, album_id, album_title, album_year, album_release_date, cards, copies")
     .eq("owner_id", ownerId);
   if (groupId) query = query.eq("group_id", groupId);
   const { data, error } = await query

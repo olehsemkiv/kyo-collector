@@ -11,6 +11,7 @@ import { parseUserParam } from "@/lib/friends/params";
 import { listFriends, listGroupOwnerTotals } from "@/lib/friends/queries";
 import { getProfileByUsername } from "@/lib/profile/queries";
 import { Avatar } from "@/components/avatar";
+import { CatalogImage } from "@/components/catalog-image";
 import { GroupStatsView } from "@/components/stats/group-stats-view";
 
 export async function GroupContent({
@@ -84,14 +85,22 @@ export async function GroupContent({
           Колекція {friend.display_name}
         </Link>
       )}
+      {group.kind === "solo" && group.solo_photo_path && (
+        <CatalogImage
+          path={group.solo_photo_path}
+          alt={group.name}
+          sizes="64px"
+          className="size-16"
+        />
+      )}
       <GroupStatsView
         ownerId={friend ? friend.id : user.id}
         owner={friend ? { username: friend.username, display_name: friend.display_name } : null}
         collectionBasePath={collectionHrefFor(!friend, friend?.username ?? "")}
-        group={{ id: group.id, name: group.name }}
+        group={{ id: group.id, name: group.name, kind: group.kind }}
       />
       <Link href={`/catalog?group=${group.id}`} className="inline-block text-sm text-zinc-600 underline">
-        Каталог групи
+        Каталог
       </Link>
     </div>
   );
