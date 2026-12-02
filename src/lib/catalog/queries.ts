@@ -65,3 +65,26 @@ export const getGroupWithChildren = cache(
     };
   },
 );
+
+export const listAllMembers = cache(async (): Promise<Member[]> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("members")
+    .select("id, group_id, name, created_by")
+    .order("name")
+    .returns<Member[]>();
+  if (error) console.error("listAllMembers failed", error);
+  return data ?? [];
+});
+
+export const listAllAlbums = cache(async (): Promise<Album[]> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("albums")
+    .select("id, group_id, title, year, created_by")
+    .order("year", { ascending: false, nullsFirst: false })
+    .order("title")
+    .returns<Album[]>();
+  if (error) console.error("listAllAlbums failed", error);
+  return data ?? [];
+});

@@ -1,0 +1,95 @@
+"use client";
+
+import { useActionState, useState } from "react";
+import type { Album, Group, Member, Tag } from "@/lib/types/catalog";
+import type { CardDetail } from "@/lib/types/card";
+import { deleteCard, type CardFormState } from "../actions";
+import { CardForm } from "../card-form";
+
+const initialState: CardFormState = { status: "idle" };
+
+export function CardOwnerPanel({
+  card,
+  userId,
+  groups,
+  members,
+  albums,
+  tags,
+  image,
+  children,
+}: {
+  card: CardDetail;
+  userId: string;
+  groups: Group[];
+  members: Member[];
+  albums: Album[];
+  tags: Tag[];
+  image: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [deleteState, deleteAction, deletePending] = useActionState(
+    deleteCard,
+    initialState,
+  );
+
+  if (editing) {
+    return (
+      <div className="max-w-2xl">
+      <CardForm
+        // key: форма перечитує початкові значення після кожного збереження
+        key={card.updated_at}
+        mode="edit"
+        userId={userId}
+        groups={groups}
+        members={members}
+        albums={albums}
+        tags={tags}
+        initial={card}
+        onSuccess={() => setEditing(false)}
+        onCancel={() => setEditing(false)}
+      />
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,22rem)_1fr]">
+      {image}
+      <div className="space-y-6">
+      {children}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+        >
+          Редагувати
+        </button>
+        <form
+          action={deleteAction}
+          onSubmit={(e) => {
+            if (!window.confirm(`Видалити картку «${card.caption}»? Фото теж буде видалено.`)) {
+              e.preventDefault();
+            }
+          }}
+        >
+          <input type="hidden" name="id" value={card.id} />
+          <button
+            type="submit"
+            disabled={deletePending}
+            className="rounded-md px-3 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
+          >
+            {deletePending ? "Видалення…" : "Видалити"}
+          </button>
+        </form>
+      </div>
+      {deleteState.status === "error" && deleteState.message && (
+        <p role="alert" className="text-sm text-red-600">
+          {deleteState.message}
+        </p>
+      )}
+      </div>
+    </div>
+  );
+}

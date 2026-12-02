@@ -14,7 +14,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <Link href="/" className="font-semibold text-zinc-900">
             kyo-collector
           </Link>
-          <nav>
+          <nav className="flex gap-4">
+            <Link href="/cards" className="text-sm text-zinc-600 hover:text-zinc-900">
+              Картки
+            </Link>
             <Link href="/catalog" className="text-sm text-zinc-600 hover:text-zinc-900">
               Каталог
             </Link>

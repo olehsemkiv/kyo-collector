@@ -9,7 +9,7 @@
 ## Стек (тільки безкоштовні тарифи)
 - Next.js 16 (App Router, TypeScript, `src/`), Tailwind CSS 4 → хостинг Vercel
 - Supabase: Postgres + Auth (Google) + Storage; доступ до даних захищений RLS
-- Recharts (діаграми), browser-image-compression (стиснення фото до ~150 КБ WebP перед завантаженням)
+- Recharts (діаграми), browser-image-compression (стиснення фото до ~250 КБ WebP перед завантаженням)
 
 ## Ключові правила домену
 - Групи, учасниці, альбоми, теги — **спільний каталог** для всіх користувачів.
