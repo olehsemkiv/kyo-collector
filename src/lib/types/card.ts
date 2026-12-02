@@ -27,5 +27,5 @@ export type CardDetail = CardRow & {
   member: { id: string; name: string } | null;
   album: { id: string; title: string; year: number | null } | null;
   tags: { id: string; name: string }[];
-  owner: { id: string; username: string; display_name: string };
+  owner: { id: string; username: string; display_name: string; avatar_url: string | null };
 };

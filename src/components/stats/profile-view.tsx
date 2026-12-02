@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { CollectionGrid } from "@/components/collection/collection-grid";
+import { friendCollectionHref, groupStatsHref } from "@/lib/friends/links";
 import type { RawSearchParams } from "@/lib/collection/params";
 import { listRecentCards } from "@/lib/collection/queries";
 import { parseStatsParams, sanitizeStatsGroup } from "@/lib/stats/params";
@@ -96,8 +97,11 @@ export async function ProfileView({
       <section className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 className="text-lg font-semibold text-zinc-900">Колекція за альбомами</h2>
-          {groupId && isOwner && (
-            <Link href={`/groups/${groupId}`} className="text-sm text-zinc-600 underline">
+          {groupId && (
+            <Link
+              href={groupStatsHref(groupId, isOwner ? null : owner.username)}
+              className="text-sm text-zinc-600 underline"
+            >
               Сторінка групи →
             </Link>
           )}
@@ -121,11 +125,12 @@ export async function ProfileView({
       <section className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 className="text-lg font-semibold text-zinc-900">Останні додані</h2>
-          {isOwner && (
-            <Link href="/cards" className="text-sm text-zinc-600 underline">
-              Уся колекція →
-            </Link>
-          )}
+          <Link
+            href={isOwner ? "/cards" : friendCollectionHref(owner.username)}
+            className="text-sm text-zinc-600 underline"
+          >
+            Уся колекція →
+          </Link>
         </div>
         {recent.error ? (
           <p className="text-sm text-red-700" role="alert">

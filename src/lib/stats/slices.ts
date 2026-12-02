@@ -37,6 +37,8 @@ export type Slice = StatItem & {
 export type PluralForms = readonly [one: string, few: string, many: string];
 
 export const CARD_FORMS: PluralForms = ["картка", "картки", "карток"];
+/** Родовий відмінок: «розподіл 1 картки / 3 карток / 5 карток». */
+export const CARD_FORMS_GEN: PluralForms = ["картки", "карток", "карток"];
 export const COPY_FORMS: PluralForms = ["копія", "копії", "копій"];
 export const ALBUM_FORMS: PluralForms = ["альбом", "альбоми", "альбомів"];
 export const MEMBER_FORMS: PluralForms = ["учасниця", "учасниці", "учасниць"];

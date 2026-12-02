@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { redirect } from "next/navigation";
+import { redirect, unstable_rethrow } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import type { Profile } from "@/lib/types/profile";
@@ -41,3 +41,36 @@ export const requireUser = cache(async (): Promise<CurrentUser> => {
     profile,
   };
 });
+
+/**
+ * Для layout (бокова панель, header): НІКОЛИ не кидає і не редіректить — помилки layout
+ * не перехоплює (app)/error.tsx. Повертає null при будь-якому збої; сторінки самі
+ * викликають requireUser(), який робить редірект і кидає.
+ */
+export const getCurrentUserSafe = cache(
+  async (): Promise<{ id: string; profile: Profile | null } | null> => {
+    try {
+      await connection();
+      const supabase = await createClient();
+      const { data } = await supabase.auth.getClaims();
+      const id = data?.claims?.sub;
+      if (!id) return null;
+      const { data: profile, error } = await supabase
+        .from("profiles")
+        .select("id, username, display_name, avatar_url, created_at")
+        .eq("id", id)
+        .maybeSingle<Profile>();
+      if (error) console.error("getCurrentUserSafe: profile query failed", error);
+      return { id, profile: error ? null : profile };
+    } catch (e) {
+      // Сигнали Next (prerender/динамічний доступ) не можна ковтати.
+      unstable_rethrow(e);
+      console.error("getCurrentUserSafe failed", e);
+      return null;
+    }
+  },
+);
+
+export async function getCurrentUserIdSafe(): Promise<string | null> {
+  return (await getCurrentUserSafe())?.id ?? null;
+}

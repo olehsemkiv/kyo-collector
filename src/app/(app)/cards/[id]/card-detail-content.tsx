@@ -8,6 +8,9 @@ import {
   listGroups,
   listTags,
 } from "@/lib/catalog/queries";
+import { friendCollectionHref, profileHref } from "@/lib/friends/links";
+import { buildCollectionHref, parseCollectionParams } from "@/lib/collection/params";
+import { Avatar } from "@/components/avatar";
 import { getCard } from "@/lib/cards/queries";
 import { CardImage } from "@/components/card-image";
 import { CardOwnerPanel } from "./card-owner-panel";
@@ -43,7 +46,15 @@ export async function CardDetailContent({
               {card.group.name}
             </Link>
           ) : (
-            card.group.name
+            <Link
+              href={buildCollectionHref(friendCollectionHref(card.owner.username), {
+                ...parseCollectionParams({}),
+                groupId: card.group.id,
+              })}
+              className="underline"
+            >
+              {card.group.name}
+            </Link>
           )}
         </dd>
         <dt className="text-zinc-500">Учасниця</dt>
@@ -81,7 +92,15 @@ export async function CardDetailContent({
         {!isOwner && (
           <>
             <dt className="text-zinc-500">Власник</dt>
-            <dd className="text-zinc-900">{card.owner.display_name}</dd>
+            <dd className="text-zinc-900">
+              <Link
+                href={profileHref(card.owner.username)}
+                className="inline-flex items-center gap-2 underline"
+              >
+                <Avatar url={card.owner.avatar_url} name={card.owner.display_name} size={24} alt="" />
+                {card.owner.display_name}
+              </Link>
+            </dd>
           </>
         )}
       </dl>
@@ -98,22 +117,40 @@ export async function CardDetailContent({
     />
   );
 
+  const back = isOwner ? (
+    <Link href="/cards" className="text-sm text-zinc-600 underline">
+      ← До моїх карток
+    </Link>
+  ) : (
+    <Link href={friendCollectionHref(card.owner.username)} className="text-sm text-zinc-600 underline">
+      ← До колекції {card.owner.display_name}
+    </Link>
+  );
+
   if (catalogs) {
     return (
-      <CardOwnerPanel
-        card={card}
-        userId={user.id}
-        groups={catalogs[0]}
-        members={catalogs[1]}
-        albums={catalogs[2]}
-        tags={catalogs[3]}
-        image={image}
-      >
-        {view}
-      </CardOwnerPanel>
+      <div className="space-y-4">
+        {back}
+        <CardOwnerPanel
+          card={card}
+          userId={user.id}
+          groups={catalogs[0]}
+          members={catalogs[1]}
+          albums={catalogs[2]}
+          tags={catalogs[3]}
+          image={image}
+        >
+          {view}
+        </CardOwnerPanel>
+      </div>
     );
   }
-  return <div className={LAYOUT}>{image}{view}</div>;
+  return (
+    <div className="space-y-4">
+      {back}
+      <div className={LAYOUT}>{image}{view}</div>
+    </div>
+  );
 }
 
 const LAYOUT = "grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,22rem)_1fr]";

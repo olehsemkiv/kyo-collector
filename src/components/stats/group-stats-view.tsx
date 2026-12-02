@@ -7,7 +7,6 @@ import {
   MEMBER_FORMS,
   albumItems,
   bucketSlices,
-  countsLabel,
   memberItems,
   plural,
   toSlices,
@@ -17,15 +16,17 @@ import { StatsBreakdown } from "./stats-breakdown";
 
 export async function GroupStatsView({
   ownerId,
-  isOwner,
-  ownerName,
+  owner,
+  collectionBasePath,
   group,
 }: {
   ownerId: string;
-  isOwner: boolean;
-  ownerName?: string;
+  /** null = поточний користувач. */
+  owner: { username: string; display_name: string } | null;
+  collectionBasePath: string;
   group: { id: string; name: string };
 }) {
+  const isOwner = owner === null;
   const [albums, members] = await Promise.all([
     listAlbumStats(ownerId, group.id),
     listMemberStats(ownerId, group.id),
@@ -58,7 +59,7 @@ export async function GroupStatsView({
               </Link>
             </>
           ) : (
-            <p>У {ownerName ?? "цього користувача"} немає карток цієї групи</p>
+            <p>У {owner?.display_name ?? "цього користувача"} немає карток цієї групи</p>
           )}
         </div>
       </div>
@@ -84,19 +85,17 @@ export async function GroupStatsView({
         <p className="text-sm text-zinc-700">
           {isOwner
             ? `У вас ${cardsText} цієї групи${copiesText}`
-            : `У колекції ${ownerName ?? "користувача"} — ${countsLabel(total)}`}
+            : `У ${owner?.display_name ?? "користувача"} ${cardsText} цієї групи${copiesText}`}
         </p>
-        {isOwner && (
-          <Link
-            href={buildCollectionHref("/cards", {
-              ...parseCollectionParams({}),
-              groupId: group.id,
-            })}
-            className="text-sm text-zinc-600 underline"
-          >
-            Переглянути в колекції →
-          </Link>
-        )}
+        <Link
+          href={buildCollectionHref(collectionBasePath, {
+            ...parseCollectionParams({}),
+            groupId: group.id,
+          })}
+          className="text-sm text-zinc-600 underline"
+        >
+          {owner ? `Переглянути в колекції ${owner.display_name} →` : "Переглянути в колекції →"}
+        </Link>
       </div>
       <div className="grid gap-10 md:grid-cols-2">
         <StatsBreakdown

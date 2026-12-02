@@ -5,7 +5,7 @@ import { GroupContent } from "./group-content";
 export default function GroupPage(props: PageProps<"/groups/[id]">) {
   return (
     <Suspense fallback={<GroupStatsSkeleton />}>
-      <GroupContent params={props.params} />
+      <GroupContent params={props.params} searchParams={props.searchParams} />
     </Suspense>
   );
 }

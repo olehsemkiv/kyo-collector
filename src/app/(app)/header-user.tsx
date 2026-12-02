@@ -1,19 +1,23 @@
 import Link from "next/link";
-import { requireUser } from "@/lib/auth/dal";
+import { getCurrentUserSafe } from "@/lib/auth/dal";
 import { Avatar } from "@/components/avatar";
 
 export async function HeaderUser() {
-  const { profile } = await requireUser();
+  // Не кидає: помилка тут поклала б усі сторінки (layout поза (app)/error.tsx).
+  const current = await getCurrentUserSafe();
+  const profile = current?.profile;
   return (
     <div className="flex items-center gap-3 text-sm">
-      <Link
-        href={`/u/${profile.username}`}
-        aria-label="Мій профіль"
-        className="flex items-center gap-3 text-zinc-900"
-      >
-        <Avatar url={profile.avatar_url} name={profile.display_name} alt="" />
-        <span>{profile.display_name}</span>
-      </Link>
+      {profile && (
+        <Link
+          href={`/u/${profile.username}`}
+          aria-label="Мій профіль"
+          className="flex items-center gap-3 text-zinc-900"
+        >
+          <Avatar url={profile.avatar_url} name={profile.display_name} alt="" />
+          <span>{profile.display_name}</span>
+        </Link>
+      )}
       <Link href="/settings" className="text-zinc-600 hover:text-zinc-900">
         Налаштування
       </Link>

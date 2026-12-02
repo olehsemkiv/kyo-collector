@@ -14,7 +14,7 @@ export const getCard = cache(async (id: string): Promise<CardDetail | null> => {
     .select(
       "id, owner_id, group_id, member_id, album_id, caption, image_path, quantity, note, created_at, updated_at, " +
         "group:groups(id, name), " +
-        "owner:profiles!cards_owner_fkey(id, username, display_name), " +
+        "owner:profiles!cards_owner_fkey(id, username, display_name, avatar_url), " +
         "card_tags(tag:tags(id, name))",
     )
     .eq("id", id)

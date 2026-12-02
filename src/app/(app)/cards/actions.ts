@@ -57,11 +57,11 @@ function cardParams(d: CardInput) {
   };
 }
 
-// Статистика живе на /, /u/[username] і /groups/[id]; layout-wide не потрібен.
-function revalidateStats() {
-  revalidatePath("/");
-  revalidatePath("/u/[username]", "page");
-  revalidatePath("/groups/[id]", "page");
+// revalidatePath("/", "layout") скидає Client Cache усіх маршрутів: бокова панель
+// друзів (лічильники карток) живе в (app)/layout.tsx, який при клієнтській навігації
+// сам не перерендерюється, тож вузькі revalidatePath її не оновлять.
+function revalidateAll() {
+  revalidatePath("/", "layout");
 }
 
 export async function createCard(
@@ -81,8 +81,7 @@ export async function createCard(
   if (res.error || typeof res.data !== "string") return dbError("create", res.error ?? {});
   const id = res.data;
 
-  revalidatePath("/cards");
-  revalidateStats();
+  revalidateAll();
   redirect(`/cards/${id}`);
 }
 
@@ -116,9 +115,7 @@ export async function updateCard(
     if (rm.error) console.error("updateCard: old photo cleanup failed", rm.error);
   }
 
-  revalidatePath("/cards");
-  revalidatePath(`/cards/${id}`);
-  revalidateStats();
+  revalidateAll();
   return { status: "success", message: "Збережено" };
 }
 
@@ -146,7 +143,6 @@ export async function deleteCard(
     if (rm.error) console.error("deleteCard: photo cleanup failed", rm.error);
   }
 
-  revalidatePath("/cards");
-  revalidateStats();
+  revalidateAll();
   redirect("/cards");
 }

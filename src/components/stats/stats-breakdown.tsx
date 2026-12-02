@@ -2,6 +2,7 @@ import { LazyDonutChart } from "./donut-loader";
 import { useId } from "react";
 import {
   CARD_FORMS,
+  CARD_FORMS_GEN,
   largestRemainderPercents,
   percentLabel,
   plural,
@@ -36,11 +37,11 @@ export function StatsBreakdown({
       <h2 className="text-sm font-medium uppercase tracking-wide text-zinc-500">{title}</h2>
       <figure className="m-0 flex flex-col gap-6 sm:flex-row sm:items-start">
         <figcaption className="sr-only">
-          Розподіл {total.cards} {plural(total.cards, CARD_FORMS)} за {unitLabel}
+          Розподіл {total.cards} {plural(total.cards, CARD_FORMS_GEN)} за {unitLabel}
         </figcaption>
         <LazyDonutChart
           slices={slices}
-          ariaLabel={`Діаграма: розподіл ${total.cards} ${plural(total.cards, CARD_FORMS)} за ${unitLabel}`}
+          ariaLabel={`Діаграма: розподіл ${total.cards} ${plural(total.cards, CARD_FORMS_GEN)} за ${unitLabel}`}
           centerValue={String(total.cards)}
           centerCaption={plural(total.cards, CARD_FORMS)}
           describedBy={legendId}

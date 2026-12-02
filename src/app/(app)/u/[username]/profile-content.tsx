@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/dal";
 import type { RawSearchParams } from "@/lib/collection/params";
 import { getProfileByUsername } from "@/lib/profile/queries";
-import { isValidUsername, normalizeUsername } from "@/lib/profile/validation";
+import { parseUsernameSegment } from "@/lib/friends/params";
 import { ProfileView } from "@/components/stats/profile-view";
 
 export async function ProfileContent({
@@ -14,13 +14,8 @@ export async function ProfileContent({
 }) {
   const user = await requireUser();
   const { username: rawUsername } = await params;
-  let username: string;
-  try {
-    username = normalizeUsername(decodeURIComponent(rawUsername));
-  } catch {
-    notFound();
-  }
-  if (!isValidUsername(username)) notFound();
+  const username = parseUsernameSegment(rawUsername);
+  if (!username) notFound();
 
   const owner = await getProfileByUsername(username);
   if (!owner) notFound();

@@ -262,3 +262,14 @@ describe("countsLabel", () => {
     expect(countsLabel({ cards: 0, copies: 0 })).toBe("0 карток");
   });
 });
+
+describe("CARD_FORMS_GEN (родовий відмінок)", () => {
+  it("розподіл 1 картки / 3 карток / 5 карток / 21 картки", async () => {
+    const { plural, CARD_FORMS_GEN } = await import("./slices");
+    expect(plural(1, CARD_FORMS_GEN)).toBe("картки");
+    expect(plural(3, CARD_FORMS_GEN)).toBe("карток");
+    expect(plural(5, CARD_FORMS_GEN)).toBe("карток");
+    expect(plural(11, CARD_FORMS_GEN)).toBe("карток");
+    expect(plural(21, CARD_FORMS_GEN)).toBe("картки");
+  });
+});
