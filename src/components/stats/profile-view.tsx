@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/avatar";
 import { CollectionGrid } from "@/components/collection/collection-grid";
 import { friendCollectionHref, groupHref, groupsBaseHref } from "@/lib/friends/links";
+import { templatesBaseHref } from "@/lib/templates/links";
 import type { RawSearchParams } from "@/lib/collection/params";
 import { listRecentCards, listShowcaseCards } from "@/lib/collection/queries";
 import { parseStatsParams, sanitizeStatsGroup } from "@/lib/stats/params";
@@ -123,6 +124,12 @@ export async function ProfileView({
             )}
             <Link href={groupsBase} className="text-zinc-600 underline">
               Усі гурти →
+            </Link>
+            <Link
+              href={templatesBaseHref(isOwner ? null : owner.username)}
+              className="text-zinc-600 underline"
+            >
+              Темплейти →
             </Link>
           </div>
         </div>

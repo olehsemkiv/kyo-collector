@@ -1,6 +1,14 @@
 import Link from "next/link";
 
-export type PersonOption = { id: string; label: string; count: number; href: string; active: boolean };
+export type PersonOption = {
+  id: string;
+  label: string;
+  count: number;
+  /** Замість числа (напр. «7/10»). */
+  countLabel?: string;
+  href: string;
+  active: boolean;
+};
 
 /** Перемикач «Ви · N / Друг · M» (посилання, без JS). */
 export function PeopleSwitcher({ options, label }: { options: PersonOption[]; label: string }) {
@@ -18,7 +26,7 @@ export function PeopleSwitcher({ options, label }: { options: PersonOption[]; la
               : "border-zinc-300 text-zinc-700 hover:bg-zinc-100"
           }`}
         >
-          {o.label} · {o.count}
+          {o.label} · {o.countLabel ?? o.count}
         </Link>
       ))}
     </nav>

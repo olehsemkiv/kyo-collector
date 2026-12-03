@@ -7,6 +7,7 @@ import { navSection, type NavSection } from "@/lib/nav";
 const ITEMS: { href: string; label: string; section: NavSection }[] = [
   { href: "/cards", label: "Колекція", section: "collection" },
   { href: "/groups", label: "Мої гурти", section: "groups" },
+  { href: "/templates", label: "Темплейти", section: "templates" },
   { href: "/catalog", label: "Каталог", section: "catalog" },
   { href: "/add", label: "Додати", section: "add" },
 ];
