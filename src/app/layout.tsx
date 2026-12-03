@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Onest, Unbounded } from "next/font/google";
 import { ThemeController } from "@/components/theme/theme-controller";
+import { THEME_COLOR_DARK, THEME_COLOR_LIGHT } from "@/components/theme/theme-colors";
 import { DEFAULT_THEME, THEME_SCRIPT, themeAttribute } from "@/components/theme/theme-script";
 import "./globals.css";
 
@@ -20,6 +21,14 @@ const unbounded = Unbounded({
 export const metadata: Metadata = {
   title: "kyo-collector",
   description: "Трекер колекції K-pop фотокарток",
+};
+
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: THEME_COLOR_LIGHT },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLOR_DARK },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

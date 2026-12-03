@@ -23,7 +23,7 @@ export function Avatar({
     return (
       <span
         style={{ ...style, fontSize: Math.max(10, size / 2.5) }}
-        className="inline-flex shrink-0 items-center justify-center rounded-full bg-zinc-200 font-medium text-zinc-600"
+        className="inline-flex shrink-0 items-center justify-center rounded-full bg-surface-2 font-medium text-muted ring-1 ring-line ring-inset"
         aria-hidden="true"
       >
         {initials(name)}

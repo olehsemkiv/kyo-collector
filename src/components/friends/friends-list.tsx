@@ -5,7 +5,7 @@ import { FriendLink } from "./friend-link";
 
 export function FriendsList({ friends, error }: { friends: Friend[]; error: boolean }) {
   if (error) {
-    return <p className="text-sm text-zinc-500">Не вдалося завантажити список</p>;
+    return <p className="px-2 py-1 text-sm text-muted">Не вдалося завантажити список</p>;
   }
   return (
     <>
@@ -16,12 +16,12 @@ export function FriendsList({ friends, error }: { friends: Friend[]; error: bool
               <Avatar url={f.avatar_url} name={f.display_name} size={32} alt="" />
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2">
-                  <span className="truncate text-sm text-zinc-900">{f.display_name}</span>
+                  <span className="truncate text-sm text-fg">{f.display_name}</span>
                   {f.isMe && (
                     <>
                       <span
                         aria-hidden="true"
-                        className="shrink-0 rounded-full bg-zinc-100 px-1.5 text-xs text-zinc-600"
+                        className="shrink-0 rounded-full bg-surface-2 px-1.5 text-xs text-muted"
                       >
                         Ви
                       </span>
@@ -29,7 +29,7 @@ export function FriendsList({ friends, error }: { friends: Friend[]; error: bool
                     </>
                   )}
                 </span>
-                <span className="block text-xs text-zinc-500">
+                <span className="block text-xs text-muted">
                   <span className="sr-only">, </span>
                   {countsLabel(f)}
                 </span>
@@ -38,8 +38,8 @@ export function FriendsList({ friends, error }: { friends: Friend[]; error: bool
           </li>
         ))}
       </ul>
-      {friends.length === 1 && friends[0].isMe && (
-        <p className="mt-2 px-2 text-xs text-zinc-500">Друзі з’являться тут після першого входу</p>
+      {friends.length === 0 && (
+        <p className="mt-2 px-2 text-xs text-muted">Друзі з’являться тут після першого входу</p>
       )}
     </>
   );

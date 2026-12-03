@@ -5,6 +5,8 @@ import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { authErrorMessage } from "@/lib/auth/errors";
 import { safeNextPath } from "@/lib/auth/redirect";
+import { Button } from "@/components/ui/button";
+import { InlineAlert } from "@/components/ui/inline-alert";
 
 export function LoginForm() {
   const searchParams = useSearchParams();
@@ -34,19 +36,10 @@ export function LoginForm() {
 
   return (
     <div className="space-y-4">
-      {shown && (
-        <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">
-          {shown}
-        </p>
-      )}
-      <button
-        type="button"
-        onClick={signIn}
-        disabled={pending}
-        className="w-full rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50"
-      >
+      {shown && <InlineAlert tone="danger">{shown}</InlineAlert>}
+      <Button type="button" onClick={signIn} disabled={pending} className="w-full">
         {pending ? "Перенаправлення…" : "Увійти через Google"}
-      </button>
+      </Button>
     </div>
   );
 }

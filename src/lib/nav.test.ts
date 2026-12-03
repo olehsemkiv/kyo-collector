@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { navSection } from "./nav";
+import { isSettingsPath, NAV_ITEMS, navSection } from "./nav";
 
 const ID = "11111111-1111-4111-8111-111111111111";
 
@@ -40,8 +40,23 @@ describe("navSection", () => {
     expect(navSection("/add/catalog")).toBe("add");
   });
   it("нічого не підсвічує", () => {
-    for (const p of ["/", "/u/ann", "/u/groups", "/u/ann/collectionx", "/templatesx", "/u/templates", "/groupsx", "/cardsx", "/settings"]) {
+    for (const p of ["/u/ann", "/u/groups", "/u/ann/collectionx", "/templatesx", "/u/templates", "/groupsx", "/cardsx", "/settings"]) {
       expect(navSection(p)).toBeNull();
     }
+  });
+  it("home — лише точний /", () => {
+    expect(navSection("/")).toBe("home");
+    expect(navSection("")).toBeNull();
+  });
+  it("NAV_ITEMS: 6 пунктів, кожен href підсвічує власний розділ", () => {
+    expect(NAV_ITEMS).toHaveLength(6);
+    expect(new Set(NAV_ITEMS.map((i) => i.section)).size).toBe(6);
+    for (const i of NAV_ITEMS) expect(navSection(i.href)).toBe(i.section);
+  });
+  it("isSettingsPath", () => {
+    expect(isSettingsPath("/settings")).toBe(true);
+    expect(isSettingsPath("/settings/x")).toBe(true);
+    expect(isSettingsPath("/settingsx")).toBe(false);
+    expect(isSettingsPath("/")).toBe(false);
   });
 });

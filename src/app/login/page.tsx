@@ -1,15 +1,24 @@
 import { Suspense } from "react";
+import { Skeleton } from "@/components/ui/skeleton";
 import { LoginForm } from "./login-form";
 
 export default function LoginPage() {
   return (
-    <main className="flex flex-1 items-center justify-center bg-zinc-50 p-6">
-      <div className="w-full max-w-sm space-y-6 rounded-lg border border-zinc-200 bg-white p-8">
-        <div className="space-y-1 text-center">
-          <h1 className="text-2xl font-semibold text-zinc-900">kyo-collector</h1>
-          <p className="text-sm text-zinc-600">Трекер колекції K-pop фотокарток</p>
+    <main className="flex flex-1 items-center justify-center p-6">
+      <div className="w-full max-w-sm space-y-6 rounded-panel border border-line bg-surface p-8">
+        <div className="flex flex-col items-center gap-4 text-center">
+          <span
+            aria-hidden="true"
+            className="inline-flex size-14 items-center justify-center rounded-panel bg-linear-to-br from-accent to-accent-hover font-display text-lg font-bold text-on-accent"
+          >
+            kyo
+          </span>
+          <div className="space-y-1">
+            <h1 className="font-display text-2xl font-semibold tracking-[-0.01em] text-fg">kyo-collector</h1>
+            <p className="text-sm text-muted">Трекер колекції K-pop фотокарток</p>
+          </div>
         </div>
-        <Suspense fallback={<div className="h-10 rounded-md bg-zinc-100" />}>
+        <Suspense fallback={<Skeleton className="h-10" />}>
           <LoginForm />
         </Suspense>
       </div>

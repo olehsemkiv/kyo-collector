@@ -1,44 +1,33 @@
 import { Suspense } from "react";
-import Link from "next/link";
-import { MainNav } from "./main-nav";
-import { HeaderUser } from "./header-user";
-import { FriendsAside } from "@/components/friends/friends-aside";
-import { FriendsBar } from "@/components/friends/friends-bar";
-import { FriendsBarSkeleton, FriendsListSkeleton } from "@/components/friends/friends-skeleton";
+import { Sidebar } from "./sidebar";
+import { MobileHeader } from "./mobile-header";
+import { MobileNav, MobileNavFallback } from "./mobile-nav";
 
-function HeaderUserSkeleton() {
-  return <div className="h-8 w-40 animate-pulse rounded-md bg-zinc-100" />;
-}
-
+/**
+ * Каркас: сайдбар (md+) або міні-шапка + нижня панель (< md). Дані друзів і користувача
+ * беруться «безпечними» функціями (не кидають) усередині Suspense — layout не ламається.
+ */
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <header className="flex items-center justify-between border-b border-zinc-200 bg-white px-6 py-3">
-        <div className="flex items-center gap-6">
-          <Link href="/" className="font-semibold text-zinc-900">
-            kyo-collector
-          </Link>
-          <Suspense fallback={<div className="h-5 w-48" />}>
-              <MainNav />
-            </Suspense>
-        </div>
-        <Suspense fallback={<HeaderUserSkeleton />}>
-          <HeaderUser />
-        </Suspense>
-      </header>
-      <Suspense fallback={<FriendsBarSkeleton />}>
-        <FriendsBar />
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-control focus:bg-surface focus:px-3 focus:py-2 focus:text-sm focus:text-fg focus:shadow-pop"
+      >
+        Перейти до вмісту
+      </a>
+      <Sidebar />
+      <MobileHeader />
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="flex-1 pb-[calc(4rem+env(safe-area-inset-bottom)+1rem)] outline-none focus:outline-none md:pb-0 md:pl-20"
+      >
+        <div className="mx-auto w-full max-w-[88rem] px-4 py-6 md:px-6 xl:px-8">{children}</div>
+      </main>
+      <Suspense fallback={<MobileNavFallback />}>
+        <MobileNav />
       </Suspense>
-      <div className="mx-auto flex w-full max-w-7xl flex-1 gap-8 p-6">
-        <main className="min-w-0 flex-1">{children}</main>
-        <aside className="hidden w-60 shrink-0 xl:block">
-          <div className="sticky top-6">
-            <Suspense fallback={<FriendsListSkeleton />}>
-              <FriendsAside />
-            </Suspense>
-          </div>
-        </aside>
-      </div>
     </>
   );
 }

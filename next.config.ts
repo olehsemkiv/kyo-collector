@@ -28,6 +28,8 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // Індикатор dev-режиму за замовчуванням зліва знизу — там меню користувача в сайдбарі.
+  devIndicators: { position: "bottom-right" },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "lh3.googleusercontent.com", pathname: "/**" },
