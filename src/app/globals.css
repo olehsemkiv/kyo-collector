@@ -1,21 +1,200 @@
 @import "tailwindcss";
 
+/*
+ * Дизайн-система kyo-collector (етап 7). Докладніше — docs/design.md.
+ * Кожен колір задано один раз через light-dark(<світла>, <темна>);
+ * тему перемикає лише color-scheme на <html>:
+ *   без атрибута -> за системою, data-theme="light|dark" -> явний вибір.
+ */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light dark;
+
+  /* Нейтральні */
+  --bg: light-dark(#f4f4f7, #09090c);
+  --surface: light-dark(#ffffff, #131318);
+  --surface-2: light-dark(#efeff4, #1b1b22);
+  --line: light-dark(#e3e3ea, #272731);
+  --line-strong: light-dark(#cfcfd9, #3a3a46);
+  /* рамка при ховері плиток: у темній із легким акцентним відтінком */
+  --line-hover: light-dark(var(--line-strong), color-mix(in oklab, var(--accent) 28%, var(--line-strong)));
+  --fg: light-dark(#16161d, #f3f3f6);
+  --muted: light-dark(#5a5a68, #a3a3b2);
+  --subtle: light-dark(#8b8b99, #71717f);
+  /* бейджі на фото: не залежить від теми, бо лежить на фото */
+  --overlay: rgb(10 10 14 / 0.72);
+  /* рамка поля вводу (нетекстовий елемент, ≥ 3:1 на --bg, --surface, --surface-2) */
+  --field-border: light-dark(#82828f, #71717f);
+  /* кольори іконок на --overlay: однакові в обох темах (лежать на фото) */
+  --photo-have: #4ade80;
+  --photo-shipping: #fbbf24;
+  --photo-wishlist: #f472b6;
+  --photo-accent: #2dd4bf;
+
+  /* Акцент: варіант A «Аква + корал» */
+  --accent: light-dark(#0f766e, #2dd4bf);
+  --accent-hover: light-dark(#0d5f59, #5eead4);
+  --on-accent: light-dark(#ffffff, #04201c);
+  --accent-ink: light-dark(#0f766e, #2dd4bf);
+  --accent-soft: light-dark(#e1f4f1, #10302d);
+  --accent-2: light-dark(#c2413a, #ff8a7a);
+  --focus: var(--accent-ink);
+
+  /* Статуси: --X (заливка/іконка), --X-soft (тло), --X-ink (текст) */
+  --have: light-dark(#15803d, #4ade80);
+  --have-soft: light-dark(#e0f5e8, #12301f);
+  --have-ink: light-dark(#166534, #4ade80);
+  --shipping: light-dark(#b45309, #fbbf24);
+  --shipping-soft: light-dark(#fbefd5, #33290f);
+  --shipping-ink: light-dark(#92400e, #fbbf24);
+  --wishlist: light-dark(#be185d, #f472b6);
+  --wishlist-soft: light-dark(#fce4f0, #35162a);
+  --wishlist-ink: light-dark(#9d174d, #f9a8d4);
+  --danger: light-dark(#b91c1c, #f87171);
+  --danger-soft: light-dark(#fde4e4, #351717);
+  --on-danger: light-dark(#ffffff, #09090c);
+  --danger-ink: light-dark(#991b1b, #fca5a5);
+  /* попередження: бурштиновий м'який фон + текст «в дорозі» */
+  --warning: var(--shipping);
+  --warning-soft: var(--shipping-soft);
+  --warning-ink: var(--shipping-ink);
+
+  /* Тіні: у темній темі глибину дають поверхні й рамки, тож тінь плитки вимкнена */
+  --shadow-lift-color: light-dark(rgb(22 22 40 / 0.28), transparent);
+  --shadow-pop-color: light-dark(rgb(22 22 40 / 0.3), rgb(0 0 0 / 0.9));
+  --elev-lift: 0 8px 24px -12px var(--shadow-lift-color);
+  --elev-pop: 0 10px 28px -12px var(--shadow-pop-color);
+
+  /* Рух */
+  --ease-ui: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-fast: 120ms;
+  --dur: 180ms;
 }
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* dark: спрацьовує лише на явно вибраній темній темі. Майже не використовуємо:
+   усе має йти через токени. */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-line-hover: var(--line-hover);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-subtle: var(--subtle);
+  --color-overlay: var(--overlay);
+  --color-field-border: var(--field-border);
+  --color-photo-have: var(--photo-have);
+  --color-photo-shipping: var(--photo-shipping);
+  --color-photo-wishlist: var(--photo-wishlist);
+  --color-photo-accent: var(--photo-accent);
+
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-on-accent: var(--on-accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-2: var(--accent-2);
+  --color-focus: var(--focus);
+
+  --color-have: var(--have);
+  --color-have-soft: var(--have-soft);
+  --color-have-ink: var(--have-ink);
+  --color-shipping: var(--shipping);
+  --color-shipping-soft: var(--shipping-soft);
+  --color-shipping-ink: var(--shipping-ink);
+  --color-wishlist: var(--wishlist);
+  --color-wishlist-soft: var(--wishlist-soft);
+  --color-wishlist-ink: var(--wishlist-ink);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
+  --color-on-danger: var(--on-danger);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-ink: var(--warning-ink);
+
+  --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-unbounded), var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-panel: 16px;
+  --radius-tile: 12px;
+  --radius-photo: 8px;
+  --radius-control: 10px;
+
+  --shadow-lift: var(--elev-lift);
+  --shadow-pop: var(--elev-pop);
 }
 
-/* Темна тема з'явиться разом із дизайн-системою (етап 7). */
+/* Спільні набори станів. Переходи лише властивостей, що змінюються (без transition-all). */
+@utility interactive {
+  transition-property: color, background-color, border-color, box-shadow, transform, translate, scale, opacity;
+  transition-duration: var(--dur);
+  transition-timing-function: var(--ease-ui);
+}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Плитки (картка, гурт, темплейт): легкий підйом і яскравіша рамка. */
+@utility lift {
+  transition-property: color, background-color, border-color, box-shadow, transform, translate, scale, opacity;
+  transition-duration: var(--dur);
+  transition-timing-function: var(--ease-ui);
+
+  &:hover {
+    transform: translateY(-2px);
+    border-color: var(--line-hover);
+    box-shadow: var(--elev-lift);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:hover {
+      transform: none;
+    }
+  }
+}
+
+/* Видимий фокус; застосовується разом із варіантом: focus-visible:focus-ring */
+@utility focus-ring {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@layer base {
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+  }
+
+  ::selection {
+    background: var(--accent-soft);
+    color: var(--fg);
+  }
+
+  /* Жоден інтерактивний елемент не лишається без видимого фокусу з клавіатури. */
+  :where(a, button, summary, [tabindex]:not([tabindex="-1"]), input, select, textarea):focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
