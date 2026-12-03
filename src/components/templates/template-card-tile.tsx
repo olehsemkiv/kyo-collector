@@ -1,9 +1,15 @@
 import Link from "next/link";
+import { Check, Truck } from "lucide-react";
 import { CardImage } from "@/components/card-image";
+import { CARD_TILE_SIZES } from "@/components/ui/card-grid";
+import { PhotoBadge } from "@/components/ui/photo-badge";
 import { cardAriaLabel, cardState } from "@/lib/templates/progress";
 import type { TemplateItem } from "@/lib/types/template";
 
-/** Плитка картки в перегляді темплейту: зелений шар = є, жовтий = в дорозі, решта без шару. */
+/**
+ * Плитка картки в перегляді темплейту: зелений шар = є, бурштиновий = в дорозі, решта без шару.
+ * Стан доступний тестам і стилям через `data-state="have|shipping|none"`.
+ */
 export function TemplateCardTile({
   item,
   fromUsername,
@@ -22,38 +28,44 @@ export function TemplateCardTile({
     <Link
       href={href}
       aria-label={cardAriaLabel(item.caption, state)}
-      className="group block space-y-1 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900"
+      data-state={state === "have" || state === "shipping" ? state : "none"}
+      className="group block space-y-1.5 rounded-tile border border-line bg-surface p-2 lift focus-visible:focus-ring"
     >
       <div className="relative">
-        <CardImage path={item.image_path} alt="" sizes="96px" />
+        <CardImage path={item.image_path} alt="" sizes={CARD_TILE_SIZES} />
         {state === "have" && (
           <>
-            <span aria-hidden="true" className="absolute inset-0 rounded-md bg-green-600/45" />
             <span
               aria-hidden="true"
-              className="absolute bottom-1 right-1 flex size-5 items-center justify-center rounded-full bg-green-700 text-xs font-bold text-white"
-            >
-              ✓
-            </span>
+              className="absolute inset-0 rounded-photo bg-photo-have opacity-30"
+            />
+            <PhotoBadge
+              shape="circle"
+              tone="have"
+              icon={Check}
+              className="absolute bottom-1.5 right-1.5"
+            />
           </>
         )}
         {state === "shipping" && (
           <>
-            <span aria-hidden="true" className="absolute inset-0 rounded-md bg-yellow-300/55" />
             <span
               aria-hidden="true"
-              className="absolute inset-x-0 bottom-1 mx-auto w-fit rounded-full bg-yellow-100 px-1.5 py-0.5 text-[10px] font-medium text-yellow-900 shadow-sm"
+              className="absolute inset-0 rounded-photo bg-photo-shipping opacity-35"
+            />
+            <PhotoBadge
+              tone="shipping"
+              icon={Truck}
+              className="absolute inset-x-0 bottom-1.5 mx-auto w-fit"
             >
               В дорозі
-            </span>
+            </PhotoBadge>
           </>
         )}
       </div>
-      <p className="line-clamp-2 text-[11px] leading-tight text-zinc-700 group-hover:underline">
-        {item.caption}
-      </p>
+      <p className="line-clamp-2 px-0.5 text-xs leading-tight text-fg">{item.caption}</p>
       {showMember && item.member_name && (
-        <p className="truncate text-[11px] leading-tight text-zinc-500">{item.member_name}</p>
+        <p className="truncate px-0.5 text-xs leading-tight text-muted">{item.member_name}</p>
       )}
     </Link>
   );

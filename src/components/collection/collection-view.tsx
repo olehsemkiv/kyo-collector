@@ -67,7 +67,7 @@ export async function CollectionView({
 
   if (page.error || facets.error) {
     return (
-      <p className="text-sm text-red-700" role="alert">
+      <p className="text-sm text-danger-ink" role="alert">
         Не вдалося завантажити {catalog ? "каталог" : "колекцію"}. Спробуйте оновити сторінку.
       </p>
     );
@@ -88,7 +88,7 @@ export async function CollectionView({
     return (
       <div className="space-y-4">
         {tabs}
-        <div className="space-y-2 text-sm text-zinc-600">
+        <div className="space-y-2 text-sm text-muted">
           {catalog ? (
             <>
               <p>У каталозі ще немає карток</p>
@@ -131,7 +131,7 @@ export async function CollectionView({
         tags={tags}
       />
       <section id="collection-results" className="min-w-0 space-y-4">
-        <p role="status" aria-live="polite" className="text-sm text-zinc-600">
+        <p role="status" aria-live="polite" className="text-sm text-muted">
           Знайдено {total} {pluralCards(total)}
         </p>
         <ActiveFilterChips
@@ -143,7 +143,7 @@ export async function CollectionView({
           tags={tags}
         />
         {outOfRange ? (
-          <div className="space-y-2 text-sm text-zinc-600">
+          <div className="space-y-2 text-sm text-muted">
             <p>Сторінки {filters.page} немає</p>
             <Link
               href={buildCollectionHref(basePath, filters, { page: lastPage })}
@@ -153,7 +153,7 @@ export async function CollectionView({
             </Link>
           </div>
         ) : total === 0 ? (
-          <div className="space-y-2 text-sm text-zinc-600">
+          <div className="space-y-2 text-sm text-muted">
             <p>За цими фільтрами нічого не знайдено</p>
             <Link href={buildCollectionHref(basePath, resetFilters(filters))} className="underline">
               Скинути фільтри
@@ -162,6 +162,7 @@ export async function CollectionView({
         ) : (
           <>
             <CollectionGrid
+              aside
               items={items}
               fromUsername={fromUsername}
               myStatuses={myStatuses}

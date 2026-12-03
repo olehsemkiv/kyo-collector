@@ -30,21 +30,21 @@ export function AlbumSection({
           />
         )}
         <div className="min-w-0">
-          <h2 className="break-words text-lg font-semibold text-zinc-900">
+          <h2 className="break-words text-lg font-semibold text-fg">
             {a ? a.title : "Без альбому"}
-            {year && <span className="ml-2 text-sm font-normal text-zinc-500">{year}</span>}
+            {year && <span className="ml-2 text-sm font-normal text-muted">{year}</span>}
           </h2>
-          <p className="text-sm text-zinc-600">
+          <p className="text-sm text-muted">
             {section.have} {plural(section.have, CARD_FORMS)}
             {section.shipping > 0 && ` · ${section.shipping} в дорозі`}
           </p>
         </div>
       </div>
       <CollectionGrid
+        aside
         items={section.cards}
         fromUsername={fromUsername}
         feature={isOwner ? "toggle" : "badge"}
-        className="grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
       />
     </section>
   );

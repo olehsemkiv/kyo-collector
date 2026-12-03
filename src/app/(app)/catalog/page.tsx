@@ -14,7 +14,7 @@ export default function CatalogPage(props: PageProps<"/catalog">) {
           Додати картку
         </Link>
       </div>
-      <Suspense fallback={<CollectionSkeleton />}>
+      <Suspense fallback={<CollectionSkeleton catalog />}>
         <CatalogBrowse searchParams={props.searchParams} />
       </Suspense>
     </div>

@@ -163,6 +163,25 @@
   }
 }
 
+/* Плитка з кількома зонами (посилання + кнопки): піднімається лише коли курсор над посиланням. */
+@utility lift-link {
+  transition-property: color, background-color, border-color, box-shadow, transform, translate, scale, opacity;
+  transition-duration: var(--dur);
+  transition-timing-function: var(--ease-ui);
+
+  &:has(a:hover) {
+    transform: translateY(-2px);
+    border-color: var(--line-hover);
+    box-shadow: var(--elev-lift);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &:has(a:hover) {
+      transform: none;
+    }
+  }
+}
+
 /* Видимий фокус; застосовується разом із варіантом: focus-visible:focus-ring */
 @utility focus-ring {
   outline: 2px solid var(--focus);

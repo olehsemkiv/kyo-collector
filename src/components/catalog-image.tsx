@@ -16,13 +16,13 @@ export function CatalogImage({
   sizes: string;
   className?: string;
 }) {
-  const frame = `relative aspect-square shrink-0 overflow-hidden rounded-md bg-zinc-100 ${className}`;
+  const frame = `relative aspect-square shrink-0 overflow-hidden rounded-photo bg-surface-2 ${className}`;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!path || !supabaseUrl || !isCatalogPath(path)) {
     const letter = Array.from(alt.trim())[0]?.toUpperCase() ?? "?";
     return (
       <div
-        className={`${frame} flex items-center justify-center text-sm font-medium text-zinc-400`}
+        className={`${frame} flex items-center justify-center text-sm font-medium text-subtle`}
         role="img"
         aria-label={alt}
       >

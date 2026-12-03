@@ -1,6 +1,6 @@
 import { progressOf } from "@/lib/templates/progress";
 
-/** Одношаровий зелений бар: лише «В наявності». «В дорозі» — дрібним сірим текстом поруч. */
+/** Одношаровий зелений бар: лише «В наявності». «В дорозі» — дрібним приглушеним текстом поруч. */
 export function ProgressBar({
   have,
   shipping,
@@ -25,18 +25,18 @@ export function ProgressBar({
         aria-valuemax={Math.max(total, 1)}
         aria-valuenow={have}
         aria-valuetext={`${have} з ${total}`}
-        className="h-2 overflow-hidden rounded-full bg-zinc-200"
+        className="h-2 overflow-hidden rounded-full bg-surface-2"
       >
         <div
-          className="h-full rounded-full bg-green-600"
+          className="h-full rounded-full bg-have"
           style={{ width: `${total > 0 ? (have / total) * 100 : 0}%` }}
         />
       </div>
-      <p className="flex flex-wrap items-baseline gap-x-2 text-xs text-zinc-700">
+      <p className="flex flex-wrap items-baseline gap-x-2 text-xs text-fg">
         <span className="font-medium">
           {have} / {total} · {p.percent === null ? "—" : `${p.percent} %`}
         </span>
-        {shipping > 0 && <span className="text-zinc-500">+{shipping} в дорозі</span>}
+        {shipping > 0 && <span className="text-muted">+{shipping} в дорозі</span>}
       </p>
     </div>
   );

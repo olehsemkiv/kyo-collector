@@ -130,7 +130,7 @@ describe("CardGrid", () => {
     expect(m).toContain("@container");
     expect(m).toContain('aria-label="Картки"');
     expect(m).toContain("grid-cols-2");
-    expect(m).toContain("@3xl:grid-cols-6");
+    expect(m).toContain("@5xl:grid-cols-6");
   });
 });
 

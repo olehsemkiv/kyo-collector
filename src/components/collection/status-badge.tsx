@@ -1,9 +1,18 @@
+import { Check, Heart, Truck, type LucideIcon } from "lucide-react";
+import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { PhotoBadge } from "@/components/ui/photo-badge";
 import { STATUS_LABELS, type CollectionStatus } from "@/lib/collection/status";
 
-const STYLES: Record<CollectionStatus, string> = {
-  have: "bg-emerald-100 text-emerald-800",
-  shipping: "bg-amber-100 text-amber-900",
-  wishlist: "bg-violet-100 text-violet-800",
+const TONES: Record<CollectionStatus, BadgeTone> = {
+  have: "have",
+  shipping: "shipping",
+  wishlist: "wishlist",
+};
+
+const ICONS: Record<CollectionStatus, LucideIcon> = {
+  have: Check,
+  shipping: Truck,
+  wishlist: Heart,
 };
 
 /** На плитках «В наявності» не показуємо (шум); `always` — для сторінки картки. */
@@ -18,10 +27,27 @@ export function StatusBadge({
 }) {
   if (!status || (status === "have" && !always)) return null;
   return (
-    <span
-      className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${STYLES[status]} ${className}`}
-    >
+    <Badge tone={TONES[status]} icon={ICONS[status]} className={className}>
       {STATUS_LABELS[status]}
-    </span>
+    </Badge>
+  );
+}
+
+/** Бейдж статусу на фото плитки (позицію задає батько). Потребує предка з `@container` (плитка). */
+export function StatusPhotoBadge({
+  status,
+  label,
+  className,
+}: {
+  status: CollectionStatus;
+  /** Свій підпис (каталог: «У колекції» для have). */
+  label?: string;
+  className?: string;
+}) {
+  return (
+    <PhotoBadge tone={status} icon={ICONS[status]} className={className}>
+      {/* Вузька плитка (< 9.5rem): лише іконка, щоб не налазити на зірочку вітрини; текст лишається для скрінрідера. */}
+      <span className="sr-only @[9.5rem]:not-sr-only">{label ?? STATUS_LABELS[status]}</span>
+    </PhotoBadge>
   );
 }

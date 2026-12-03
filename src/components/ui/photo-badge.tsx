@@ -16,23 +16,34 @@ export type PhotoBadgeTone = keyof typeof iconTones;
 export function PhotoBadge({
   tone = "neutral",
   icon: Icon,
+  shape = "pill",
+  iconClassName,
   className,
   children,
 }: {
   tone?: PhotoBadgeTone;
   icon?: LucideIcon;
+  /** `circle` — квадратний кружок лише з іконкою (зірочка вітрини). */
+  shape?: "pill" | "circle";
+  iconClassName?: string;
   className?: string;
   children?: React.ReactNode;
 }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full bg-overlay px-2 py-0.5 text-xs font-medium text-white backdrop-blur-sm",
+        "inline-flex items-center rounded-full bg-overlay text-xs font-medium text-white backdrop-blur-sm",
+        shape === "circle" ? "size-7 justify-center" : "gap-1 px-2 py-0.5",
         className,
       )}
     >
       {Icon ? (
-        <Icon size={12} strokeWidth={2} aria-hidden="true" className={iconTones[tone]} />
+        <Icon
+          size={shape === "circle" ? 16 : 12}
+          strokeWidth={2}
+          aria-hidden="true"
+          className={cn(iconTones[tone], iconClassName)}
+        />
       ) : null}
       {children}
     </span>

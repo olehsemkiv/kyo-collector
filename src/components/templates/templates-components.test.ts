@@ -33,25 +33,26 @@ const tile = (props: Parameters<typeof TemplateCardTile>[0]) =>
 describe("TemplateCardTile", () => {
   it("have: зелений шар, ✓, aria-label зі статусом", () => {
     const html = tile({ item: item({ status: "have" }), showMember: false });
-    expect(html).toContain("bg-green-600/45");
-    expect(html).toContain("✓");
+    expect(html).toContain('data-state="have"');
     expect(html).toContain('aria-label="Cap — є"');
-    expect(html).not.toContain("bg-yellow-300");
+    expect(html).toContain("bg-photo-have");
+    expect(html).not.toContain("bg-photo-shipping");
   });
 
   it("shipping: жовтий шар, без зеленого", () => {
     const html = tile({ item: item({ status: "shipping" }), showMember: false });
-    expect(html).toContain("bg-yellow-300/55");
+    expect(html).toContain('data-state="shipping"');
     expect(html).toContain('aria-label="Cap — в дорозі"');
-    expect(html).not.toContain("bg-green-600/45");
-    expect(html).not.toContain("✓");
+    expect(html).toContain("bg-photo-shipping");
+    expect(html).not.toContain("bg-photo-have");
   });
 
   it("wishlist / без запису: без шару, статус «бракує»", () => {
     for (const status of ["wishlist", null] as const) {
       const html = tile({ item: item({ status }), showMember: false });
-      expect(html).not.toContain("bg-green-600/45");
-      expect(html).not.toContain("bg-yellow-300");
+      expect(html).toContain('data-state="none"');
+      expect(html).not.toContain("bg-photo-have");
+      expect(html).not.toContain("bg-photo-shipping");
       expect(html).toContain('aria-label="Cap — бракує"');
     }
   });
@@ -72,7 +73,7 @@ describe("TemplateCardTile", () => {
   it("рядок учасниці лише за showMember і наявності імені", () => {
     expect(tile({ item: item(), showMember: true })).toContain("Mina");
     expect(tile({ item: item(), showMember: false })).not.toContain("Mina");
-    expect(tile({ item: item({ member_name: null }), showMember: true })).not.toContain("text-zinc-500");
+    expect(tile({ item: item({ member_name: null }), showMember: true })).not.toContain("text-muted");
   });
 });
 

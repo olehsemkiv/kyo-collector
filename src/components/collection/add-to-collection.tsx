@@ -9,6 +9,8 @@ import {
   isCollectionStatus,
   type CollectionStatus,
 } from "@/lib/collection/status";
+import { Button } from "@/components/ui/button";
+import { selectClasses } from "@/components/ui/form-controls";
 import { StatusBadge } from "./status-badge";
 
 const initialState: CardFormState = { status: "idle" };
@@ -49,15 +51,19 @@ export function AddToCollection({
 
   if (state.status === "success") {
     return (
-      <p role="status" className="flex items-center gap-2 text-sm text-zinc-700">
+      <p role="status" className="flex flex-wrap items-center gap-2 text-[13px] text-fg">
         У колекції <StatusBadge status={status} always />
       </p>
     );
   }
 
+  const selectCls = compact
+    ? "w-full rounded-control border border-field-border bg-surface-2 px-2 py-1 text-[13px] text-fg interactive hover:border-muted focus-visible:border-accent-ink"
+    : selectClasses;
+
   return (
-    <div className={compact ? "space-y-1" : "space-y-2"}>
-      <div className="flex flex-wrap items-center gap-2">
+    <div className={compact ? "space-y-1.5" : "space-y-2"}>
+      <div className={compact ? "flex flex-col gap-1.5" : "flex flex-wrap items-center gap-2"}>
         <label htmlFor={`add-status-${cardId}`} className="sr-only">
           Статус
         </label>
@@ -68,7 +74,7 @@ export function AddToCollection({
           onChange={(e) => {
             if (isCollectionStatus(e.target.value)) setStatus(e.target.value);
           }}
-          className="rounded-md border border-zinc-300 px-2 py-1.5 text-sm"
+          className={compact ? selectCls : `${selectCls} w-auto`}
         >
           {COLLECTION_STATUSES.map((s) => (
             <option key={s} value={s}>
@@ -76,18 +82,18 @@ export function AddToCollection({
             </option>
           ))}
         </select>
-        <button
-          type="button"
+        <Button
+          size="sm"
           aria-label={caption ? `Додати «${caption}» в колекцію` : undefined}
           onClick={submit}
           disabled={pending}
-          className="rounded-md bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50"
+          className={compact ? "w-full" : undefined}
         >
-          {pending ? "Додавання…" : "Додати в колекцію"}
-        </button>
+          {pending ? "Додаю…" : compact ? "Додати" : "Додати в колекцію"}
+        </Button>
       </div>
       {err && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-xs text-danger-ink">
           {err}
         </p>
       )}

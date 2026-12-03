@@ -7,7 +7,7 @@ const sizes = {
 } as const;
 
 const tones = {
-  accent: "bg-linear-to-br from-accent to-accent-2 text-on-accent",
+  accent: "bg-linear-to-br from-accent to-accent-hover text-on-accent",
   neutral: "bg-surface-2 text-muted border border-line",
 } as const;
 

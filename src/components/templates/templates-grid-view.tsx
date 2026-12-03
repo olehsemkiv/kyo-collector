@@ -64,7 +64,7 @@ export async function TemplatesGridView({
     return (
       <div className="space-y-6">
         {heading}
-        <p className="text-sm text-red-700" role="alert">
+        <p className="text-sm text-danger-ink" role="alert">
           Не вдалося завантажити темплейти. Спробуйте оновити сторінку.
         </p>
       </div>
@@ -73,14 +73,14 @@ export async function TemplatesGridView({
 
   const empty =
     scope === "all" ? (
-      <div className="space-y-2 text-sm text-zinc-600">
+      <div className="space-y-2 text-sm text-muted">
         <p>Темплейтів ще немає</p>
         <Link href={NEW_TEMPLATE_HREF} className="underline">
           Створити перший
         </Link>
       </div>
     ) : isOwner ? (
-      <div className="space-y-2 text-sm text-zinc-600">
+      <div className="space-y-2 text-sm text-muted">
         <p>У вас ще немає темплейтів</p>
         <p className="flex flex-wrap gap-4">
           <Link href={NEW_TEMPLATE_HREF} className="underline">
@@ -92,7 +92,7 @@ export async function TemplatesGridView({
         </p>
       </div>
     ) : (
-      <p className="text-sm text-zinc-600">У {owner.display_name} ще немає темплейтів</p>
+      <p className="text-sm text-muted">У {owner.display_name} ще немає темплейтів</p>
     );
 
   return (
@@ -102,18 +102,20 @@ export async function TemplatesGridView({
       {res.items.length === 0 ? (
         empty
       ) : (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {res.items.map((t) => (
-            <li key={t.id} className="min-w-0">
-              <TemplateTile
-                template={t}
-                // З каталогу й зі свого списку — мій перегляд; зі сторінки друга — перегляд друга.
-                viewHref={scope === "all" ? templatesBaseHref(null) : basePath}
-                viewerId={userId}
-              />
-            </li>
-          ))}
-        </ul>
+        <div className="@container">
+          <ul className="grid grid-cols-1 gap-4 @xl:grid-cols-2 @3xl:grid-cols-3 @6xl:grid-cols-4">
+            {res.items.map((t) => (
+              <li key={t.id} className="min-w-0">
+                <TemplateTile
+                  template={t}
+                  // З каталогу й зі свого списку — мій перегляд; зі сторінки друга — перегляд друга.
+                  viewHref={scope === "all" ? templatesBaseHref(null) : basePath}
+                  viewerId={userId}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );

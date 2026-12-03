@@ -7,6 +7,7 @@ import { listFriends } from "@/lib/friends/queries";
 import { buildMyGroups } from "@/lib/groups/my-groups";
 import type { GroupsOwner } from "@/lib/groups/owner";
 import { listAlbumStats } from "@/lib/stats/queries";
+import { CardGrid } from "@/components/ui/card-grid";
 import { Avatar } from "@/components/avatar";
 import { GroupTile } from "./group-tile";
 import { PeopleSwitcher } from "./people-switcher";
@@ -37,7 +38,7 @@ export async function MyGroupsView({ ctx }: { ctx: GroupsOwner }) {
     return (
       <div className="space-y-6">
         {title}
-        <p className="text-sm text-red-700" role="alert">
+        <p className="text-sm text-danger-ink" role="alert">
           Не вдалося завантажити гурти. Спробуйте оновити сторінку.
         </p>
       </div>
@@ -68,7 +69,7 @@ export async function MyGroupsView({ ctx }: { ctx: GroupsOwner }) {
       <PeopleSwitcher options={switcher} label="Чиї гурти" />
       {title}
       {tiles.length === 0 ? (
-        <div className="space-y-2 text-sm text-zinc-600">
+        <div className="space-y-2 text-sm text-muted">
           <p>{isOwner ? "У вас ще немає карток" : `У ${owner.display_name} ще немає карток`}</p>
           {isOwner && (
             <p className="flex flex-wrap gap-4">
@@ -82,13 +83,13 @@ export async function MyGroupsView({ ctx }: { ctx: GroupsOwner }) {
           )}
         </div>
       ) : (
-        <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <CardGrid aria-label="Гурти">
           {tiles.map((t) => (
             <li key={t.id} className="min-w-0">
               <GroupTile tile={t} basePath={basePath} />
             </li>
           ))}
-        </ul>
+        </CardGrid>
       )}
     </div>
   );

@@ -1,7 +1,7 @@
 import Image from "next/image";
 import { cardPublicUrl } from "@/lib/cards/storage";
 
-const FRAME = "relative aspect-[55/85] overflow-hidden rounded-md bg-zinc-100";
+const FRAME = "relative aspect-[55/85] overflow-hidden rounded-photo bg-surface-2";
 const PATH_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(webp|jpg)$/;
 
@@ -22,7 +22,7 @@ export function CardImage({
   if (!supabaseUrl || !PATH_RE.test(path)) {
     return (
       <div
-        className={`${FRAME} flex items-center justify-center text-xs text-zinc-400`}
+        className={`${FRAME} flex items-center justify-center text-xs text-subtle`}
         role="img"
         aria-label={alt}
       >
@@ -41,6 +41,10 @@ export function CardImage({
         sizes={sizes}
         priority={priority}
         className={fit === "cover" ? "object-cover" : "object-contain"}
+      />
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-photo ring-1 ring-inset ring-line"
       />
     </div>
   );
