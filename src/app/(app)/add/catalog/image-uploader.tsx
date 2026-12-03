@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import imageCompression from "browser-image-compression";
+import { buttonClasses } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { checkInputFile } from "@/lib/cards/storage";
 import {
@@ -14,8 +15,11 @@ import {
 } from "@/lib/catalog/images";
 import { removeCatalogImage, setCatalogImage } from "./actions";
 
-const buttonClass =
-  "cursor-pointer rounded-md border focus-within:ring-2 focus-within:ring-zinc-400 border-zinc-300 px-2 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50";
+const buttonClass = buttonClasses({
+  variant: "secondary",
+  size: "sm",
+  className: "cursor-pointer has-[:focus-visible]:focus-ring",
+});
 
 /** Додає / замінює / прибирає обкладинку альбому або фото учасниці (лише для автора запису). */
 export function ImageUploader({
@@ -119,14 +123,14 @@ export function ImageUploader({
             onClick={onRemove}
             disabled={busy}
             aria-label={`Прибрати фото «${label}»`}
-            className={`${buttonClass} disabled:opacity-50`}
+            className={buttonClass}
           >
             Прибрати
           </button>
         )}
       </div>
       {error && (
-        <p role="alert" className="text-xs text-red-600">
+        <p role="alert" className="text-xs text-danger-ink">
           {error}
         </p>
       )}

@@ -1,13 +1,22 @@
 import Link from "next/link";
+import { ChartPie, MousePointerClick, SearchX } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
 import { isUuid } from "@/lib/catalog/validation";
 import { getGroupWithChildren, listGroups, listTags } from "@/lib/catalog/queries";
 import { CatalogImage } from "@/components/catalog-image";
 import { groupKindLabel } from "@/lib/catalog/display";
+import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Panel } from "@/components/ui/panel";
 import { CreateForm } from "./create-form";
 import { ImageUploader } from "./image-uploader";
 import { ItemRow } from "./item-row";
 import { KindToggle } from "./kind-toggle";
+
+const SECTION_H = "text-base font-semibold text-fg";
+const LINK_PLAIN =
+  "rounded-control text-accent-ink underline decoration-transparent underline-offset-4 interactive hover:decoration-current focus-visible:focus-ring";
+const DIVIDE = "divide-y divide-line";
 
 type SearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -26,12 +35,9 @@ export async function CatalogContent({ searchParams }: { searchParams: SearchPar
   return (
     <div className="space-y-10">
       <div className="grid grid-cols-1 gap-8 md:grid-cols-[16rem_1fr]">
-        <aside className="space-y-4">
-          <h2 className="text-sm font-medium uppercase tracking-wide text-zinc-500">
-            Гурти й виконавці
-          </h2>
+        <Panel as="aside" title="Гурти й виконавці" className="space-y-4 self-start">
           {groups.length === 0 ? (
-            <p className="text-sm text-zinc-500">Гуртів і виконавців ще немає</p>
+            <p className="text-sm text-muted">Гуртів і виконавців ще немає</p>
           ) : (
             <ul className="space-y-1">
               {groups.map((g) => (
@@ -39,10 +45,10 @@ export async function CatalogContent({ searchParams }: { searchParams: SearchPar
                   <Link
                     href={`/add/catalog?group=${g.id}`}
                     aria-current={g.id === groupId ? "page" : undefined}
-                    className={`block rounded-md px-3 py-2 text-sm ${
+                    className={`block rounded-control px-3 py-2 text-sm interactive focus-visible:focus-ring ${
                       g.id === groupId
-                        ? "bg-zinc-900 text-white"
-                        : "text-zinc-700 hover:bg-zinc-100"
+                        ? "bg-accent-soft font-medium text-accent-ink"
+                        : "text-muted hover:bg-surface-2 hover:text-fg"
                     }`}
                   >
                     <span className="flex items-center gap-2">
@@ -50,13 +56,7 @@ export async function CatalogContent({ searchParams }: { searchParams: SearchPar
                         {g.name}
                       </span>
                       {g.kind === "solo" && (
-                        <span
-                          className={`shrink-0 rounded px-1.5 py-0.5 text-xs ${
-                            g.id === groupId ? "bg-zinc-700 text-zinc-100" : "bg-zinc-100 text-zinc-500"
-                          }`}
-                        >
-                          соло
-                        </span>
+                        <Badge className="shrink-0">соло</Badge>
                       )}
                     </span>
                   </Link>
@@ -70,13 +70,13 @@ export async function CatalogContent({ searchParams }: { searchParams: SearchPar
             kind="group"
             placeholder="Новий гурт або виконавець"
           />
-        </aside>
+        </Panel>
 
-        <section className="min-w-0 space-y-8">
+        <Panel className="min-w-0 space-y-8">
           {!raw ? (
-            <p className="text-sm text-zinc-500">Оберіть гурт або виконавця</p>
+            <EmptyState icon={MousePointerClick} title="Оберіть гурт або виконавця" />
           ) : !selected ? (
-            <p className="text-sm text-zinc-500">Гурт не знайдено</p>
+            <EmptyState icon={SearchX} title="Гурт не знайдено" />
           ) : (
             <>
               <ItemRow
@@ -87,7 +87,7 @@ export async function CatalogContent({ searchParams }: { searchParams: SearchPar
                 canEdit={selected.group.created_by === user.id}
                 confirmText={`Видалити групу «${selected.group.name}»?`}
               />
-              <div className="-mt-4 flex flex-wrap items-center gap-3 text-sm text-zinc-600">
+              <div className="-mt-4 flex flex-wrap items-center gap-3 text-sm text-muted">
                 <span>{groupKindLabel(selected.group.kind)}</span>
                 {selected.group.created_by === user.id && (
                   <KindToggle
@@ -96,14 +96,15 @@ export async function CatalogContent({ searchParams }: { searchParams: SearchPar
                     kind={selected.group.kind}
                   />
                 )}
-                <Link href={`/groups/${selected.group.id}`} className="underline">
-                  Статистика →
+                <Link href={`/groups/${selected.group.id}`} className={`inline-flex items-center gap-1 ${LINK_PLAIN}`}>
+                  <ChartPie size={16} strokeWidth={1.75} aria-hidden="true" />
+                  Статистика
                 </Link>
               </div>
 
               {selected.group.kind === "solo" ? (
                 <div className="space-y-3">
-                  <h2 className="text-sm font-medium uppercase tracking-wide text-zinc-500">
+                  <h2 className={SECTION_H}>
                     Фото виконавця
                   </h2>
                   {selected.members[0] ? (
@@ -126,18 +127,18 @@ export async function CatalogContent({ searchParams }: { searchParams: SearchPar
                       )}
                     </div>
                   ) : (
-                    <p className="text-sm text-zinc-500">Учасницю ще не створено</p>
+                    <p className="text-sm text-muted">Учасницю ще не створено</p>
                   )}
                 </div>
               ) : (
                 <div className="space-y-3">
-                  <h2 className="text-sm font-medium uppercase tracking-wide text-zinc-500">
+                  <h2 className={SECTION_H}>
                     Учасниці
                   </h2>
                   {selected.members.length === 0 ? (
-                    <p className="text-sm text-zinc-500">Учасниць ще немає</p>
+                    <p className="text-sm text-muted">Учасниць ще немає</p>
                   ) : (
-                    <ul className="divide-y divide-zinc-100">
+                    <ul className={DIVIDE}>
                       {selected.members.map((m) => (
                         <li key={m.id} className="py-2">
                           <ItemRow
@@ -174,13 +175,13 @@ export async function CatalogContent({ searchParams }: { searchParams: SearchPar
               )}
 
               <div className="space-y-3">
-                <h2 className="text-sm font-medium uppercase tracking-wide text-zinc-500">
+                <h2 className={SECTION_H}>
                   Альбоми
                 </h2>
                 {selected.albums.length === 0 ? (
-                  <p className="text-sm text-zinc-500">Альбомів ще немає</p>
+                  <p className="text-sm text-muted">Альбомів ще немає</p>
                 ) : (
-                  <ul className="divide-y divide-zinc-100">
+                  <ul className={DIVIDE}>
                     {selected.albums.map((a) => (
                       <li key={a.id} className="py-2">
                         <ItemRow
@@ -222,20 +223,17 @@ export async function CatalogContent({ searchParams }: { searchParams: SearchPar
               </div>
             </>
           )}
-        </section>
+        </Panel>
       </div>
 
-      <section className="space-y-3">
-        <h2 className="text-sm font-medium uppercase tracking-wide text-zinc-500">Теги</h2>
-        <ul className="max-w-xl divide-y divide-zinc-100">
+      <Panel title="Теги" className="space-y-3">
+        <ul className={`max-w-xl ${DIVIDE}`}>
           {tags.map((t) => (
             <li key={t.id} className="py-2">
               {t.is_system ? (
-                <div className="flex items-center gap-2 text-sm text-zinc-900">
+                <div className="flex items-center gap-2 text-sm text-fg">
                   <span className="min-w-0 break-words">{t.name}</span>
-                  <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-xs text-zinc-500">
-                    системний
-                  </span>
+                  <Badge>системний</Badge>
                 </div>
               ) : (
                 <ItemRow
@@ -255,7 +253,7 @@ export async function CatalogContent({ searchParams }: { searchParams: SearchPar
             placeholder="Новий тег"
           />
         </div>
-      </section>
+      </Panel>
     </div>
   );
 }

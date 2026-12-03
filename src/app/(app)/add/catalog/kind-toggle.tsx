@@ -1,5 +1,6 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import type { GroupKind } from "@/lib/types/catalog";
 import { setGroupKind } from "./actions";
 import { useCatalogAction } from "./use-catalog-action";
@@ -21,15 +22,11 @@ export function KindToggle({ groupId, kind }: { groupId: string; kind: GroupKind
     >
       <input type="hidden" name="id" value={groupId} />
       <input type="hidden" name="kind" value={toSolo ? "solo" : "group"} />
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-md border border-zinc-300 px-2 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-50 disabled:opacity-50"
-      >
+      <Button type="submit" variant="secondary" size="sm" disabled={pending}>
         {toSolo ? "Зробити соло" : "Зробити гуртом"}
-      </button>
+      </Button>
       {state.status === "error" && state.message && (
-        <span role="alert" className="text-xs text-red-600">
+        <span role="alert" className="text-xs text-danger-ink">
           {state.message}
         </span>
       )}

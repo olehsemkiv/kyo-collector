@@ -1,6 +1,6 @@
 # Дизайн-система kyo-collector
 
-Джерело істини для етапу 7. План — `docs/features/12-design.md`. Оновлюється в кожному під-етапі. Стан: **7a** (токени, шрифти, тема, примітиви), **7b** (каркас), **7c** (картки й сітки); решта сторінок ще на старих класах.
+Джерело істини для етапу 7. План — `docs/features/12-design.md`. Оновлюється в кожному під-етапі. Стан: **7a** (токени, шрифти, тема, примітиви), **7b** (каркас), **7c** (картки й сітки), **7d** (колекція, каталог, «Додати», сторінка картки); решта сторінок ще на старих класах.
 
 ## 1. Принципи
 - Темна база з майже чорним фоном (вимога користувача), світла тема рівноправна; усе через токени, жодних `zinc-*`, `bg-white`, `text-white` (виняток — `PhotoBadge`).
@@ -87,7 +87,7 @@ Reduced motion: переходи й анімації скорочені до 0.0
 | `Panel` | `title`, `description`, `icon`, `action {href,label}`, `padding`, `headingLevel` | шапка з'являється, якщо є будь-що з title/action/description/icon |
 | `IconTile` | `icon`, `size` sm/lg, `tone` accent/neutral | логотип, заголовки |
 | `PageHeader` | `icon`, `title`, `description`, `actions`, `back` | єдиний `h1` сторінки |
-| `PillTabs` | `items {href,label,count?,current}`, `aria-label` | nav, `aria-current="page"` |
+| `PillTabs` | `items {href,label,count?,title?,current}`, `aria-label` | nav, `aria-current="page"` |
 | `Chip` | `selected`, `href` (посилання) або кнопка, `count`, `removable` | `removable` = чип-посилання з «×», без вкладених кнопок |
 | `Badge` | `tone`, `icon` | текстові статуси |
 | `PhotoBadge` | `tone`, `icon` | на фото; позицію задає батько |
@@ -122,3 +122,8 @@ Reduced motion: переходи й анімації скорочені до 0.0
 - `TemplateCardTile`: `data-state="have|shipping|none"`; шар `bg-photo-have opacity-30` / `bg-photo-shipping opacity-35` (токени `photo-*` однакові в обох темах).
 - `IconTile` accent: градієнт `accent -> accent-hover` (як у логотипі).
 - Статус на фото плитки (`StatusPhotoBadge`): плитка — `@container`; вужче `9.5rem` лише іконка (текст `sr-only`), щоб не налазити на зірочку вітрини. `lift-link` піднімає плитку лише коли курсор над посиланням. `CARD_TILE_SIZES` живе в `ui/card-grid.tsx`.
+
+## 11. Форми й вибір (7d)
+- Поля — `inputClasses`/`selectClasses`; компактні варіанти виводяться з них (`replace("w-full ", "")`). Чекбокси-теги й радіо-статуси — чип-вигляд: `<input class="peer sr-only">` + `<span>` з `peer-checked:` і `peer-focus-visible:focus-ring`. Одиночні чекбокси — `accent-accent`.
+- Кнопка-обгортка файлового input: `buttonClasses(...)` на `label` + `has-[:focus-visible]:focus-ring`.
+- Видалення — `Button variant="danger"`; помилки форм — `InlineAlert tone="danger"` або `text-danger-ink` під полем. Тест `src/lib/design/no-raw-colors.test.ts` стежить за списком переведених файлів (у 7f — увесь `src/`).

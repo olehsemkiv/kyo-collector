@@ -1,5 +1,10 @@
 import Link from "next/link";
+import { LayoutTemplate, Plus } from "lucide-react";
 import { Avatar } from "@/components/avatar";
+import { buttonClasses } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { InlineAlert } from "@/components/ui/inline-alert";
+import { PageHeader } from "@/components/ui/page-header";
 import { PeopleSwitcher } from "@/components/groups/people-switcher";
 import type { ViewOwner } from "@/lib/auth/view-owner";
 import { sortFriends } from "@/lib/friends/list";
@@ -8,9 +13,6 @@ import { CATALOG_TEMPLATES_HREF, NEW_TEMPLATE_HREF, templatesBaseHref } from "@/
 import { listTemplates } from "@/lib/templates/queries";
 import type { TemplateScope } from "@/lib/types/template";
 import { TemplateTile } from "./template-tile";
-
-const BUTTON =
-  "rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700";
 
 /**
  * Спільний вміст сіток: `/templates` і `/u/<x>/templates` (scope `mine`, прогрес власника сторінки)
@@ -45,54 +47,63 @@ export async function TemplatesGridView({
     : [];
 
   const heading = !showHeading ? null : isOwner ? (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-semibold text-zinc-900">Мої темплейти</h1>
-      <Link href={NEW_TEMPLATE_HREF} className={BUTTON}>
-        Новий темплейт
-      </Link>
-    </div>
+    <PageHeader
+      icon={LayoutTemplate}
+      title="Мої темплейти"
+      actions={
+        <Link href={NEW_TEMPLATE_HREF} className={buttonClasses()}>
+          <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+          Новий темплейт
+        </Link>
+      }
+    />
   ) : (
-    <div className="flex flex-wrap items-center gap-3">
-      <Avatar url={owner.avatar_url} name={owner.display_name} size={40} alt="" />
-      <h1 className="min-w-0 break-words text-2xl font-semibold text-zinc-900">
-        Темплейти {owner.display_name}
-      </h1>
-    </div>
+    <PageHeader
+      icon={LayoutTemplate}
+      leading={<Avatar url={owner.avatar_url} name={owner.display_name} size={48} alt="" />}
+      title={`Темплейти ${owner.display_name}`}
+    />
   );
 
   if (res.error) {
     return (
       <div className="space-y-6">
         {heading}
-        <p className="text-sm text-danger-ink" role="alert">
+        <InlineAlert tone="danger">
           Не вдалося завантажити темплейти. Спробуйте оновити сторінку.
-        </p>
+        </InlineAlert>
       </div>
     );
   }
 
   const empty =
     scope === "all" ? (
-      <div className="space-y-2 text-sm text-muted">
-        <p>Темплейтів ще немає</p>
-        <Link href={NEW_TEMPLATE_HREF} className="underline">
-          Створити перший
-        </Link>
-      </div>
+      <EmptyState
+        icon={LayoutTemplate}
+        title="Темплейтів ще немає"
+        action={
+          <Link href={NEW_TEMPLATE_HREF} className={buttonClasses()}>
+            Створити перший
+          </Link>
+        }
+      />
     ) : isOwner ? (
-      <div className="space-y-2 text-sm text-muted">
-        <p>У вас ще немає темплейтів</p>
-        <p className="flex flex-wrap gap-4">
-          <Link href={NEW_TEMPLATE_HREF} className="underline">
-            Створити
-          </Link>
-          <Link href={CATALOG_TEMPLATES_HREF} className="underline">
-            Переглянути темплейти друзів
-          </Link>
-        </p>
-      </div>
+      <EmptyState
+        icon={LayoutTemplate}
+        title="У вас ще немає темплейтів"
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            <Link href={NEW_TEMPLATE_HREF} className={buttonClasses()}>
+              Створити
+            </Link>
+            <Link href={CATALOG_TEMPLATES_HREF} className={buttonClasses({ variant: "secondary" })}>
+              Переглянути темплейти друзів
+            </Link>
+          </div>
+        }
+      />
     ) : (
-      <p className="text-sm text-muted">У {owner.display_name} ще немає темплейтів</p>
+      <EmptyState icon={LayoutTemplate} title={`У ${owner.display_name} ще немає темплейтів`} />
     );
 
   return (

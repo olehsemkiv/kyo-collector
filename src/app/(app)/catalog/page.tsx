@@ -1,16 +1,16 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { CollectionSkeleton } from "@/components/collection/collection-skeleton";
+import { buttonClasses } from "@/components/ui/button";
 import { CatalogBrowse } from "./catalog-browse";
 
 export default function CatalogPage(props: PageProps<"/catalog">) {
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
-        <Link
-          href="/add"
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700"
-        >
+        <Link href="/add" className={buttonClasses()}>
+          <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
           Додати картку
         </Link>
       </div>

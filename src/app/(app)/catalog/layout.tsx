@@ -1,11 +1,15 @@
+import { BookOpen } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 import { CatalogTabs } from "./catalog-tabs";
 
 export default function CatalogLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="space-y-6">
-      <h1 className="text-2xl font-semibold text-zinc-900">Каталог</h1>
-      <CatalogTabs />
-      {children}
+    <div>
+      <PageHeader icon={BookOpen} title="Каталог" />
+      <div className="space-y-6">
+        <CatalogTabs />
+        {children}
+      </div>
     </div>
   );
 }

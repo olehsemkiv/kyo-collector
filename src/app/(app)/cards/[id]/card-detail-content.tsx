@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/dal";
 import { isUuid } from "@/lib/catalog/validation";
@@ -19,10 +20,17 @@ import { Avatar } from "@/components/avatar";
 import { getCard } from "@/lib/cards/queries";
 import { listCardHolders } from "@/lib/collection/item-queries";
 import { CardImage } from "@/components/card-image";
+import { pageTitleClasses } from "@/components/ui/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Panel } from "@/components/ui/panel";
 import { CardAuthorPanel } from "./card-author-panel";
 import { CardHolders } from "./card-holders";
 import { MyItemPanel } from "./my-item-panel";
 
+const LINK_CLASS =
+  "rounded-control text-accent-ink underline decoration-transparent underline-offset-4 interactive hover:decoration-current focus-visible:focus-ring";
+const BACK_CLASS =
+  "inline-flex items-center gap-0.5 rounded-control text-[13px] text-muted interactive hover:text-fg focus-visible:focus-ring";
 export async function CardDetailContent({
   params,
   searchParams,
@@ -73,49 +81,50 @@ export async function CardDetailContent({
   const view = (
     <div className="space-y-6">
       <div className="space-y-4">
-        <h1 className="break-words text-2xl font-semibold text-zinc-900">{card.caption}</h1>
+        <h1 className={pageTitleClasses}>{card.caption}</h1>
+        <Panel as="div">
         <dl className="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-sm">
-          <dt className="text-zinc-500">Гурт / виконавець</dt>
-          <dd className="text-zinc-900">
-            <Link href={groupHref} className="underline">
+          <dt className="text-muted">Гурт / виконавець</dt>
+          <dd className="text-fg">
+            <Link href={groupHref} className={LINK_CLASS}>
               {card.group.name}
             </Link>
           </dd>
           {!isSoloMember && (
             <>
-              <dt className="text-zinc-500">Учасниця</dt>
-              <dd className="text-zinc-900">{card.member?.name ?? "— вся група —"}</dd>
+              <dt className="text-muted">Учасниця</dt>
+              <dd className="text-fg">{card.member?.name ?? "— вся група —"}</dd>
             </>
           )}
-          <dt className="text-zinc-500">Альбом</dt>
-          <dd className="text-zinc-900">
+          <dt className="text-muted">Альбом</dt>
+          <dd className="text-fg">
             {card.album
               ? `${card.album.title}${card.album.year != null ? ` (${card.album.year})` : ""}`
               : "—"}
           </dd>
-          <dt className="text-zinc-500">Теги</dt>
+          <dt className="text-muted">Теги</dt>
           <dd>
             {card.tags.length === 0 ? (
-              <span className="text-zinc-900">—</span>
+              <span className="text-fg">—</span>
             ) : (
               <ul className="flex flex-wrap gap-1">
                 {card.tags.map((t) => (
-                  <li key={t.id} className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs text-zinc-700">
-                    {t.name}
+                  <li key={t.id}>
+                    <Badge>{t.name}</Badge>
                   </li>
                 ))}
               </ul>
             )}
           </dd>
-          <dt className="text-zinc-500">В каталозі з</dt>
-          <dd className="text-zinc-900">{dateLabel}</dd>
+          <dt className="text-muted">В каталозі з</dt>
+          <dd className="text-fg">{dateLabel}</dd>
           {!isAuthor && (
             <>
-              <dt className="text-zinc-500">Автор</dt>
-              <dd className="text-zinc-900">
+              <dt className="text-muted">Автор</dt>
+              <dd className="text-fg">
                 <Link
                   href={profileHref(card.author.username)}
-                  className="inline-flex items-center gap-2 underline"
+                  className={`inline-flex items-center gap-2 ${LINK_CLASS}`}
                 >
                   <Avatar url={card.author.avatar_url} name={card.author.display_name} size={24} alt="" />
                   {card.author.display_name}
@@ -124,6 +133,7 @@ export async function CardDetailContent({
             </>
           )}
         </dl>
+        </Panel>
       </div>
       <MyItemPanel cardId={card.id} item={myItem} />
       <CardHolders holders={holders} userId={user.id} />
@@ -141,12 +151,14 @@ export async function CardDetailContent({
   );
 
   const back = from ? (
-    <Link href={friendCollectionHref(from.username)} className="text-sm text-zinc-600 underline">
-      ← До колекції {from.display_name}
+    <Link href={friendCollectionHref(from.username)} className={BACK_CLASS}>
+      <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+      До колекції {from.display_name}
     </Link>
   ) : (
-    <Link href="/cards" className="text-sm text-zinc-600 underline">
-      ← До моїх карток
+    <Link href="/cards" className={BACK_CLASS}>
+      <ChevronLeft size={16} strokeWidth={1.75} aria-hidden="true" />
+      До моїх карток
     </Link>
   );
 

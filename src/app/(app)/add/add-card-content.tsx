@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Users } from "lucide-react";
+import { buttonClasses } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { requireUser } from "@/lib/auth/dal";
 import {
   listAllAlbums,
@@ -19,13 +22,16 @@ export async function AddCardContent() {
 
   if (groups.length === 0) {
     return (
-      <p className="text-sm text-zinc-600">
-        Спершу додайте групу у{" "}
-        <Link href="/add/catalog" className="underline">
-          вкладці «Гурти, учасниці, альбоми, теги»
-        </Link>
-        .
-      </p>
+      <EmptyState
+        icon={Users}
+        title="Спершу додайте групу"
+        description="Без групи картку не можна створити."
+        action={
+          <Link href="/add/catalog" className={buttonClasses({ variant: "secondary" })}>
+            Вкладка «Гурти, учасниці, альбоми, теги»
+          </Link>
+        }
+      />
     );
   }
 

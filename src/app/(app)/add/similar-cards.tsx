@@ -98,12 +98,10 @@ export function SimilarCards({
   if (all.length === 0) return null;
 
   return (
-    <section
-      className="space-y-3 rounded-md border border-amber-300 bg-amber-50 p-4"
-    >
+    <section className="space-y-3 rounded-tile border border-warning/40 bg-warning-soft p-4">
       <div>
-        <h2 className="text-sm font-medium text-amber-900">Схожі картки вже є в каталозі</h2>
-        <p className="text-xs text-amber-800">
+        <h2 className="text-sm font-semibold text-warning-ink">Схожі картки вже є в каталозі</h2>
+        <p className="text-xs text-warning-ink">
           Перевірте, чи це не та сама картка. Якщо так, додайте її собі замість створення нової.
         </p>
       </div>
@@ -116,8 +114,8 @@ export function SimilarCards({
           return (
             <li
               key={c.id}
-              className={`flex gap-3 rounded-md p-2 ${
-                exact ? "bg-white ring-2 ring-amber-500" : "bg-white/70"
+              className={`flex gap-3 rounded-tile p-2 ${
+                exact ? "bg-surface ring-2 ring-warning" : "bg-surface"
               }`}
             >
               <div className="w-20 shrink-0">
@@ -128,11 +126,11 @@ export function SimilarCards({
                   href={`/cards/${c.id}`}
                   target="_blank"
                   rel="noopener"
-                  className="block truncate text-sm font-medium text-zinc-900 hover:underline"
+                  className="block truncate rounded-control text-sm font-medium text-fg interactive hover:underline focus-visible:focus-ring"
                 >
                   {c.caption}
                 </Link>
-                <p className="truncate text-xs text-zinc-500">
+                <p className="truncate text-xs text-muted">
                   {cardSubtitle({
                     groupName: c.group_name,
                     memberName: c.member_name,
@@ -141,12 +139,12 @@ export function SimilarCards({
                   })}
                 </p>
                 {exact && (
-                  <p className="text-xs font-medium text-amber-800">
+                  <p className="text-xs font-medium text-warning-ink">
                     Ймовірно, це та сама картка
                   </p>
                 )}
                 {status ? (
-                  <p className="text-xs text-zinc-600">
+                  <p className="text-xs text-muted">
                     У вашій колекції <StatusBadge status={status} always />
                   </p>
                 ) : (

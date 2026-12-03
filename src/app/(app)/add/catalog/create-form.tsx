@@ -1,6 +1,8 @@
 "use client";
 
 import { useId } from "react";
+import { Button } from "@/components/ui/button";
+import { hintClasses, inputClasses } from "@/components/ui/form-controls";
 import { createAlbum, createGroup, createMember, createTag } from "./actions";
 import { useCatalogAction } from "./use-catalog-action";
 
@@ -20,7 +22,7 @@ function syncYearFromDate(e: React.ChangeEvent<HTMLInputElement>) {
   if (field instanceof HTMLInputElement && /^[0-9]{4}$/.test(year)) field.value = year;
 }
 
-const inputClass = "w-full rounded-md border border-zinc-300 px-3 py-2 text-sm";
+const inputClass = inputClasses;
 
 export function CreateForm({
   kind,
@@ -63,7 +65,7 @@ export function CreateForm({
             className={inputClass}
           />
           {fieldError && (
-            <p id={nameErrId} role="alert" className="mt-1 text-sm text-red-600">
+            <p id={nameErrId} role="alert" className="mt-1 text-sm text-danger-ink">
               {fieldError}
             </p>
           )}
@@ -86,7 +88,7 @@ export function CreateForm({
               className={inputClass}
             />
             {dateError && (
-              <p id={dateErrId} role="alert" className="mt-1 text-sm text-red-600">
+              <p id={dateErrId} role="alert" className="mt-1 text-sm text-danger-ink">
                 {dateError}
               </p>
             )}
@@ -111,38 +113,34 @@ export function CreateForm({
               className={inputClass}
             />
             {yearError && (
-              <p id={yearErrId} role="alert" className="mt-1 text-sm text-red-600">
+              <p id={yearErrId} role="alert" className="mt-1 text-sm text-danger-ink">
                 {yearError}
               </p>
             )}
           </div>
         )}
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50"
-        >
+        <Button type="submit" disabled={pending}>
           {pending ? "Додавання…" : "Додати"}
-        </button>
+        </Button>
       </div>
       {isAlbum && (
-        <p className="text-xs text-zinc-500">Можна вказати лише рік; дата потрібна для сортування.</p>
+        <p className={hintClasses}>Можна вказати лише рік; дата потрібна для сортування.</p>
       )}
       {kind === "group" && (
-        <fieldset className="flex gap-4 text-sm text-zinc-700">
+        <fieldset className="flex gap-4 text-sm text-fg">
           <legend className="sr-only">Тип</legend>
           <label className="inline-flex items-center gap-1.5">
-            <input type="radio" name="kind" value="group" defaultChecked />
+            <input type="radio" name="kind" value="group" defaultChecked className="size-4 accent-accent" />
             Гурт
           </label>
           <label className="inline-flex items-center gap-1.5">
-            <input type="radio" name="kind" value="solo" />
+            <input type="radio" name="kind" value="solo" className="size-4 accent-accent" />
             Соло-виконавець
           </label>
         </fieldset>
       )}
       {state.status === "error" && state.message && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger-ink">
           {state.message}
         </p>
       )}

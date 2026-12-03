@@ -5,6 +5,7 @@ export type PillTabItem = {
   href: string;
   label: string;
   count?: number;
+  title?: string;
   current: boolean;
 };
 
@@ -26,6 +27,7 @@ export function PillTabs({
             <Link
               href={item.href}
               aria-current={item.current ? "page" : undefined}
+              title={item.title}
               className={cn(
                 "inline-flex h-9 items-center gap-2 rounded-full px-4 text-sm font-medium interactive focus-visible:focus-ring",
                 item.current

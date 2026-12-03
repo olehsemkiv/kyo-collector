@@ -2,6 +2,8 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { CatalogImage } from "@/components/catalog-image";
+import { Button } from "@/components/ui/button";
+import { inputCompactClasses } from "@/components/ui/form-controls";
 import { albumYearLabel } from "@/lib/catalog/album-date";
 import {
   deleteAlbum,
@@ -48,9 +50,7 @@ function syncYearFromDate(e: React.ChangeEvent<HTMLInputElement>) {
   if (field instanceof HTMLInputElement && /^[0-9]{4}$/.test(year)) field.value = year;
 }
 
-const inputClass = "rounded-md border border-zinc-300 px-2 py-1 text-sm";
-const linkButton =
-  "rounded-md px-2 py-1 text-sm text-zinc-600 hover:bg-zinc-100 disabled:opacity-50";
+const inputClass = inputCompactClasses;
 
 export function ItemRow({
   item,
@@ -98,12 +98,12 @@ export function ItemRow({
   const text = (
     <span
       className={`min-w-0 break-words ${
-        heading ? "text-lg font-semibold text-zinc-900" : "text-sm text-zinc-900"
+        heading ? "text-lg font-semibold text-fg" : "text-sm text-fg"
       }`}
     >
       {item.label}
       {isAlbum && item.year != null && (
-        <span className="ml-2 text-zinc-500">{albumYearLabel({ year: item.year })}</span>
+        <span className="ml-2 text-muted">{albumYearLabel({ year: item.year })}</span>
       )}
     </span>
   );
@@ -164,16 +164,12 @@ export function ItemRow({
               />
             </>
           )}
-          <button
-            type="submit"
-            disabled={renamePending}
-            className="rounded-md bg-zinc-900 px-3 py-1 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50"
-          >
+          <Button type="submit" size="sm" disabled={renamePending}>
             {renamePending ? "Збереження…" : "Зберегти"}
-          </button>
-          <button type="button" onClick={() => setOpenedFrom(null)} className={linkButton}>
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => setOpenedFrom(null)}>
             Скасувати
-          </button>
+          </Button>
         </form>
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -190,14 +186,14 @@ export function ItemRow({
           </div>
           {canEdit && (
             <div className="flex items-center gap-1">
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setOpenedFrom(renameState)}
                 aria-label={`Перейменувати «${item.label}»`}
-                className={linkButton}
               >
                 Перейменувати
-              </button>
+              </Button>
               <form
                 action={deleteAction}
                 onSubmit={(e) => {
@@ -205,14 +201,15 @@ export function ItemRow({
                 }}
               >
                 <input type="hidden" name="id" value={item.id} />
-                <button
+                <Button
                   type="submit"
+                  variant="danger"
+                  size="sm"
                   disabled={deletePending}
                   aria-label={`Видалити «${item.label}»`}
-                  className="rounded-md px-2 py-1 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
                 >
                   Видалити
-                </button>
+                </Button>
               </form>
             </div>
           )}
@@ -220,12 +217,12 @@ export function ItemRow({
       )}
       {!editing && extra}
       {editing && renameError && (
-        <p id={errId} role="alert" className="text-sm text-red-600">
+        <p id={errId} role="alert" className="text-sm text-danger-ink">
           {renameError}
         </p>
       )}
       {!editing && deleteError && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger-ink">
           {deleteError}
         </p>
       )}

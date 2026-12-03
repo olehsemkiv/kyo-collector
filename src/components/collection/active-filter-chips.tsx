@@ -1,10 +1,8 @@
 import Link from "next/link";
+import { Chip } from "@/components/ui/chip";
 import { buildCollectionHref, resetFilters, type CollectionFilters } from "@/lib/collection/params";
 
 type Named = { id: string; name: string };
-
-const CHIP =
-  "inline-flex items-center gap-1 rounded-full bg-zinc-100 px-3 py-1 text-xs text-zinc-700 hover:bg-zinc-200";
 
 export function ActiveFilterChips({
   basePath,
@@ -47,15 +45,20 @@ export function ActiveFilterChips({
   return (
     <div className="flex flex-wrap items-center gap-2">
       {chips.map((c) => (
-        <Link key={c.key} href={c.href} className={CHIP} aria-label={`Прибрати фільтр: ${c.label}`}>
+        <Chip
+          key={c.key}
+          href={c.href}
+          active
+          removable
+          aria-label={`Прибрати фільтр: ${c.label}`}
+        >
           <span className="max-w-[16rem] truncate">{c.label}</span>
-          <span aria-hidden="true">×</span>
-        </Link>
+        </Chip>
       ))}
       {chips.length > 1 && (
         <Link
           href={buildCollectionHref(basePath, resetFilters(filters))}
-          className="text-xs text-zinc-500 underline hover:text-zinc-800"
+          className="rounded-control text-[13px] text-muted underline underline-offset-4 interactive hover:text-fg focus-visible:focus-ring"
         >
           Скинути все
         </Link>

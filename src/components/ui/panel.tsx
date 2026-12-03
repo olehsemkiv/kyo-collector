@@ -1,3 +1,4 @@
+import { useId } from "react";
 import Link from "next/link";
 import { ChevronRight, type LucideIcon } from "lucide-react";
 import { IconTile } from "./icon-tile";
@@ -32,9 +33,11 @@ export function Panel({
 } & Omit<React.HTMLAttributes<HTMLElement>, "title">) {
   const hasHeader = Boolean(title || action || description || icon);
   const Heading = `h${headingLevel}` as const;
+  const headingId = useId();
   return (
     <Tag
       className={cn("rounded-panel border border-line bg-surface", paddings[padding], className)}
+      aria-labelledby={title ? headingId : undefined}
       {...rest}
     >
       {hasHeader ? (
@@ -42,7 +45,9 @@ export function Panel({
           <div className="flex min-w-0 items-center gap-3">
             {icon ? <IconTile icon={icon} size="sm" /> : null}
             <div className="min-w-0">
-              {title ? <Heading className="text-base font-semibold text-fg">{title}</Heading> : null}
+              {title ? <Heading id={headingId} className="text-base font-semibold text-fg">
+                  {title}
+                </Heading> : null}
               {description ? <p className="text-[13px] text-muted">{description}</p> : null}
             </div>
           </div>

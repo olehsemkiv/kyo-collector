@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { TemplatesGridView } from "@/components/templates/templates-grid-view";
+import { buttonClasses } from "@/components/ui/button";
 import { resolveViewOwner } from "@/lib/auth/view-owner";
 import { NEW_TEMPLATE_HREF, templatesBaseHref } from "@/lib/templates/links";
 
@@ -8,10 +10,8 @@ export async function CatalogTemplatesContent() {
   return (
     <div className="space-y-6">
       <div className="flex justify-end">
-        <Link
-          href={NEW_TEMPLATE_HREF}
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700"
-        >
+        <Link href={NEW_TEMPLATE_HREF} className={buttonClasses()}>
+          <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
           Новий темплейт
         </Link>
       </div>

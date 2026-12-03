@@ -3,6 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { ChoiceChip } from "@/components/ui/choice-chip";
+import { Button } from "@/components/ui/button";
+import { inputClasses, selectClasses } from "@/components/ui/form-controls";
 import {
   MAX_Q_LENGTH,
   SORT_OPTIONS,
@@ -19,9 +22,10 @@ type Named = { id: string; name: string };
 type AlbumOpt = { id: string; title: string; year: number | null };
 type TagOpt = Named & { is_system: boolean };
 
-const INPUT =
-  "w-full rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 disabled:bg-zinc-100 disabled:text-zinc-400";
-const LABEL = "block text-xs font-medium uppercase tracking-wide text-zinc-500";
+const INPUT = inputClasses;
+const SELECT = selectClasses;
+const LABEL = "mb-1.5 block text-[13px] font-medium text-muted";
+const CHECK = "size-4 shrink-0 rounded accent-accent focus-visible:focus-ring";
 
 type Props = {
   /** У режимі каталогу немає «дублікатів» і сортування за кількістю. */
@@ -70,15 +74,15 @@ export function CollectionFilters({ formKey, ...props }: Props & { formKey: stri
 
   return (
     <aside className="space-y-3">
-      <button
-        type="button"
+      <Button
+        variant="secondary"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls="collection-filters-panel"
-        className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-800 md:hidden"
+        className="w-full md:hidden"
       >
         Фільтри{activeCount > 0 ? ` · ${activeCount}` : ""}
-      </button>
+      </Button>
       <FilterForm key={formKey} {...props} open={open} isPending={isPending} navigate={navigate} />
     </aside>
   );
@@ -160,11 +164,11 @@ function FilterForm({
         action={basePath}
         onSubmit={onSubmit}
         onChange={onChange}
-        className={`${open ? "block" : "hidden md:block"} space-y-4`}
+        className={`${open ? "block" : "hidden md:block"} space-y-4 rounded-panel border border-line bg-surface p-4`}
       >
         {/* таб статусу не скидається submit-ом фільтрів */}
         <input type="hidden" name="status" value={filters.status} />
-        <div className="space-y-1">
+        <div>
           <label htmlFor="f-q" className={LABEL}>
             Пошук
           </label>
@@ -179,11 +183,11 @@ function FilterForm({
           />
         </div>
 
-        <div className="space-y-1">
+        <div>
           <label htmlFor="f-group" className={LABEL}>
             Гурт / виконавець
           </label>
-          <select id="f-group" name="group" defaultValue={filters.groupId ?? ""} className={INPUT}>
+          <select id="f-group" name="group" defaultValue={filters.groupId ?? ""} className={SELECT}>
             <option value="">Усі гурти й виконавці</option>
             {groups.map((g) => (
               <option key={g.id} value={g.id}>
@@ -193,7 +197,7 @@ function FilterForm({
           </select>
         </div>
 
-        <div className="space-y-1">
+        <div>
           <label htmlFor="f-member" className={LABEL}>
             Учасниця
           </label>
@@ -203,7 +207,7 @@ function FilterForm({
             defaultValue={filters.memberId ?? ""}
             disabled={!filters.groupId}
             title={filters.groupId ? undefined : "Спершу оберіть групу"}
-            className={INPUT}
+            className={SELECT}
           >
             <option value="">{filters.groupId ? "Усі учасниці" : "Спершу оберіть групу"}</option>
             {members.map((m) => (
@@ -214,7 +218,7 @@ function FilterForm({
           </select>
         </div>
 
-        <div className="space-y-1">
+        <div>
           <label htmlFor="f-album" className={LABEL}>
             Альбом
           </label>
@@ -224,7 +228,7 @@ function FilterForm({
             defaultValue={filters.albumId ?? ""}
             disabled={!filters.groupId}
             title={filters.groupId ? undefined : "Спершу оберіть групу"}
-            className={INPUT}
+            className={SELECT}
           >
             <option value="">{filters.groupId ? "Усі альбоми" : "Спершу оберіть групу"}</option>
             {albums.map((a) => (
@@ -237,37 +241,42 @@ function FilterForm({
         </div>
 
         {sortedTags.length > 0 && (
-          <fieldset className="space-y-1">
+          <fieldset>
             <legend className={LABEL}>Теги (будь-який із вибраних)</legend>
-            <div className="space-y-1 pt-1">
+            <div className="flex flex-wrap gap-1.5">
               {sortedTags.map((t) => (
-                <label key={t.id} className="flex items-center gap-2 text-sm text-zinc-700">
-                  <input
-                    type="checkbox"
-                    id={`f-tag-${t.id}`}
-                    name="tag"
-                    value={t.id}
-                    defaultChecked={filters.tagIds.includes(t.id)}
-                  />
-                  <span className="truncate">{t.name}</span>
-                </label>
+                <ChoiceChip
+                  key={t.id}
+                  label={t.name}
+                  id={`f-tag-${t.id}`}
+                  name="tag"
+                  value={t.id}
+                  defaultChecked={filters.tagIds.includes(t.id)}
+                />
               ))}
             </div>
           </fieldset>
         )}
 
         {mode === "collection" && (
-          <label className="flex items-center gap-2 text-sm text-zinc-700">
-            <input id="f-dup" type="checkbox" name="dup" value="1" defaultChecked={filters.dup} />
+          <label className="flex items-center gap-2 text-sm text-fg">
+            <input
+              id="f-dup"
+              type="checkbox"
+              name="dup"
+              value="1"
+              defaultChecked={filters.dup}
+              className={CHECK}
+            />
             Лише з дублікатами (×2+)
           </label>
         )}
 
-        <div className="space-y-1">
+        <div>
           <label htmlFor="f-sort" className={LABEL}>
             Сортування
           </label>
-          <select id="f-sort" name="sort" defaultValue={filters.sort} className={INPUT}>
+          <select id="f-sort" name="sort" defaultValue={filters.sort} className={SELECT}>
             {(mode === "catalog" ? SORT_OPTIONS_CATALOG : SORT_OPTIONS).map((o) => (
               <option key={o.value} value={o.value}>
                 {o.label}
@@ -277,17 +286,13 @@ function FilterForm({
         </div>
 
         <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={isPending}
-            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-60"
-          >
+          <Button type="submit" disabled={isPending}>
             {isPending ? "Застосування…" : "Застосувати"}
-          </button>
+          </Button>
           {(hasActiveFilters(filters) || filters.sort !== "new") && (
             <Link
               href={buildCollectionHref(basePath, resetFilters(filters))}
-              className="text-sm text-zinc-500 underline hover:text-zinc-800"
+              className="rounded-control text-sm text-muted underline underline-offset-4 interactive hover:text-fg focus-visible:focus-ring"
             >
               Скинути фільтри
             </Link>

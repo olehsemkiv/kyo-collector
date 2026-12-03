@@ -3,6 +3,10 @@
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { CardImage } from "@/components/card-image";
+import { InlineAlert } from "@/components/ui/inline-alert";
+import { ChoiceChip } from "@/components/ui/choice-chip";
+import { Button } from "@/components/ui/button";
+import { hintClasses, inputClasses, labelClasses, selectClasses } from "@/components/ui/form-controls";
 import type { Album, Group, Member, Tag } from "@/lib/types/catalog";
 import type { CardDetail } from "@/lib/types/card";
 import {
@@ -22,8 +26,9 @@ import { createCard, updateCard, type CardFormState } from "./actions";
 import { PhotoPicker, type PickedPhoto } from "./photo-picker";
 import { SimilarCards } from "../add/similar-cards";
 
-const inputClass = "w-full rounded-md border border-zinc-300 px-3 py-2 text-sm";
-const labelClass = "block text-sm font-medium text-zinc-700";
+const inputClass = inputClasses;
+const selectClass = selectClasses;
+const labelClass = labelClasses;
 const initialState: CardFormState = { status: "idle" };
 
 export function CardForm({
@@ -129,7 +134,7 @@ export function CardForm({
       : ({} as const);
   const fieldError = (key: string) =>
     err(key) ? (
-      <p id={eid(key)} role="alert" className="mt-1 text-sm text-red-600">
+      <p id={eid(key)} role="alert" className="mt-1 text-sm text-danger-ink">
         {err(key)}
       </p>
     ) : null;
@@ -195,7 +200,7 @@ export function CardForm({
             className={inputClass}
             {...a11y("caption")}
           />
-          <p className="mt-1 text-xs text-zinc-500">напр. «Ver. A», «POB Soundwave»</p>
+          <p className={hintClasses}>напр. «Ver. A», «POB Soundwave»</p>
           {fieldError("caption")}
         </div>
 
@@ -214,7 +219,7 @@ export function CardForm({
                 setAlbumId("");
               }}
               required
-              className={inputClass}
+              className={selectClass}
               {...a11y("groupId")}
             >
               <option value="">Оберіть гурт або виконавця</option>
@@ -231,7 +236,7 @@ export function CardForm({
             <div>
               <span className={labelClass}>Учасниця</span>
               <input type="hidden" name="memberId" value={soloMemberId} />
-              <p className="mt-2 text-sm text-zinc-600">
+              <p className="mt-2 text-sm text-muted">
                 Соло-виконавець — учасницю підставлено автоматично
               </p>
             </div>
@@ -246,7 +251,7 @@ export function CardForm({
               value={memberId}
               onChange={(e) => setMemberId(e.target.value)}
               disabled={!groupId}
-              className={`${inputClass} disabled:bg-zinc-50`}
+              className={selectClass}
               {...a11y("memberId")}
             >
               <option value="">— вся група —</option>
@@ -256,7 +261,7 @@ export function CardForm({
                 </option>
               ))}
             </select>
-            {!groupId && <p className="mt-1 text-xs text-zinc-500">Спершу оберіть групу</p>}
+            {!groupId && <p className={hintClasses}>Спершу оберіть групу</p>}
             {fieldError("memberId")}
           </div>
           )}
@@ -270,7 +275,7 @@ export function CardForm({
               value={albumId}
               onChange={(e) => setAlbumId(e.target.value)}
               disabled={!groupId}
-              className={`${inputClass} disabled:bg-zinc-50`}
+              className={selectClass}
               {...a11y("albumId")}
             >
               <option value="">— без альбому —</option>
@@ -281,35 +286,28 @@ export function CardForm({
                 </option>
               ))}
             </select>
-            {!groupId && <p className="mt-1 text-xs text-zinc-500">Спершу оберіть групу</p>}
+            {!groupId && <p className={hintClasses}>Спершу оберіть групу</p>}
             {fieldError("albumId")}
           </div>
         </div>
 
         <fieldset
-          {...(err("tagIds")
-            ? { "aria-invalid": true, "aria-describedby": eid("tagIds") }
-            : {})}
+          {...(err("tagIds") ? { "aria-describedby": eid("tagIds") } : {})}
         >
           <legend className={labelClass}>Теги</legend>
           {sortedTags.length === 0 ? (
-            <p className="mt-1 text-sm text-zinc-500">Тегів ще немає (їх можна додати у вкладці «Додати» → «Гурти, учасниці, альбоми, теги»)</p>
+            <p className="mt-1 text-sm text-muted">Тегів ще немає (їх можна додати у вкладці «Додати» → «Гурти, учасниці, альбоми, теги»)</p>
           ) : (
             <div className="mt-2 flex flex-wrap gap-2">
               {sortedTags.map((t) => (
-                <label
+                <ChoiceChip
                   key={t.id}
-                  className="flex cursor-pointer items-center gap-2 rounded-md border border-zinc-300 px-2 py-1 text-sm text-zinc-700"
-                >
-                  <input
-                    type="checkbox"
-                    name="tagIds"
-                    value={t.id}
-                    checked={tagIds.has(t.id)}
-                    onChange={() => toggleTag(t.id)}
-                  />
-                  {t.name}
-                </label>
+                  label={t.name}
+                  name="tagIds"
+                  value={t.id}
+                  checked={tagIds.has(t.id)}
+                  onChange={() => toggleTag(t.id)}
+                />
               ))}
             </div>
           )}
@@ -317,7 +315,7 @@ export function CardForm({
         </fieldset>
 
         {mode === "create" && (
-          <fieldset className="space-y-3 rounded-md border border-zinc-200 p-4">
+          <fieldset className="space-y-3 rounded-tile border border-line p-4">
             <legend className={`${labelClass} px-1`}>Додати собі в колекцію</legend>
             <div className="flex flex-wrap gap-2">
               {(
@@ -328,19 +326,15 @@ export function CardForm({
                   ["", "Не додавати"],
                 ] as const
               ).map(([value, label]) => (
-                <label
+                <ChoiceChip
                   key={value}
-                  className="flex cursor-pointer items-center gap-2 rounded-md border border-zinc-300 px-3 py-1.5 text-sm text-zinc-700"
-                >
-                  <input
-                    type="radio"
-                    name="addStatus"
-                    value={value}
-                    checked={addStatus === value}
-                    onChange={() => setAddStatus(value)}
-                  />
-                  {label}
-                </label>
+                  type="radio"
+                  label={label}
+                  name="addStatus"
+                  value={value}
+                  checked={addStatus === value}
+                  onChange={() => setAddStatus(value)}
+                />
               ))}
             </div>
             {fieldError("addStatus")}
@@ -382,7 +376,7 @@ export function CardForm({
                   className={inputClass}
                   {...a11y("note")}
                 />
-                <p className="mt-1 text-xs text-zinc-500">{[...note].length}/500</p>
+                <p className={`${hintClasses} tabular-nums`}>{[...note].length}/500</p>
                 {fieldError("note")}
               </div>
             )}
@@ -390,9 +384,7 @@ export function CardForm({
         )}
 
         {state.status === "error" && state.message && (
-          <p role="alert" className="text-sm text-red-600">
-            {state.message}
-          </p>
+          <InlineAlert tone="danger">{state.message}</InlineAlert>
         )}
       </form>
 
@@ -407,23 +399,13 @@ export function CardForm({
       )}
 
       <div className="flex items-center gap-2">
-        <button
-          type="submit"
-          form={formId}
-          disabled={pending}
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50"
-        >
+        <Button type="submit" form={formId} disabled={pending}>
           {pending ? "Збереження…" : mode === "create" ? "Додати картку" : "Зберегти"}
-        </button>
+        </Button>
         {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={pending}
-            className="rounded-md px-3 py-2 text-sm text-zinc-600 hover:bg-zinc-100 disabled:opacity-50"
-          >
+          <Button variant="ghost" onClick={onCancel} disabled={pending}>
             Скасувати
-          </button>
+          </Button>
         )}
       </div>
     </div>

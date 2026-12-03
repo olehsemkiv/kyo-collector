@@ -1,6 +1,8 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { InlineAlert } from "@/components/ui/inline-alert";
+import { Button } from "@/components/ui/button";
 import type { Album, Group, Member, Tag } from "@/lib/types/catalog";
 import type { CardDetail } from "@/lib/types/card";
 import { deleteCard, type CardFormState } from "../actions";
@@ -62,13 +64,9 @@ export function CardAuthorPanel({
       <div className="space-y-6">
       {children}
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          className="rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
-        >
+        <Button variant="secondary" onClick={() => setEditing(true)}>
           Редагувати картку
-        </button>
+        </Button>
         <form
           action={deleteAction}
           onSubmit={(e) => {
@@ -78,24 +76,18 @@ export function CardAuthorPanel({
           }}
         >
           <input type="hidden" name="id" value={card.id} />
-          <button
-            type="submit"
-            disabled={deletePending}
-            className="rounded-md px-3 py-2 text-sm text-red-600 hover:bg-red-50 disabled:opacity-50"
-          >
+          <Button type="submit" variant="danger" disabled={deletePending}>
             {deletePending ? "Видалення…" : "Видалити картку"}
-          </button>
+          </Button>
         </form>
       </div>
       {othersCount > 0 && (
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-muted">
           Зміни картки побачать усі, хто має її в колекції.
         </p>
       )}
       {deleteState.status === "error" && deleteState.message && (
-        <p role="alert" className="text-sm text-red-600">
-          {deleteState.message}
-        </p>
+        <InlineAlert tone="danger">{deleteState.message}</InlineAlert>
       )}
       </div>
     </div>

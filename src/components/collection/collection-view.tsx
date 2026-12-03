@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { FilterX, GalleryVerticalEnd, Plus, SearchX } from "lucide-react";
 import { listTags } from "@/lib/catalog/queries";
 import {
   COLLECTION_PAGE_SIZE,
@@ -22,6 +23,9 @@ import { ActiveFilterChips } from "./active-filter-chips";
 import { CollectionFilters } from "./collection-filters";
 import { CollectionGrid } from "./collection-grid";
 import { Pagination } from "./pagination";
+import { buttonClasses } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { InlineAlert } from "@/components/ui/inline-alert";
 
 export async function CollectionView({
   ownerId,
@@ -67,9 +71,9 @@ export async function CollectionView({
 
   if (page.error || facets.error) {
     return (
-      <p className="text-sm text-danger-ink" role="alert">
+      <InlineAlert tone="danger">
         Не вдалося завантажити {catalog ? "каталог" : "колекцію"}. Спробуйте оновити сторінку.
-      </p>
+      </InlineAlert>
     );
   }
 
@@ -85,30 +89,24 @@ export async function CollectionView({
       shipping: isOwner ? "Немає карток «В дорозі»" : `У ${who} немає карток «В дорозі»`,
       wishlist: isOwner ? "У Wishlist поки порожньо" : `У Wishlist ${who} поки порожньо`,
     };
+    const addAction = (
+      <Link href="/add" className={buttonClasses()}>
+        <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+        Додати першу картку
+      </Link>
+    );
     return (
-      <div className="space-y-4">
+      <div className="space-y-6">
         {tabs}
-        <div className="space-y-2 text-sm text-muted">
-          {catalog ? (
-            <>
-              <p>У каталозі ще немає карток</p>
-              <Link href="/add" className="underline">
-                Додати першу картку
-              </Link>
-            </>
-          ) : filters.status !== "owned" ? (
-            <p>{empty[filters.status]}</p>
-          ) : isOwner ? (
-            <>
-              <p>Карток ще немає</p>
-              <Link href="/add" className="underline">
-                Додати першу картку
-              </Link>
-            </>
-          ) : (
-            <p>У {who} ще немає карток</p>
-          )}
-        </div>
+        {catalog ? (
+          <EmptyState icon={GalleryVerticalEnd} title="У каталозі ще немає карток" action={addAction} />
+        ) : filters.status !== "owned" ? (
+          <EmptyState icon={GalleryVerticalEnd} title={empty[filters.status]} />
+        ) : isOwner ? (
+          <EmptyState icon={GalleryVerticalEnd} title="Карток ще немає" action={addAction} />
+        ) : (
+          <EmptyState icon={GalleryVerticalEnd} title={`У ${who} ще немає карток`} />
+        )}
       </div>
     );
   }
@@ -143,22 +141,33 @@ export async function CollectionView({
           tags={tags}
         />
         {outOfRange ? (
-          <div className="space-y-2 text-sm text-muted">
-            <p>Сторінки {filters.page} немає</p>
-            <Link
-              href={buildCollectionHref(basePath, filters, { page: lastPage })}
-              className="underline"
-            >
-              Перейти на останню сторінку
-            </Link>
-          </div>
+          <EmptyState
+            icon={SearchX}
+            headingLevel={3}
+            title={`Сторінки ${filters.page} немає`}
+            action={
+              <Link
+                href={buildCollectionHref(basePath, filters, { page: lastPage })}
+                className={buttonClasses({ variant: "secondary" })}
+              >
+                Перейти на останню сторінку
+              </Link>
+            }
+          />
         ) : total === 0 ? (
-          <div className="space-y-2 text-sm text-muted">
-            <p>За цими фільтрами нічого не знайдено</p>
-            <Link href={buildCollectionHref(basePath, resetFilters(filters))} className="underline">
-              Скинути фільтри
-            </Link>
-          </div>
+          <EmptyState
+            icon={FilterX}
+            headingLevel={3}
+            title="За цими фільтрами нічого не знайдено"
+            action={
+              <Link
+                href={buildCollectionHref(basePath, resetFilters(filters))}
+                className={buttonClasses({ variant: "secondary" })}
+              >
+                Скинути фільтри
+              </Link>
+            }
+          />
         ) : (
           <>
             <CollectionGrid

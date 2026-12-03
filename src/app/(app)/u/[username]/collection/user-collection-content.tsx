@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { GalleryVerticalEnd, Plus, UserRound } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
 import type { RawSearchParams } from "@/lib/collection/params";
 import { friendCollectionHref, profileHref } from "@/lib/friends/links";
@@ -7,6 +8,8 @@ import { parseUsernameSegment } from "@/lib/friends/params";
 import { getProfileByUsername } from "@/lib/profile/queries";
 import { Avatar } from "@/components/avatar";
 import { CollectionView } from "@/components/collection/collection-view";
+import { buttonClasses } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 
 export async function UserCollectionContent({
   params,
@@ -24,27 +27,30 @@ export async function UserCollectionContent({
   const rawParams = await searchParams;
 
   return (
-    <div className="space-y-6">
+    <div>
       {isOwner ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl font-semibold text-zinc-900">Моя колекція</h1>
-          <Link
-            href="/add"
-            className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700"
-          >
-            Додати картку
-          </Link>
-        </div>
+        <PageHeader
+          icon={GalleryVerticalEnd}
+          title="Моя колекція"
+          actions={
+            <Link href="/add" className={buttonClasses()}>
+              <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+              Додати картку
+            </Link>
+          }
+        />
       ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <Avatar url={owner.avatar_url} name={owner.display_name} size={40} alt="" />
-          <h1 className="min-w-0 break-words text-2xl font-semibold text-zinc-900">
-            Колекція {owner.display_name}
-          </h1>
-          <Link href={profileHref(owner.username)} className="text-sm text-zinc-600 underline">
-            ← Профіль
-          </Link>
-        </div>
+        <PageHeader
+          icon={GalleryVerticalEnd}
+          leading={<Avatar url={owner.avatar_url} name={owner.display_name} size={48} alt="" />}
+          title={`Колекція ${owner.display_name}`}
+          actions={
+            <Link href={profileHref(owner.username)} className={buttonClasses({ variant: "secondary" })}>
+              <UserRound size={16} strokeWidth={1.75} aria-hidden="true" />
+              Профіль
+            </Link>
+          }
+        />
       )}
       <CollectionView
         ownerId={owner.id}

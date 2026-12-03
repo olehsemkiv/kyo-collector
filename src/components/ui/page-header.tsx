@@ -2,15 +2,21 @@ import Link from "next/link";
 import { ChevronLeft, type LucideIcon } from "lucide-react";
 import { IconTile } from "./icon-tile";
 
+export const pageTitleClasses =
+  "font-display text-[1.75rem] leading-tight font-semibold tracking-[-0.01em] break-words text-fg";
+
 /** Заголовок сторінки: плитка-іконка + H1 (display-шрифт) + підзаголовок. */
 export function PageHeader({
   icon,
+  leading,
   title,
   description,
   actions,
   back,
 }: {
   icon: LucideIcon;
+  /** Замість плитки-іконки (наприклад, аватар власника сторінки). */
+  leading?: React.ReactNode;
   title: string;
   description?: string;
   actions?: React.ReactNode;
@@ -34,9 +40,9 @@ export function PageHeader({
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex min-w-0 items-center gap-4">
-          <IconTile icon={icon} size="lg" />
+          {leading ?? <IconTile icon={icon} size="lg" />}
           <div className="min-w-0">
-            <h1 className="font-display text-[1.75rem] leading-tight font-semibold tracking-[-0.01em] text-fg">
+            <h1 className={pageTitleClasses}>
               {title}
             </h1>
             {description ? (

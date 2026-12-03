@@ -59,8 +59,9 @@ describe("Chip", () => {
   it("з href — посилання, aria-current для вибраного", () => {
     const m = html(h(Chip, { href: "/x", selected: true, removable: true, children: "Тег" }));
     expect(m).toContain("<a ");
-    expect(m).toContain('aria-current="true"');
+    expect(m).not.toContain("aria-current");
     expect(hasNestedInteractive(m)).toBe(false);
+    expect(html(h(Chip, { href: "/x", selected: true, children: "Тег" }))).toContain('aria-current="true"');
   });
   it("без href — кнопка з aria-pressed", () => {
     const m = html(h(Chip, { selected: false, children: "Тег" }));

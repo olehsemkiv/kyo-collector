@@ -1,20 +1,24 @@
 import { Suspense } from "react";
 import Link from "next/link";
+import { GalleryVerticalEnd, Plus } from "lucide-react";
 import { CollectionSkeleton } from "@/components/collection/collection-skeleton";
+import { buttonClasses } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { MyCollection } from "./my-collection";
 
 export default function CardsPage(props: PageProps<"/cards">) {
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold text-zinc-900">Моя колекція</h1>
-        <Link
-          href="/add"
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700"
-        >
-          Додати картку
-        </Link>
-      </div>
+    <div>
+      <PageHeader
+        icon={GalleryVerticalEnd}
+        title="Моя колекція"
+        actions={
+          <Link href="/add" className={buttonClasses()}>
+            <Plus size={16} strokeWidth={1.75} aria-hidden="true" />
+            Додати картку
+          </Link>
+        }
+      />
       <Suspense fallback={<CollectionSkeleton />}>
         <MyCollection searchParams={props.searchParams} />
       </Suspense>

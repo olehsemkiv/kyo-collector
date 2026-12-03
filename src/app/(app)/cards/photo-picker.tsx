@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import imageCompression from "browser-image-compression";
+import { buttonClasses } from "@/components/ui/button";
 import {
   CARD_COMPRESSION_OPTIONS,
   CARD_JPEG_FALLBACK_OPTIONS,
@@ -92,10 +93,10 @@ export function PhotoPicker({
 
   return (
     <div className="space-y-2">
-      <div className="inline-block rounded-md focus-within:ring-2 focus-within:ring-zinc-900 focus-within:ring-offset-2">
+      <div className="inline-block rounded-control has-[:focus-visible]:focus-ring">
       <label
         htmlFor={inputId}
-        className="inline-block cursor-pointer rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+        className={buttonClasses({ variant: "secondary", className: "cursor-pointer" })}
       >
         {busy ? "Обробка фото…" : label}
       </label>
@@ -111,13 +112,13 @@ export function PhotoPicker({
       />
       </div>
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger-ink">
           {error}
         </p>
       )}
       {value && (
         <div className="space-y-1">
-          <div className="relative aspect-[55/85] w-40 overflow-hidden rounded-md bg-zinc-100">
+          <div className="relative aspect-[55/85] w-40 overflow-hidden rounded-photo bg-surface-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={value.previewUrl}
@@ -125,7 +126,7 @@ export function PhotoPicker({
               className="h-full w-full object-cover"
             />
           </div>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-muted">
             {Math.max(1, Math.round(value.blob.size / 1024))} КБ
           </p>
         </div>

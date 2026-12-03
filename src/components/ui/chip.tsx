@@ -22,11 +22,14 @@ export function Chip({
   href,
   count,
   removable = false,
+  active = selected,
   className,
   children,
   ...rest
 }: {
   selected?: boolean;
+  /** Візуальний акцент без семантики «вибрано» (наприклад, активні фільтри з «×»). */
+  active?: boolean;
   href?: string;
   count?: number;
   removable?: boolean;
@@ -42,10 +45,15 @@ export function Chip({
       {removable ? <X size={14} strokeWidth={1.75} aria-hidden="true" /> : null}
     </>
   );
-  const classes = cn(base, stateClasses(selected), className);
+  const classes = cn(base, stateClasses(active), className);
   if (href !== undefined) {
     return (
-      <Link href={href} aria-current={selected ? "true" : undefined} className={classes}>
+      <Link
+        href={href}
+        aria-current={selected && !removable ? "true" : undefined}
+        aria-label={rest["aria-label"]}
+        className={classes}
+      >
         {content}
       </Link>
     );
