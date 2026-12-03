@@ -5,6 +5,7 @@ import type { GroupKind } from "@/lib/types/catalog";
 import { COLLECTION_PAGE_SIZE, type CollectionFilters } from "./params";
 import { compareAlbumsByRelease } from "@/lib/catalog/album-date";
 import { captionPattern, pageRange, sortSpec } from "./query-helpers";
+import { SHOWCASE_LIMIT } from "./showcase";
 import { COUNTED_STATUSES, OWNED_STATUSES, statusFilterValues, type CollectionStatus, type StatusFilter } from "./status";
 
 type CollectionRow = {
@@ -22,10 +23,11 @@ type CollectionRow = {
   member_name: string | null;
   album_title: string | null;
   album_id?: string | null;
+  featured_at?: string | null;
 };
 
 const COLUMNS =
-  "id, caption, image_path, quantity, created_at, status, group_id, group_name, group_kind, member_id, member_name, album_title";
+  "id, caption, image_path, quantity, created_at, status, group_id, group_name, group_kind, member_id, member_name, album_title, featured_at";
 const CATALOG_COLUMNS =
   "id, caption, image_path, created_at, group_id, group_name, group_kind, member_id, member_name, album_title";
 
@@ -64,6 +66,7 @@ function toCardListItem(r: CollectionRow): CardListItem {
     group: { id: r.group_id, name: r.group_name, kind: r.group_kind },
     member: r.member_id && r.member_name ? { id: r.member_id, name: r.member_name } : null,
     album_title: r.album_title,
+    featured: r.featured_at != null,
   };
 }
 
@@ -138,6 +141,28 @@ export async function listRecentCards(
     .returns<CollectionRow[]>();
   if (error) {
     console.error("listRecentCards failed", error);
+    return { items: [], error: true };
+  }
+  return { items: (data ?? []).map(toCardListItem), error: false };
+}
+
+/** Вітрина власника: картки «В наявності» із зірочкою, найновіше відмічені першими. */
+export async function listShowcaseCards(
+  ownerId: string,
+): Promise<{ items: CardListItem[]; error: boolean }> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("collection_cards")
+    .select(COLUMNS)
+    .eq("owner_id", ownerId)
+    .eq("status", "have")
+    .not("featured_at", "is", null)
+    .order("featured_at", { ascending: false })
+    .order("id", { ascending: false })
+    .limit(SHOWCASE_LIMIT)
+    .returns<CollectionRow[]>();
+  if (error) {
+    console.error("listShowcaseCards failed", error);
     return { items: [], error: true };
   }
   return { items: (data ?? []).map(toCardListItem), error: false };

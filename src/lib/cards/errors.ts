@@ -2,7 +2,7 @@ import { NOT_FOUND_OR_FORBIDDEN } from "@/lib/catalog/errors";
 
 export { NOT_FOUND_OR_FORBIDDEN };
 
-export type CardOp = "create" | "update" | "delete" | "add" | "item";
+export type CardOp = "create" | "update" | "delete" | "add" | "item" | "feature";
 export type CardErrorField = "groupId" | "memberId" | "albumId" | "tagIds";
 
 export type CardErrorInput = { code?: string; message?: string; details?: string };
@@ -33,6 +33,8 @@ const FK_MAP: { name: string; field: CardErrorField; message: string }[] = [
 export const CARD_IN_USE_MESSAGE =
   "Цю картку мають у колекціях інші — видалити її не можна. Можна прибрати її зі своєї колекції";
 export const ALREADY_IN_COLLECTION_MESSAGE = "Картка вже у вашій колекції";
+export const FEATURED_LIMIT_MESSAGE = "У вітрині вже 12 карток. Спершу приберіть одну";
+export const FEATURED_NOT_HAVE_MESSAGE = "У вітрину можна додати лише картку «В наявності»";
 export const CARD_GONE_MESSAGE = "Картку видалено з каталогу";
 
 export function cardErrorMessage(
@@ -52,6 +54,8 @@ export function cardErrorMessage(
       return { message: "Некоректні дані" };
     case "23514":
       if (text.includes("kyo:card_in_use")) return { message: CARD_IN_USE_MESSAGE };
+      if (text.includes("kyo:featured_limit")) return { message: FEATURED_LIMIT_MESSAGE };
+      if (text.includes("kyo:featured_not_have")) return { message: FEATURED_NOT_HAVE_MESSAGE };
       return { message: "Некоректні дані" };
     case "22P02":
       return { message: "Некоректні дані" };

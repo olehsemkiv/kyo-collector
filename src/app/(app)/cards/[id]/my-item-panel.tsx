@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { AddToCollection } from "@/components/collection/add-to-collection";
+import { FeatureToggle } from "@/components/collection/feature-toggle";
 import { StatusBadge } from "@/components/collection/status-badge";
 import { COLLECTION_STATUSES, STATUS_LABELS, type CollectionStatus } from "@/lib/collection/status";
 import type { CollectionItem } from "@/lib/types/card";
@@ -55,6 +56,9 @@ function ItemView({ cardId, item }: { cardId: string; item: CollectionItem }) {
         <>
           {item.note && (
             <p className="whitespace-pre-wrap break-words text-sm text-zinc-700">{item.note}</p>
+          )}
+          {item.status === "have" && (
+            <FeatureToggle cardId={cardId} featured={item.featured_at != null} variant="full" />
           )}
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -114,6 +118,11 @@ function ItemView({ cardId, item }: { cardId: string; item: CollectionItem }) {
               </p>
             )}
           </div>
+          {item.featured_at != null && status !== "have" && (
+            <p className="text-sm text-amber-800" role="status">
+              Картка зникне з вітрини
+            </p>
+          )}
           {status !== "wishlist" && (
             <div className="max-w-40">
               <label htmlFor="item-qty" className={labelClass}>

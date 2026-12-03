@@ -3,7 +3,10 @@ import { CardImage } from "@/components/card-image";
 import { cardSubtitle } from "@/lib/catalog/display";
 import type { CardListItem } from "@/lib/types/card";
 import type { CollectionStatus } from "@/lib/collection/status";
+import { canFeature } from "@/lib/collection/showcase";
 import { AddToCollection } from "./add-to-collection";
+import { FeatureToggle } from "./feature-toggle";
+import { FeaturedBadge } from "./featured-badge";
 import { StatusBadge } from "./status-badge";
 
 export function CardTile({
@@ -11,6 +14,7 @@ export function CardTile({
   sizes,
   fromUsername,
   catalogAction,
+  feature,
 }: {
   card: CardListItem;
   sizes: string;
@@ -18,6 +22,8 @@ export function CardTile({
   fromUsername?: string;
   /** Режим каталогу: під плиткою мій статус або «Додати в колекцію» (поза посиланням). */
   catalogAction?: { myStatus: CollectionStatus | null };
+  /** Зірочка вітрини: `toggle` — моя колекція (кнопка), `badge` — чужа (неклікабельна ★). */
+  feature?: "toggle" | "badge";
 }) {
   const href = fromUsername
     ? `/cards/${card.id}?from=${encodeURIComponent(fromUsername)}`
@@ -30,7 +36,7 @@ export function CardTile({
           <StatusBadge status={card.status} className="absolute left-1 top-1 shadow-sm" />
         )}
         {card.status !== "wishlist" && card.quantity > 1 && (
-          <span className="absolute right-1 top-1 rounded-full bg-zinc-900/80 px-2 py-0.5 text-xs font-medium text-white">
+          <span className="absolute bottom-1 right-1 rounded-full bg-zinc-900/80 px-2 py-0.5 text-xs font-medium text-white">
             ×{card.quantity}
           </span>
         )}
@@ -50,6 +56,23 @@ export function CardTile({
       </div>
     </Link>
   );
+  if (feature && !catalogAction) {
+    const star =
+      feature === "toggle" ? (
+        canFeature(card.status) && (
+          <FeatureToggle cardId={card.id} featured={!!card.featured} caption={card.caption} />
+        )
+      ) : (
+        card.featured && <FeaturedBadge />
+      );
+    // Кнопка поза <Link>; обгортка відраховує позицію від зображення (aspect-блок — верх плитки).
+    return (
+      <div className="relative">
+        {link}
+        {star}
+      </div>
+    );
+  }
   if (!catalogAction) return link;
   return (
     <div className="space-y-2">

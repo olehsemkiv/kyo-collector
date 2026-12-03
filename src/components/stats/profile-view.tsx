@@ -3,7 +3,7 @@ import { Avatar } from "@/components/avatar";
 import { CollectionGrid } from "@/components/collection/collection-grid";
 import { friendCollectionHref, groupHref, groupsBaseHref } from "@/lib/friends/links";
 import type { RawSearchParams } from "@/lib/collection/params";
-import { listRecentCards } from "@/lib/collection/queries";
+import { listRecentCards, listShowcaseCards } from "@/lib/collection/queries";
 import { parseStatsParams, sanitizeStatsGroup } from "@/lib/stats/params";
 import { listAlbumStats } from "@/lib/stats/queries";
 import {
@@ -18,6 +18,7 @@ import {
   totals,
 } from "@/lib/stats/slices";
 import type { Profile } from "@/lib/types/profile";
+import { ShowcaseSection } from "./showcase-section";
 import { GroupSwitcher } from "./group-switcher";
 import { StatsBreakdown } from "./stats-breakdown";
 
@@ -32,7 +33,12 @@ export async function ProfileView({
   basePath: string;
   rawParams: RawSearchParams;
 }) {
-  const [stats, recent] = await Promise.all([listAlbumStats(owner.id), listRecentCards(owner.id, 12)]);
+  const [stats, showcase, recent] = await Promise.all([
+    listAlbumStats(owner.id),
+    listShowcaseCards(owner.id),
+    listRecentCards(owner.id, 12),
+  ]);
+  const fromUsername = isOwner ? undefined : owner.username;
 
   const header = (
     <div className="flex flex-wrap items-center gap-4">
@@ -136,6 +142,13 @@ export async function ProfileView({
         />
       </section>
 
+      <ShowcaseSection
+        items={showcase.items}
+        error={showcase.error}
+        isOwner={isOwner}
+        fromUsername={fromUsername}
+      />
+
       <section className="space-y-4">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 className="text-lg font-semibold text-zinc-900">Останні додані</h2>
@@ -151,7 +164,11 @@ export async function ProfileView({
             Не вдалося завантажити останні картки. Спробуйте оновити сторінку.
           </p>
         ) : (
-          <CollectionGrid items={recent.items} />
+          <CollectionGrid
+            items={recent.items}
+            fromUsername={fromUsername}
+            feature={isOwner ? "toggle" : "badge"}
+          />
         )}
       </section>
     </div>

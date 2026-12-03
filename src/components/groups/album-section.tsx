@@ -8,11 +8,13 @@ export function AlbumSection({
   section,
   large,
   fromUsername,
+  isOwner,
 }: {
   section: Section;
   /** Обраний альбом: більша обкладинка. */
   large?: boolean;
   fromUsername?: string;
+  isOwner?: boolean;
 }) {
   const a = section.album;
   const year = a ? albumYearLabel(a) : "";
@@ -41,6 +43,7 @@ export function AlbumSection({
       <CollectionGrid
         items={section.cards}
         fromUsername={fromUsername}
+        feature={isOwner ? "toggle" : "badge"}
         className="grid-cols-2 sm:grid-cols-3 xl:grid-cols-4"
       />
     </section>

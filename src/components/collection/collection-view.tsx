@@ -161,7 +161,12 @@ export async function CollectionView({
           </div>
         ) : (
           <>
-            <CollectionGrid items={items} fromUsername={fromUsername} myStatuses={myStatuses} />
+            <CollectionGrid
+              items={items}
+              fromUsername={fromUsername}
+              myStatuses={myStatuses}
+              feature={catalog ? undefined : isOwner ? "toggle" : "badge"}
+            />
             <Pagination basePath={basePath} filters={filters} total={total} />
           </>
         )}

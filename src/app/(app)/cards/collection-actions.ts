@@ -94,3 +94,29 @@ export async function removeFromCollection(
   revalidateAll();
   return { status: "success", message: "Прибрано з колекції" };
 }
+
+export type SetFeaturedResult =
+  | { ok: true; featured: boolean }
+  | { ok: false; message: string };
+
+/** Зірочка: додати/прибрати картку з вітрини (лише «В наявності», до 12 — перевіряє тригер БД). */
+export async function setCardFeatured(
+  cardId: string,
+  featured: boolean,
+): Promise<SetFeaturedResult> {
+  const user = await requireUser();
+  if (!isUuid(cardId)) return { ok: false, message: BAD_ID.message ?? "Некоректний запис" };
+
+  const supabase = await createClient();
+  const res = await supabase
+    .from("collection_items")
+    .update({ featured_at: featured ? new Date().toISOString() : null })
+    .eq("user_id", user.id)
+    .eq("card_id", cardId)
+    .select("card_id, featured_at");
+  if (res.error) return { ok: false, message: cardErrorMessage("feature", res.error).message };
+  if (!res.data || res.data.length === 0) return { ok: false, message: NOT_FOUND_OR_FORBIDDEN };
+
+  revalidateAll();
+  return { ok: true, featured: res.data[0].featured_at != null };
+}

@@ -21,6 +21,8 @@ export type CollectionItem = {
   status: CollectionStatus;
   quantity: number;
   note: string | null;
+  /** Момент додавання у вітрину (null — не у вітрині). */
+  featured_at: string | null;
   added_at: string;
   updated_at: string;
 };
@@ -36,6 +38,8 @@ export type CardListItem = {
   group: { id: string; name: string; kind: GroupKind };
   member: { id: string; name: string } | null;
   album_title: string | null;
+  /** Картка у вітрині власника колекції (у каталозі — відсутнє). */
+  featured?: boolean;
 };
 
 export type CardDetail = CardRow & {

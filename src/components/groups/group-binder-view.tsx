@@ -206,6 +206,7 @@ export async function GroupBinderView({
                 section={s}
                 large={albumId !== null}
                 fromUsername={isOwner ? undefined : owner.username}
+                isOwner={isOwner}
               />
             ))
           )}

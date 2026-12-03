@@ -24,12 +24,12 @@ export async function listCardHolders(
   const { data, error } = await supabase
     .from("collection_items")
     .select(
-      "user_id, status, quantity, note, added_at, updated_at, " +
+      "user_id, status, quantity, note, featured_at, added_at, updated_at, " +
         "user:profiles!collection_items_user_fkey(id, username, display_name, avatar_url)",
     )
     .eq("card_id", cardId)
     .order("added_at", { ascending: true })
-    .returns<(CardHolder & { note: string | null; added_at: string; updated_at: string })[]>();
+    .returns<(CardHolder & { note: string | null; featured_at: string | null; added_at: string; updated_at: string })[]>();
   if (error) {
     console.error("listCardHolders failed", error);
     return { holders: [], myItem: null };
@@ -44,6 +44,7 @@ export async function listCardHolders(
         status: mine.status,
         quantity: mine.quantity,
         note: mine.note,
+        featured_at: mine.featured_at,
         added_at: mine.added_at,
         updated_at: mine.updated_at,
       }
