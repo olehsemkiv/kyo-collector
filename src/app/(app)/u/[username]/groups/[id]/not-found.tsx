@@ -1,12 +1,18 @@
 import Link from "next/link";
+import { SearchX } from "lucide-react";
+import { buttonClasses } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default function UserGroupNotFound() {
   return (
-    <div className="space-y-2">
-      <h1 className="text-2xl font-semibold text-zinc-900">Гурт або користувача не знайдено</h1>
-      <Link href="/catalog" className="text-sm text-zinc-600 underline">
-        До каталогу
-      </Link>
-    </div>
+    <PageHeader
+      icon={SearchX}
+      title="Гурт або користувача не знайдено"
+      actions={
+        <Link href="/catalog" className={buttonClasses({ variant: "secondary" })}>
+          До каталогу
+        </Link>
+      }
+    />
   );
 }

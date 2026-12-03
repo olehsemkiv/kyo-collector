@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { inputCompactClasses } from "@/components/ui/form-controls";
 import {
   compareAlbumsOldestFirst,
   type AlbumRef,
@@ -9,10 +11,7 @@ import {
 import { fetchAlbumCards, fetchGroupAlbumCards, toPicked } from "@/lib/templates/editor-queries";
 import type { Album, Group } from "@/lib/types/catalog";
 
-const SELECT =
-  "min-h-9 min-w-0 rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900";
-const BTN =
-  "min-h-9 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-800 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 disabled:cursor-not-allowed disabled:opacity-50";
+const SELECT = `${inputCompactClasses} min-h-9 min-w-44 max-w-full`;
 
 const albumLabel = (a: Album) => (a.year ? `${a.title} (${a.year})` : a.title);
 
@@ -92,12 +91,12 @@ export function AlbumFillPicker({
             </option>
           ))}
         </select>
-        <button type="button" onClick={fill} disabled={disabled || !albumId || busy} className={BTN}>
+        <Button variant="secondary" onClick={fill} disabled={disabled || !albumId || busy}>
           {busy ? "Завантаження…" : "Заповнити"}
-        </button>
+        </Button>
       </div>
       {error && (
-        <p role="alert" className="text-xs text-red-700">
+        <p role="alert" className="text-xs text-danger-ink">
           {error}
         </p>
       )}
@@ -165,12 +164,12 @@ export function GroupAlbumsPicker({
             </option>
           ))}
         </select>
-        <button type="button" onClick={create} disabled={disabled || !groupId || busy} className={BTN}>
+        <Button variant="secondary" onClick={create} disabled={disabled || !groupId || busy}>
           {busy ? "Завантаження…" : "Розділ на кожен альбом гурту"}
-        </button>
+        </Button>
       </div>
       {error && (
-        <p role="alert" className="text-xs text-red-700">
+        <p role="alert" className="text-xs text-danger-ink">
           {error}
         </p>
       )}

@@ -1,14 +1,12 @@
 "use client";
 
 import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { Button } from "@/components/ui/button";
 import {
   addTemplateToMine,
   removeTemplateFromMine,
 } from "@/app/(app)/templates/save-actions";
 import { addAriaLabel, removeAriaLabel, SAVE_LABELS } from "@/lib/templates/save-state";
-
-const FOCUS =
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900";
 
 /** «Додати до моїх» / «У моїх ✓» + «Прибрати з моїх». `compact` — плитка, `full` — сторінка. */
 export function TemplateSaveButton({
@@ -45,37 +43,35 @@ export function TemplateSaveButton({
     });
   }
 
-  const size = variant === "full" ? "px-3 py-2" : "px-2.5 py-1.5";
-  const base = `rounded-md border text-sm font-medium aria-disabled:opacity-60 ${size} ${FOCUS}`;
+  const size = variant === "full" ? "md" : "sm";
 
   return (
     <div className="space-y-1" aria-live="polite">
       {optimistic ? (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-medium text-green-800">{SAVE_LABELS.saved}</span>
-          <button
-            type="button"
+          <span className="text-sm font-medium text-have-ink">{SAVE_LABELS.saved}</span>
+          <Button
+            variant="secondary"
+            size={size}
             onClick={() => run(false)}
             aria-disabled={pending}
             aria-label={removeAriaLabel(title)}
-            className={`${base} border-zinc-300 text-zinc-700 hover:bg-zinc-50`}
           >
             {variant === "full" ? SAVE_LABELS.remove : "Прибрати"}
-          </button>
+          </Button>
         </div>
       ) : (
-        <button
-          type="button"
+        <Button
+          size={size}
           onClick={() => run(true)}
           aria-disabled={pending}
           aria-label={addAriaLabel(title)}
-          className={`${base} border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-700`}
         >
           {SAVE_LABELS.add}
-        </button>
+        </Button>
       )}
       {error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger-ink">
           {error}
         </p>
       )}

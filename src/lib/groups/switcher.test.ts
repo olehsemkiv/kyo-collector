@@ -30,3 +30,11 @@ describe("buildPeopleSwitcher", () => {
     expect(o[1].href).toBe("/u/ann/groups/G");
   });
 });
+
+describe("buildPeopleSwitcher: name/avatarUrl", () => {
+  it("прокидає display_name і avatar_url", () => {
+    const f = { ...row("2", "b", "Bohdan"), avatar_url: "http://a/x.png" };
+    const out = buildPeopleSwitcher({ friends: [row("1", "me", "Я"), f], meId: "1", activeId: "2", count: () => 1, href: (b) => b });
+    expect(out.find((o) => o.id === "2")).toMatchObject({ name: "Bohdan", avatarUrl: "http://a/x.png" });
+  });
+});

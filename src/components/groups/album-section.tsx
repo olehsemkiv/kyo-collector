@@ -1,4 +1,5 @@
 import { CatalogImage } from "@/components/catalog-image";
+import { Panel } from "@/components/ui/panel";
 import { CollectionGrid } from "@/components/collection/collection-grid";
 import { albumYearLabel } from "@/lib/catalog/album-date";
 import type { AlbumSection as Section } from "@/lib/groups/binder";
@@ -19,7 +20,7 @@ export function AlbumSection({
   const a = section.album;
   const year = a ? albumYearLabel(a) : "";
   return (
-    <section className="space-y-3" aria-label={a ? a.title : "Без альбому"}>
+    <Panel className="space-y-4" aria-label={a ? a.title : "Без альбому"}>
       <div className="flex items-center gap-3">
         {a && (
           <CatalogImage
@@ -46,6 +47,6 @@ export function AlbumSection({
         fromUsername={fromUsername}
         feature={isOwner ? "toggle" : "badge"}
       />
-    </section>
+    </Panel>
   );
 }

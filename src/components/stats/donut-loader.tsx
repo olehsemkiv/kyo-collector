@@ -9,7 +9,7 @@ type Props = ComponentProps<typeof DonutChartType>;
 function Placeholder() {
   return (
     <div className="flex size-60 shrink-0 items-center justify-center" aria-hidden="true">
-      <div className="size-52 animate-pulse rounded-full border-[40px] border-zinc-100" />
+      <div className="size-52 animate-pulse rounded-full border-[40px] border-surface-2 motion-reduce:animate-none" />
     </div>
   );
 }

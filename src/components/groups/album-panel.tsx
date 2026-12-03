@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { cn } from "@/components/ui/cn";
 import { CatalogImage } from "@/components/catalog-image";
 import { albumYearLabel } from "@/lib/catalog/album-date";
 import { groupHref } from "@/lib/friends/links";
@@ -21,23 +22,27 @@ export function AlbumPanel({
   totalHave: number;
 }) {
   const item = (active: boolean, dimmed: boolean) =>
-    `focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 flex w-28 shrink-0 snap-start flex-col items-center gap-1 rounded-md border p-2 text-center lg:w-auto lg:flex-row lg:gap-3 lg:text-left ${
-      active ? "border-zinc-900 bg-zinc-50" : "border-transparent hover:bg-zinc-50"
-    } ${dimmed ? "opacity-50" : ""}`;
+    cn(
+      "flex w-28 shrink-0 snap-start flex-col items-center gap-1 rounded-tile border p-2 text-center interactive focus-visible:focus-ring lg:w-auto lg:flex-row lg:gap-3 lg:text-left",
+      active ? "border-accent bg-accent-soft" : "border-transparent hover:bg-surface-2",
+      dimmed && "opacity-50",
+    );
   return (
     <nav
       aria-label="Альбоми"
-      className="lg:order-last lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
+      className="rounded-panel border border-line bg-surface p-2 lg:order-last lg:sticky lg:top-6 lg:max-h-[calc(100vh-3rem)] lg:overflow-y-auto"
     >
-      <ul className="flex snap-x gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible">
+      <ul className="-m-1 flex snap-x gap-2 overflow-x-auto p-1 lg:flex-col lg:overflow-visible">
         <li className="shrink-0">
           <Link
             href={groupHref(basePath, groupId, { memberId })}
             aria-current={selected === null ? "page" : undefined}
             className={item(selected === null, false)}
           >
-            <span className="text-sm font-medium text-zinc-900">Усі альбоми</span>
-            <span className="text-xs text-zinc-500">{totalHave}</span>
+            <span className={cn("text-sm font-medium", selected === null ? "text-accent-ink" : "text-fg")}>
+              Усі альбоми
+            </span>
+            <span className="text-xs text-muted tabular-nums">{totalHave}</span>
           </Link>
         </li>
         {items.map((p) => (
@@ -50,15 +55,15 @@ export function AlbumPanel({
               {p.album ? (
                 <CatalogImage path={p.album.cover_path} alt="" sizes="48px" className="size-12" />
               ) : (
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-md bg-zinc-100 text-zinc-400">
+                <span className="flex size-12 shrink-0 items-center justify-center rounded-photo bg-surface-2 text-subtle">
                   ∅
                 </span>
               )}
               <span className="min-w-0">
-                <span className="line-clamp-2 block break-words text-sm text-zinc-900">
+                <span className="line-clamp-2 block break-words text-sm text-fg">
                   {p.album ? p.album.title : "Без альбому"}
                 </span>
-                <span className="block text-xs text-zinc-500">
+                <span className="block text-xs text-muted tabular-nums">
                   {p.album && albumYearLabel(p.album) && `${albumYearLabel(p.album)} · `}
                   {p.have}
                   {p.shipping > 0 && ` +${p.shipping} в дорозі`}

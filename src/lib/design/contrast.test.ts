@@ -67,6 +67,8 @@ for (const theme of themes) {
     });
     it("--accent-ink на --accent-soft ≥ 4.5", () =>
       expect(pair("accent-ink", "accent-soft", theme)).toBeGreaterThanOrEqual(4.5));
+    it("--muted на --accent-soft ≥ 4.5 (неактивні елементи на тлі вибраного/ховера)", () =>
+      expect(pair("muted", "accent-soft", theme)).toBeGreaterThanOrEqual(4.5));
     it("--subtle (іконки, плейсхолдери) ≥ 3 на --surface", () =>
       expect(pair("subtle", "surface", theme)).toBeGreaterThanOrEqual(3));
     it("--accent (нетекстовий) ≥ 3 на --surface", () =>

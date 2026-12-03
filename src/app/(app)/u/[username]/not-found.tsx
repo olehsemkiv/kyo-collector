@@ -1,12 +1,18 @@
 import Link from "next/link";
+import { UserX } from "lucide-react";
+import { buttonClasses } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default function ProfileNotFound() {
   return (
-    <div className="space-y-2">
-      <h1 className="text-2xl font-semibold text-zinc-900">Користувача не знайдено</h1>
-      <Link href="/" className="text-sm text-zinc-600 underline">
-        На головну
-      </Link>
-    </div>
+    <PageHeader
+      icon={UserX}
+      title="Користувача не знайдено"
+      actions={
+        <Link href="/" className={buttonClasses({ variant: "secondary" })}>
+          На головну
+        </Link>
+      }
+    />
   );
 }

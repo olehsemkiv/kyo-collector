@@ -2,16 +2,18 @@
 
 import { useState } from "react";
 import { CardImage } from "@/components/card-image";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { cn } from "@/components/ui/cn";
+import { inputCompactClasses } from "@/components/ui/form-controls";
+import { Panel } from "@/components/ui/panel";
 import { TEMPLATE_LIMITS } from "@/lib/templates/limits";
 import type { EditorSection, PickedCard } from "@/lib/templates/editor-state";
 import type { Album, Group, Member } from "@/lib/types/catalog";
 import { AlbumFillPicker } from "./album-picker";
 import { CardPicker } from "./card-picker";
 
-const ICON =
-  "inline-flex size-8 items-center justify-center rounded-md border border-zinc-300 bg-white text-sm text-zinc-800 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 disabled:cursor-not-allowed disabled:opacity-40";
-const BTN =
-  "min-h-9 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-800 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 disabled:cursor-not-allowed disabled:opacity-50";
+/** Кнопка-іконка 36x36 (стрілки, «×»). */
+const ICON = buttonClasses({ variant: "secondary", size: "sm", className: "size-9 px-0" });
 
 export function SectionEditor({
   section,
@@ -68,10 +70,7 @@ export function SectionEditor({
   const selectedIds = new Set(section.cards.map((c) => c.id));
 
   return (
-    <section
-      aria-label={label}
-      className="space-y-3 rounded-lg border border-zinc-200 bg-white p-4"
-    >
+    <Panel aria-label={label} className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="text"
@@ -82,11 +81,13 @@ export function SectionEditor({
           placeholder="Назва розділу"
           aria-label={`Назва розділу ${index + 1}`}
           aria-invalid={titleMissing}
-          className={`min-h-9 min-w-0 flex-1 basis-48 rounded-md border px-2 py-1 text-sm font-medium text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 ${
-            titleMissing ? "border-red-500" : "border-zinc-300"
-          }`}
+          className={cn(
+            inputCompactClasses,
+            "min-h-9 min-w-0 flex-1 basis-48 font-medium",
+            titleMissing && "border-danger",
+          )}
         />
-        <span className="text-xs text-zinc-500">
+        <span className="text-xs text-muted tabular-nums">
           {section.cards.length}/{TEMPLATE_LIMITS.cardsPerSection}
         </span>
         <button
@@ -107,21 +108,21 @@ export function SectionEditor({
         >
           ↓
         </button>
-        <button type="button" className={BTN} onClick={onRemove}>
+        <Button variant="secondary" size="sm" className="h-9" onClick={onRemove}>
           Видалити розділ
-        </button>
+        </Button>
       </div>
 
       {section.cards.length === 0 ? (
-        <p className="text-sm text-zinc-500">У розділі немає карток</p>
+        <p className="text-sm text-muted">У розділі немає карток</p>
       ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-3">
           {section.cards.map((c, i) => (
             <li key={c.id} className="space-y-1">
               <CardImage path={c.image_path} alt="" sizes="96px" />
-              <p className="line-clamp-2 text-[11px] leading-tight text-zinc-800">{c.caption}</p>
-              <p className="truncate text-[11px] text-zinc-500">{c.member_name ?? "Уся група"}</p>
-              <div className="flex gap-1">
+              <p className="line-clamp-2 text-[11px] leading-tight text-fg">{c.caption}</p>
+              <p className="truncate text-[11px] text-muted">{c.member_name ?? "Уся група"}</p>
+              <div className="flex flex-wrap gap-1">
                 <button
                   type="button"
                   className={ICON}
@@ -155,27 +156,29 @@ export function SectionEditor({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          className={BTN}
+        <Button
+          variant="secondary"
+          size="sm"
+          className="h-9"
           aria-expanded={picking}
           onClick={() => setPicking((v) => !v)}
         >
           {picking ? "Сховати пошук" : "+ Картки"}
-        </button>
-        <button
-          type="button"
-          className={BTN}
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
+          className="h-9"
           aria-expanded={filling}
           onClick={() => setFilling((v) => !v)}
         >
           {filling ? "Сховати" : "Заповнити з альбому"}
-        </button>
+        </Button>
       </div>
-      {titleMissing && <p className="text-xs text-red-700">Вкажіть назву розділу</p>}
-      {limitReason && !picking && <p className="text-xs text-amber-800">{limitReason}</p>}
+      {titleMissing && <p className="text-xs text-danger-ink">Вкажіть назву розділу</p>}
+      {limitReason && !picking && <p className="text-xs text-warning-ink">{limitReason}</p>}
       {fillNote && (
-        <p role="status" className="text-xs text-amber-800">
+        <p role="status" className="text-xs text-warning-ink">
           {fillNote}
         </p>
       )}
@@ -193,6 +196,6 @@ export function SectionEditor({
           onToggle={onToggleCard}
         />
       )}
-    </section>
+    </Panel>
   );
 }

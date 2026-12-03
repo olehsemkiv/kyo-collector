@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef } from "react";
+import { Button } from "@/components/ui/button";
 
 /** Власний діалог підтвердження (замість window.confirm, який вішає автоматизацію). */
 export function ConfirmDialog({
@@ -44,34 +45,21 @@ export function ConfirmDialog({
         e.preventDefault();
         if (!busy) onCancel();
       }}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-lg border border-zinc-200 bg-white p-5 shadow-xl backdrop:bg-black/40"
+      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-panel border border-line bg-surface p-5 text-fg shadow-pop backdrop:bg-overlay"
     >
-      <h2 id={titleId} className="text-base font-semibold text-zinc-900">
+      <h2 id={titleId} className="text-base font-semibold text-fg">
         {title}
       </h2>
-      <p id={messageId} className="mt-2 whitespace-pre-line text-sm text-zinc-700">
+      <p id={messageId} className="mt-2 whitespace-pre-line text-sm text-muted">
         {message}
       </p>
       <div className="mt-4 flex justify-end gap-2">
-        <button
-          type="button"
-          autoFocus
-          onClick={onCancel}
-          disabled={busy}
-          className="min-h-9 rounded-md border border-zinc-300 px-3 py-1.5 text-sm text-zinc-800 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 disabled:opacity-50"
-        >
+        <Button variant="secondary" autoFocus onClick={onCancel} disabled={busy}>
           {cancelLabel}
-        </button>
-        <button
-          type="button"
-          onClick={onConfirm}
-          disabled={busy}
-          className={`min-h-9 rounded-md px-3 py-1.5 text-sm font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 disabled:opacity-50 ${
-            danger ? "bg-red-700 hover:bg-red-800" : "bg-zinc-900 hover:bg-zinc-700"
-          }`}
-        >
+        </Button>
+        <Button variant={danger ? "danger" : "primary"} onClick={onConfirm} disabled={busy}>
           {busy ? "Зачекайте…" : confirmLabel}
-        </button>
+        </Button>
       </div>
     </dialog>
   );

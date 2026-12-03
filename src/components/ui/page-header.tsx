@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronLeft, type LucideIcon } from "lucide-react";
 import { IconTile } from "./icon-tile";
+import { cn } from "./cn";
 
 export const pageTitleClasses =
   "font-display text-[1.75rem] leading-tight font-semibold tracking-[-0.01em] break-words text-fg";
@@ -13,6 +14,8 @@ export function PageHeader({
   description,
   actions,
   back,
+  className,
+  preserveLineBreaks = false,
 }: {
   icon: LucideIcon;
   /** Замість плитки-іконки (наприклад, аватар власника сторінки). */
@@ -21,9 +24,13 @@ export function PageHeader({
   description?: string;
   actions?: React.ReactNode;
   back?: { href: string; label: string };
+  /** Додаткові класи шапки (напр. менший нижній відступ замість mb-6). */
+  className?: string;
+  /** Зберігати переноси рядків в описі (довільний текст користувача). */
+  preserveLineBreaks?: boolean;
 }) {
   return (
-    <header className="mb-6">
+    <header className={cn("mb-6", className)}>
       {back ? (
         <Link
           href={back.href}
@@ -46,7 +53,7 @@ export function PageHeader({
               {title}
             </h1>
             {description ? (
-              <p className="mt-0.5 max-w-prose text-sm text-muted">{description}</p>
+              <p className={cn("mt-0.5 max-w-prose text-sm text-muted", preserveLineBreaks && "break-words whitespace-pre-line")}>{description}</p>
             ) : null}
           </div>
         </div>

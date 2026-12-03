@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { InlineAlert } from "@/components/ui/inline-alert";
 import { TemplateEditor } from "@/components/templates/editor/template-editor";
 import { requireUser } from "@/lib/auth/dal";
 import { listAllAlbums, listAllMembers, listGroups } from "@/lib/catalog/queries";
@@ -24,9 +25,9 @@ export async function EditTemplateContent({ params }: { params: Promise<{ id: st
   // Без карток зберегти не можна: інакше збереження стерло б їх.
   if (itemsRes.error) {
     return (
-      <p className="text-sm text-red-700" role="alert">
+      <InlineAlert tone="danger">
         Не вдалося завантажити картки темплейту. Спробуйте оновити сторінку.
-      </p>
+      </InlineAlert>
     );
   }
   let n = 0;

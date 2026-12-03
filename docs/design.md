@@ -1,6 +1,6 @@
 # Дизайн-система kyo-collector
 
-Джерело істини для етапу 7. План — `docs/features/12-design.md`. Оновлюється в кожному під-етапі. Стан: **7a** (токени, шрифти, тема, примітиви), **7b** (каркас), **7c** (картки й сітки), **7d** (колекція, каталог, «Додати», сторінка картки); решта сторінок ще на старих класах.
+Джерело істини для етапу 7. План — `docs/features/12-design.md`. Оновлюється в кожному під-етапі. Стан: **7a** (токени, шрифти, тема, примітиви), **7b** (каркас), **7c** (картки й сітки), **7d** (колекція, каталог, «Додати», сторінка картки), **7e** (профіль, гурти, статистика, темплейти); решта сторінок ще на старих класах.
 
 ## 1. Принципи
 - Темна база з майже чорним фоном (вимога користувача), світла тема рівноправна; усе через токени, жодних `zinc-*`, `bg-white`, `text-white` (виняток — `PhotoBadge`).
@@ -87,7 +87,7 @@ Reduced motion: переходи й анімації скорочені до 0.0
 | `Panel` | `title`, `description`, `icon`, `action {href,label}`, `padding`, `headingLevel` | шапка з'являється, якщо є будь-що з title/action/description/icon |
 | `IconTile` | `icon`, `size` sm/lg, `tone` accent/neutral | логотип, заголовки |
 | `PageHeader` | `icon`, `title`, `description`, `actions`, `back` | єдиний `h1` сторінки |
-| `PillTabs` | `items {href,label,count?,title?,current}`, `aria-label` | nav, `aria-current="page"` |
+| `PillTabs` | `items {href,label,count?,title?,leading?,current}`, `aria-label`, `scroll` | nav, `aria-current="page"`; довгі підписи обрізаються, `leading` — аватар |
 | `Chip` | `selected`, `href` (посилання) або кнопка, `count`, `removable` | `removable` = чип-посилання з «×», без вкладених кнопок |
 | `Badge` | `tone`, `icon` | текстові статуси |
 | `PhotoBadge` | `tone`, `icon` | на фото; позицію задає батько |
@@ -97,6 +97,7 @@ Reduced motion: переходи й анімації скорочені до 0.0
 | `Skeleton` | `className` | |
 | `CardGrid` | `aria-label`, діти — `<li>` | до 6 колонок |
 | `StatTile` | `icon`, `value`, `label` | |
+| `ArrowLink` | `href`, `direction` forward/back | посилання «далі»/«назад» у сторінці: muted -> fg, шеврон зсувається |
 | `ThemeSwitcher` (client) | — | радіогрупа, стрілки/Home/End, `localStorage` (з запасом у пам'яті) |
 Не робити: `bg-white`, `zinc-*`, `text-white` (поза `PhotoBadge`), `dark:`, `transition-all`, капс-підписи, нові hex у компонентах.
 
@@ -127,3 +128,18 @@ Reduced motion: переходи й анімації скорочені до 0.0
 - Поля — `inputClasses`/`selectClasses`; компактні варіанти виводяться з них (`replace("w-full ", "")`). Чекбокси-теги й радіо-статуси — чип-вигляд: `<input class="peer sr-only">` + `<span>` з `peer-checked:` і `peer-focus-visible:focus-ring`. Одиночні чекбокси — `accent-accent`.
 - Кнопка-обгортка файлового input: `buttonClasses(...)` на `label` + `has-[:focus-visible]:focus-ring`.
 - Видалення — `Button variant="danger"`; помилки форм — `InlineAlert tone="danger"` або `text-danger-ink` під полем. Тест `src/lib/design/no-raw-colors.test.ts` стежить за списком переведених файлів (у 7f — увесь `src/`).
+
+## 12. Профіль, статистика, гурти, темплейти (7e)
+- Профіль: шапка — `Panel` з аватаром, іменем (`pageTitleClasses`), `@username` і `StatTile` (картки, копії лише коли відрізняються, групи); далі панелі «Колекція за групами», «Вітрина», «Останні додані» (`Panel` з іконкою; «Уся колекція» — `action`). Заголовок розбивки `StatsBreakdown` усередині панелі — `h3` (`headingLevel={3}`).
+- Діаграма: розділювачі зрізів `stroke="var(--surface)"`, підказка `bg-surface border-line shadow-pop`, маркер легенди — круг 10px, число в центрі `text-fg`.
+- Перемикачі (група діаграми, люди, розділи гурту, Усі/Бракує) — `PillTabs`; `PeopleSwitcher` показує аватар (`name`, `avatarUrl` в опції); чипи учасниць — `Chip`. `AlbumPanel` — навігаційна панель, активний альбом `border-accent bg-accent-soft`.
+- Біндер: `GroupHeader` = `PageHeader` (фото соло-виконавця як `leading`) + `PillTabs` «Картки / Статистика»; розділи альбомів — `Panel`.
+- Темплейти: `TemplateView` — `PageHeader` + `Panel` з автором і прогресом + `PillTabs` + легенда (`bg-photo-have` / `bg-photo-shipping`). Редактор: `Panel`, `form-controls`, `Button`; сітки пікера лишаються щільними `auto-fill`. `ConfirmDialog` — `bg-surface`, `backdrop:bg-overlay`, кнопки `Button` (danger/primary).
+
+### Правила 7e (доступність і відступи)
+- `aria-current`: навігаційні `Chip` з `href` без `removable` мають `"page"` (як `PillTabs` і `AlbumPanel`); чип-посилання з «×» (прибрати фільтр) — без `aria-current`; чип-кнопка — `aria-pressed`.
+- Лічильник у `PillTabs`/`Chip`: візуальне число `aria-hidden`, для скрінрідера — sr-only «, 5 карток» (проп `countLabel`), тож ім'я виходить «Усі групи, 5 карток».
+- `PageHeader`: нижній відступ типово `mb-6`, змінюється `className`; `preserveLineBreaks` — лише для довільного тексту користувача (опис темплейту).
+- Scroll-контейнери (`overflow-x-auto`) із фокусованими дітьми мають `-m-1.5 p-1.5` (або `-m-1 p-1`), щоб кільце фокусу не обрізалось.
+- `Panel as="div"` не отримує `aria-labelledby` (div без ролі); `!клас` пишемо як `клас!` (Tailwind 4).
+- Контраст `muted` на `accent-soft` ≥ 4.5 перевіряє `contrast.test.ts`.

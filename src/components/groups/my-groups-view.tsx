@@ -1,4 +1,10 @@
 import Link from "next/link";
+import { BookOpen, SquarePlus, UsersRound } from "lucide-react";
+import { buttonClasses } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { InlineAlert } from "@/components/ui/inline-alert";
+import { CARD_FORMS, plural } from "@/lib/stats/slices";
+import { PageHeader } from "@/components/ui/page-header";
 import { listAllAlbums, listAllMembers, listGroups } from "@/lib/catalog/queries";
 import { listCollectionFacets } from "@/lib/collection/queries";
 import { groupsBaseHref } from "@/lib/friends/links";
@@ -24,23 +30,20 @@ export async function MyGroupsView({ ctx }: { ctx: GroupsOwner }) {
   ]);
 
   const title = isOwner ? (
-    <h1 className="text-2xl font-semibold text-zinc-900">Мої гурти</h1>
+    <PageHeader icon={UsersRound} title="Мої гурти" />
   ) : (
-    <div className="flex flex-wrap items-center gap-3">
-      <Avatar url={owner.avatar_url} name={owner.display_name} size={40} alt="" />
-      <h1 className="min-w-0 break-words text-2xl font-semibold text-zinc-900">
-        Гурти {owner.display_name}
-      </h1>
-    </div>
+    <PageHeader
+      icon={UsersRound}
+      leading={<Avatar url={owner.avatar_url} name={owner.display_name} size={48} alt="" />}
+      title={`Гурти ${owner.display_name}`}
+    />
   );
 
   if (facets.error || stats.error) {
     return (
       <div className="space-y-6">
         {title}
-        <p className="text-sm text-danger-ink" role="alert">
-          Не вдалося завантажити гурти. Спробуйте оновити сторінку.
-        </p>
+        <InlineAlert tone="danger">Не вдалося завантажити гурти. Спробуйте оновити сторінку.</InlineAlert>
       </div>
     );
   }
@@ -60,28 +63,40 @@ export async function MyGroupsView({ ctx }: { ctx: GroupsOwner }) {
         id: f.id,
         label: f.isMe ? "Ви" : f.display_name,
         count: f.cards,
+        countAria: `${f.cards} ${plural(f.cards, CARD_FORMS)}`,
         href: groupsBaseHref(f.isMe ? null : f.username),
         active: f.id === owner.id,
+        name: f.display_name,
+        avatarUrl: f.avatar_url,
       }));
 
   return (
-    <div className="space-y-6">
-      <PeopleSwitcher options={switcher} label="Чиї гурти" />
+    <div>
+      {switcher.length > 1 && (
+        <div className="mb-4">
+          <PeopleSwitcher options={switcher} label="Чиї гурти" />
+        </div>
+      )}
       {title}
       {tiles.length === 0 ? (
-        <div className="space-y-2 text-sm text-muted">
-          <p>{isOwner ? "У вас ще немає карток" : `У ${owner.display_name} ще немає карток`}</p>
-          {isOwner && (
-            <p className="flex flex-wrap gap-4">
-              <Link href="/add" className="underline">
-                Додати першу картку
-              </Link>
-              <Link href="/catalog" className="underline">
-                Переглянути каталог
-              </Link>
-            </p>
-          )}
-        </div>
+        <EmptyState
+          icon={UsersRound}
+          title={isOwner ? "У вас ще немає карток" : `У ${owner.display_name} ще немає карток`}
+          action={
+            isOwner ? (
+              <div className="flex flex-wrap justify-center gap-2">
+                <Link href="/add" className={buttonClasses()}>
+                  <SquarePlus size={16} strokeWidth={1.75} aria-hidden="true" />
+                  Додати першу картку
+                </Link>
+                <Link href="/catalog" className={buttonClasses({ variant: "secondary" })}>
+                  <BookOpen size={16} strokeWidth={1.75} aria-hidden="true" />
+                  Переглянути каталог
+                </Link>
+              </div>
+            ) : undefined
+          }
+        />
       ) : (
         <CardGrid aria-label="Гурти">
           {tiles.map((t) => (

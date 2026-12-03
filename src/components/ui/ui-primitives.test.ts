@@ -61,7 +61,7 @@ describe("Chip", () => {
     expect(m).toContain("<a ");
     expect(m).not.toContain("aria-current");
     expect(hasNestedInteractive(m)).toBe(false);
-    expect(html(h(Chip, { href: "/x", selected: true, children: "Тег" }))).toContain('aria-current="true"');
+    expect(html(h(Chip, { href: "/x", selected: true, children: "Тег" }))).toContain('aria-current="page"');
   });
   it("без href — кнопка з aria-pressed", () => {
     const m = html(h(Chip, { selected: false, children: "Тег" }));
@@ -141,5 +141,15 @@ describe("form-controls", () => {
       expect(c).not.toMatch(/zinc-|bg-white|text-white/);
     }
     expect(inputClasses).toContain("border-field-border");
+  });
+});
+
+describe("PageHeader: переноси в описі", () => {
+  it("whitespace-pre-line лише з preserveLineBreaks", async () => {
+    const { PageHeader } = await import("./page-header");
+    const { House } = await import("lucide-react");
+    const base = { icon: House, title: "T", description: "a\nb" };
+    expect(html(h(PageHeader, base))).not.toContain("whitespace-pre-line");
+    expect(html(h(PageHeader, { ...base, preserveLineBreaks: true }))).toContain("whitespace-pre-line");
   });
 });

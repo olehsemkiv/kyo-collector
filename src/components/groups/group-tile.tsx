@@ -12,7 +12,7 @@ export function GroupTile({ tile, basePath }: { tile: Tile; basePath: string }) 
       href={groupHref(basePath, tile.id)}
       className="group block space-y-2 rounded-tile border border-line bg-surface p-2 lift focus-visible:focus-ring"
     >
-      <CatalogImage path={tile.image_path} alt="" sizes={CARD_TILE_SIZES} className="w-full !text-3xl" />
+      <CatalogImage path={tile.image_path} alt="" sizes={CARD_TILE_SIZES} className="w-full text-3xl!" />
       <div className="min-w-0 px-0.5 pb-0.5">
         <p title={tile.name} className="truncate text-[13px] font-semibold text-fg">
           {tile.name}

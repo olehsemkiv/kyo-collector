@@ -41,8 +41,11 @@ export async function TemplatesGridView({
         id: f.id,
         label: f.isMe ? "Ви" : f.display_name,
         count: counts[i]?.items.length ?? 0,
+        countAria: `${counts[i]?.items.length ?? 0} темплейтів`,
         href: templatesBaseHref(f.isMe ? null : f.username),
         active: f.id === owner.id,
+        name: f.display_name,
+        avatarUrl: f.avatar_url,
       }))
     : [];
 

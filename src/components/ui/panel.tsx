@@ -37,7 +37,7 @@ export function Panel({
   return (
     <Tag
       className={cn("rounded-panel border border-line bg-surface", paddings[padding], className)}
-      aria-labelledby={title ? headingId : undefined}
+      aria-labelledby={title && Tag !== "div" ? headingId : undefined}
       {...rest}
     >
       {hasHeader ? (

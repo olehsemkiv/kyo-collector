@@ -33,9 +33,12 @@ describe("ConfirmDialog (SSR)", () => {
   it("не відкритий на сервері (атрибут open відсутній)", () => {
     expect(render({ open: true })).not.toMatch(/<dialog[^>]*\sopen/);
   });
-  it("danger -> червона кнопка; інакше темна", () => {
-    expect(render({ danger: true })).toContain("bg-red-700");
-    expect(render()).toContain("bg-zinc-900 hover:bg-zinc-700");
+  it("danger -> кнопка danger; інакше primary (акцент)", () => {
+    expect(render({ danger: true })).toContain("bg-danger-soft");
+    const accentFill = /(?<![\w:-])bg-accent(?![\w-])/;
+    expect(render({ danger: true })).not.toMatch(accentFill);
+    expect(render()).toMatch(accentFill);
+    expect(render()).not.toContain("bg-danger-soft");
   });
   it("busy -> обидві кнопки disabled і текст «Зачекайте…»", () => {
     const h = render({ busy: true });

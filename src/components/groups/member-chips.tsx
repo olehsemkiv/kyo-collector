@@ -1,7 +1,8 @@
-import Link from "next/link";
 import { CatalogImage } from "@/components/catalog-image";
+import { Chip } from "@/components/ui/chip";
 import { groupHref } from "@/lib/friends/links";
 import type { MemberChip } from "@/lib/groups/binder";
+import { CARD_FORMS, plural } from "@/lib/stats/slices";
 
 export function MemberChips({
   chips,
@@ -17,36 +18,35 @@ export function MemberChips({
   albumId: string | null;
 }) {
   if (chips.length === 0) return null;
-  const cls = (active: boolean) =>
-    `inline-flex min-h-9 items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 gap-2 whitespace-nowrap rounded-full px-3 py-1 text-sm ${
-      active ? "bg-zinc-900 text-white" : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200"
-    }`;
   return (
     <nav aria-label="Учасниці">
-      <ul className="flex gap-2 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible">
+      {/* -m-1.5 p-1.5: місце для кільця фокусу, яке інакше обрізає scroll-контейнер */}
+      <ul className="-m-1.5 flex gap-2 overflow-x-auto p-1.5 sm:flex-wrap sm:overflow-visible">
         <li className="shrink-0">
-          <Link
+          <Chip
             href={groupHref(basePath, groupId, { albumId })}
             scroll={false}
-            aria-current={memberId === null ? "page" : undefined}
-            className={cls(memberId === null)}
+            selected={memberId === null}
+            className="h-9 text-sm"
           >
             Усі
-          </Link>
+          </Chip>
         </li>
         {chips.map((c) => (
           <li key={c.id} className="shrink-0">
-            <Link
+            <Chip
               href={groupHref(basePath, groupId, { memberId: c.id, albumId })}
               scroll={false}
-              aria-current={memberId === c.id ? "page" : undefined}
-              className={cls(memberId === c.id)}
+              selected={memberId === c.id}
+              count={c.have}
+              countLabel={`${c.have} ${plural(c.have, CARD_FORMS)}`}
+              className="h-9 text-sm whitespace-nowrap"
             >
               {c.photo_path && (
-                <CatalogImage path={c.photo_path} alt="" sizes="24px" className="size-6 !rounded-full" />
+                <CatalogImage path={c.photo_path} alt="" sizes="24px" className="size-6 rounded-full!" />
               )}
-              {c.name} · {c.have}
-            </Link>
+              {c.name}
+            </Chip>
           </li>
         ))}
       </ul>

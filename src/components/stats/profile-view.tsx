@@ -1,6 +1,22 @@
 import Link from "next/link";
+import {
+  ChartPie,
+  Clock,
+  Copy,
+  GalleryVerticalEnd,
+  Settings,
+  SquarePlus,
+  UsersRound,
+} from "lucide-react";
+import { ArrowLink } from "@/components/ui/arrow-link";
 import { Avatar } from "@/components/avatar";
 import { CollectionGrid } from "@/components/collection/collection-grid";
+import { buttonClasses } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { InlineAlert } from "@/components/ui/inline-alert";
+import { pageTitleClasses } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
+import { StatTile } from "@/components/ui/stat-tile";
 import { friendCollectionHref, groupHref, groupsBaseHref } from "@/lib/friends/links";
 import { templatesBaseHref } from "@/lib/templates/links";
 import type { RawSearchParams } from "@/lib/collection/params";
@@ -10,7 +26,8 @@ import { listAlbumStats } from "@/lib/stats/queries";
 import {
   albumItems,
   bucketSlices,
-  countsLabel,
+  CARD_FORMS,
+  COPY_FORMS,
   GROUP_FORMS,
   groupItems,
   groupTotals,
@@ -41,58 +58,85 @@ export async function ProfileView({
   ]);
   const fromUsername = isOwner ? undefined : owner.username;
 
+  const all = totals(stats.rows);
+  const groups = groupTotals(stats.rows);
+  const showTiles = !stats.error && stats.rows.length > 0;
+
   const header = (
-    <div className="flex flex-wrap items-center gap-4">
-      <Avatar url={owner.avatar_url} name={owner.display_name} size={96} />
-      <div className="min-w-0 space-y-1">
-        <h1 className="break-words text-2xl font-semibold text-zinc-900">{owner.display_name}</h1>
-        <p className="text-sm text-zinc-500">@{owner.username}</p>
-        {!stats.error && stats.rows.length > 0 && (
-          <p className="text-sm text-zinc-700">{countsLabel(totals(stats.rows))}</p>
-        )}
-        {isOwner && (
-          <Link href="/settings" className="text-sm text-zinc-600 underline">
-            Налаштування
-          </Link>
-        )}
+    <Panel
+      as="div"
+      className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between"
+    >
+      <div className="flex min-w-0 items-center gap-4">
+        <Avatar url={owner.avatar_url} name={owner.display_name} size={88} />
+        <div className="min-w-0 space-y-1">
+          <h1 className={pageTitleClasses}>{owner.display_name}</h1>
+          <p className="text-sm text-muted">@{owner.username}</p>
+          {isOwner && (
+            <Link
+              href="/settings"
+              className={buttonClasses({ variant: "ghost", size: "sm", className: "-ml-3" })}
+            >
+              <Settings size={16} strokeWidth={1.75} aria-hidden="true" />
+              Налаштування
+            </Link>
+          )}
+        </div>
       </div>
-    </div>
+      {showTiles && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <StatTile
+            icon={GalleryVerticalEnd}
+            value={all.cards}
+            label={plural(all.cards, CARD_FORMS)}
+          />
+          {all.copies !== all.cards && (
+            <StatTile icon={Copy} value={all.copies} label={plural(all.copies, COPY_FORMS)} />
+          )}
+          <StatTile
+            icon={UsersRound}
+            value={groups.length}
+            label={plural(groups.length, GROUP_FORMS)}
+          />
+        </div>
+      )}
+    </Panel>
   );
 
   if (stats.error) {
     return (
       <div className="space-y-8">
         {header}
-        <p className="text-sm text-red-700" role="alert">
+        <InlineAlert tone="danger">
           Не вдалося завантажити статистику. Спробуйте оновити сторінку.
-        </p>
+        </InlineAlert>
       </div>
     );
   }
 
-  const all = totals(stats.rows);
   if (all.cards === 0) {
     return (
       <div className="space-y-8">
         {header}
-        <div className="space-y-2 text-sm text-zinc-600">
-          {isOwner ? (
-            <>
-              <p>Карток ще немає</p>
-              <Link href="/add" className="underline">
+        {isOwner ? (
+          <EmptyState
+            icon={GalleryVerticalEnd}
+            title="Карток ще немає"
+            action={
+              <Link href="/add" className={buttonClasses()}>
+                <SquarePlus size={16} strokeWidth={1.75} aria-hidden="true" />
                 Додати першу картку
               </Link>
-            </>
-          ) : (
-            <p>У {owner.display_name} ще немає карток</p>
-          )}
-        </div>
+            }
+          />
+        ) : (
+          <EmptyState icon={GalleryVerticalEnd} title={`У ${owner.display_name} ще немає карток`} />
+        )}
       </div>
     );
   }
 
   const groupsBase = groupsBaseHref(isOwner ? null : owner.username);
-  const groups = groupTotals(stats.rows);
   const groupId = sanitizeStatsGroup(
     parseStatsParams(rawParams).groupId,
     new Set(groups.map((g) => g.id)),
@@ -108,46 +152,38 @@ export async function ProfileView({
   );
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       {header}
 
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="text-lg font-semibold text-zinc-900">
-            {groupId ? "Колекція за альбомами" : "Колекція за групами"}
-          </h2>
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-            {groupId && (
-              <Link href={groupHref(groupsBase, groupId)} className="text-zinc-600 underline">
-                Сторінка групи →
-              </Link>
-            )}
-            <Link href={groupsBase} className="text-zinc-600 underline">
-              Усі гурти →
-            </Link>
-            <Link
-              href={templatesBaseHref(isOwner ? null : owner.username)}
-              className="text-zinc-600 underline"
-            >
-              Темплейти →
-            </Link>
+      <Panel
+        icon={ChartPie}
+        title={groupId ? "Колекція за альбомами" : "Колекція за групами"}
+      >
+        <div className="space-y-5">
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            {groupId && <ArrowLink href={groupHref(groupsBase, groupId)}>Сторінка групи</ArrowLink>}
+            <ArrowLink href={groupsBase}>Усі гурти</ArrowLink>
+            <ArrowLink href={templatesBaseHref(isOwner ? null : owner.username)}>
+              Темплейти
+            </ArrowLink>
           </div>
+          <GroupSwitcher
+            basePath={basePath}
+            groups={groups}
+            activeGroupId={groupId}
+            totalCards={all.cards}
+          />
+          <StatsBreakdown
+            title={groupName ?? "Усі групи"}
+            headingLevel={3}
+            slices={slices}
+            items={items}
+            total={totals(items)}
+            showGroupColumn={false}
+            unitLabel={groupId ? "альбомами" : "групами"}
+          />
         </div>
-        <GroupSwitcher
-          basePath={basePath}
-          groups={groups}
-          activeGroupId={groupId}
-          totalCards={all.cards}
-        />
-        <StatsBreakdown
-          title={groupName ?? "Усі групи"}
-          slices={slices}
-          items={items}
-          total={totals(items)}
-          showGroupColumn={false}
-          unitLabel={groupId ? "альбомами" : "групами"}
-        />
-      </section>
+      </Panel>
 
       <ShowcaseSection
         items={showcase.items}
@@ -156,20 +192,18 @@ export async function ProfileView({
         fromUsername={fromUsername}
       />
 
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 className="text-lg font-semibold text-zinc-900">Останні додані</h2>
-          <Link
-            href={isOwner ? "/cards" : friendCollectionHref(owner.username)}
-            className="text-sm text-zinc-600 underline"
-          >
-            Уся колекція →
-          </Link>
-        </div>
+      <Panel
+        icon={Clock}
+        title="Останні додані"
+        action={{
+          href: isOwner ? "/cards" : friendCollectionHref(owner.username),
+          label: "Уся колекція",
+        }}
+      >
         {recent.error ? (
-          <p className="text-sm text-red-700" role="alert">
+          <InlineAlert tone="danger">
             Не вдалося завантажити останні картки. Спробуйте оновити сторінку.
-          </p>
+          </InlineAlert>
         ) : (
           <CollectionGrid
             items={recent.items}
@@ -177,7 +211,7 @@ export async function ProfileView({
             feature={isOwner ? "toggle" : "badge"}
           />
         )}
-      </section>
+      </Panel>
     </div>
   );
 }

@@ -1,5 +1,10 @@
 import Link from "next/link";
+import { Star } from "lucide-react";
 import { CollectionGrid } from "@/components/collection/collection-grid";
+import { buttonClasses } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { InlineAlert } from "@/components/ui/inline-alert";
+import { Panel } from "@/components/ui/panel";
 import { SHOWCASE_LIMIT } from "@/lib/collection/showcase";
 import type { CardListItem } from "@/lib/types/card";
 
@@ -17,31 +22,27 @@ export function ShowcaseSection({
 }) {
   if (!error && items.length === 0 && !isOwner) return null;
   return (
-    <section className="space-y-4" aria-labelledby="showcase-title">
-      <div className="flex flex-wrap items-baseline gap-3">
-        <h2 id="showcase-title" className="text-lg font-semibold text-zinc-900">
-          Вітрина
-        </h2>
-        {isOwner && !error && (
-          <span className="text-sm text-zinc-500">
-            {items.length} / {SHOWCASE_LIMIT}
-          </span>
-        )}
-      </div>
+    <Panel
+      icon={Star}
+      title="Вітрина"
+      description={isOwner && !error ? `${items.length} / ${SHOWCASE_LIMIT}` : undefined}
+    >
       {error ? (
-        <p className="text-sm text-red-700" role="alert">
+        <InlineAlert tone="danger">
           Не вдалося завантажити вітрину. Спробуйте оновити сторінку.
-        </p>
+        </InlineAlert>
       ) : items.length === 0 ? (
-        <div className="space-y-2 text-sm text-zinc-600">
-          <p>
-            Позначте зірочкою ☆ до {SHOWCASE_LIMIT} найкращих карток — у колекції чи на сторінці
-            картки
-          </p>
-          <Link href="/cards" className="underline">
-            До колекції →
-          </Link>
-        </div>
+        <EmptyState
+          icon={Star}
+          headingLevel={3}
+          title="Вітрина порожня"
+          description={`Позначте зірочкою ☆ до ${SHOWCASE_LIMIT} найкращих карток — у колекції чи на сторінці картки`}
+          action={
+            <Link href="/cards" className={buttonClasses({ variant: "secondary" })}>
+              До колекції
+            </Link>
+          }
+        />
       ) : (
         <CollectionGrid
           items={items}
@@ -49,6 +50,6 @@ export function ShowcaseSection({
           feature={isOwner ? "toggle" : undefined}
         />
       )}
-    </section>
+    </Panel>
   );
 }

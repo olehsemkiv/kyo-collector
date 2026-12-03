@@ -18,6 +18,7 @@ export function StatsBreakdown({
   total,
   showGroupColumn,
   unitLabel,
+  headingLevel = 2,
 }: {
   title: string;
   slices: Slice[];
@@ -25,7 +26,10 @@ export function StatsBreakdown({
   total: { cards: number; copies: number };
   showGroupColumn: boolean;
   unitLabel: "альбомами" | "учасницями" | "групами";
+  /** Рівень заголовка: 3, коли розбивка лежить усередині панелі з власним h2. */
+  headingLevel?: 2 | 3;
 }) {
+  const Heading = `h${headingLevel}` as const;
   const sorted = sortStatItems(items.filter((i) => i.cards > 0));
   const percents = largestRemainderPercents(sorted.map((i) => i.cards));
   const showCopies = total.copies !== total.cards;
@@ -37,7 +41,7 @@ export function StatsBreakdown({
 
   return (
     <section className="min-w-0 space-y-4">
-      <h2 className="text-sm font-medium uppercase tracking-wide text-zinc-500">{title}</h2>
+      <Heading className="text-base font-semibold text-fg">{title}</Heading>
       <figure className="m-0 flex flex-col gap-6 sm:flex-row sm:items-start">
         <figcaption className="sr-only">
           Розподіл {total.cards} {plural(total.cards, CARD_FORMS_GEN)} за {unitLabel}
@@ -49,34 +53,31 @@ export function StatsBreakdown({
           centerCaption={plural(total.cards, CARD_FORMS)}
           describedBy={legendId}
         />
-        <ol
-          id={legendId}
-          className="min-w-0 flex-1 space-y-1.5 text-sm"
-        >
+        <ol id={legendId} className="min-w-0 flex-1 space-y-1.5 text-sm">
           {slices.map((s) => (
             <li key={s.key} className="flex items-baseline gap-2">
               <span
                 aria-hidden="true"
-                className="inline-block size-3 shrink-0 translate-y-0.5 rounded-sm"
+                className="inline-block size-2.5 shrink-0 translate-y-px rounded-full"
                 style={{ backgroundColor: s.color }}
               />
-              <span className="min-w-0 flex-1 break-words text-zinc-900">
+              <span className="min-w-0 flex-1 break-words text-fg">
                 {s.label}
-                {s.sublabel && <span className="text-xs text-zinc-500"> · {s.sublabel}</span>}
+                {s.sublabel && <span className="text-xs text-muted"> · {s.sublabel}</span>}
               </span>
-              <span className="tabular-nums text-zinc-700">{s.cards}</span>
-              <span className="w-10 text-right tabular-nums text-zinc-500">{s.percentLabel}</span>
+              <span className="tabular-nums text-fg">{s.cards}</span>
+              <span className="w-10 text-right tabular-nums text-muted">{s.percentLabel}</span>
             </li>
           ))}
         </ol>
       </figure>
       <details className="text-sm">
-        <summary className="cursor-pointer text-zinc-600 hover:text-zinc-900">
+        <summary className="w-fit cursor-pointer rounded-control text-muted interactive hover:text-fg focus-visible:focus-ring">
           {noun} ({sorted.length})
         </summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-max text-left">
-            <thead className="text-xs text-zinc-500">
+            <thead className="text-xs text-muted">
               <tr>
                 <th scope="col" className="py-1 pr-4 font-medium">
                   {columnLabel}
@@ -99,16 +100,16 @@ export function StatsBreakdown({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100">
+            <tbody className="divide-y divide-line">
               {sorted.map((i, idx) => (
                 <tr key={i.key}>
-                  <th scope="row" className="py-1 pr-4 font-normal text-zinc-900">
+                  <th scope="row" className="py-1 pr-4 font-normal text-fg">
                     {i.label}
                   </th>
-                  {showGroupColumn && <td className="py-1 pr-4 text-zinc-600">{i.sublabel ?? "—"}</td>}
-                  <td className="py-1 pr-4 text-right tabular-nums">{i.cards}</td>
-                  {showCopies && <td className="py-1 pr-4 text-right tabular-nums">{i.copies}</td>}
-                  <td className="py-1 text-right tabular-nums text-zinc-600">
+                  {showGroupColumn && <td className="py-1 pr-4 text-muted">{i.sublabel ?? "—"}</td>}
+                  <td className="py-1 pr-4 text-right text-fg tabular-nums">{i.cards}</td>
+                  {showCopies && <td className="py-1 pr-4 text-right text-fg tabular-nums">{i.copies}</td>}
+                  <td className="py-1 text-right tabular-nums text-muted">
                     {percentLabel(i.cards, percents[idx])}
                   </td>
                 </tr>

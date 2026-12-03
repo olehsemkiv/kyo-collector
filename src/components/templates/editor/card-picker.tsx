@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CardImage } from "@/components/card-image";
+import { inputCompactClasses } from "@/components/ui/form-controls";
 import type { PickedCard } from "@/lib/templates/editor-state";
 import {
   searchCatalogCards,
@@ -12,8 +13,7 @@ import {
 import type { Album, Group, Member } from "@/lib/types/catalog";
 
 const DEBOUNCE_MS = 400;
-const SELECT =
-  "min-h-9 min-w-0 rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900";
+const SELECT = `${inputCompactClasses} min-h-9 min-w-44 max-w-full`;
 
 type Loaded = { key: string; rows: CatalogRow[] | null };
 
@@ -72,7 +72,7 @@ export function CardPicker({
     !loaded || text !== debounced || loaded.key !== `${groupId}|${memberId}|${albumId}|${debounced}`;
 
   return (
-    <div className="space-y-3 rounded-md border border-zinc-200 bg-zinc-50 p-3">
+    <div className="space-y-3 rounded-tile border border-line bg-bg p-3">
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="search"
@@ -128,12 +128,12 @@ export function CardPicker({
           ))}
         </select>
       </div>
-      {addDisabledReason && <p className="text-xs text-amber-800">{addDisabledReason}</p>}
-      <div aria-live="polite" className="min-h-5 text-xs text-zinc-600">
+      {addDisabledReason && <p className="text-xs text-warning-ink">{addDisabledReason}</p>}
+      <div aria-live="polite" className="min-h-5 text-xs text-muted">
         {loading
           ? "Завантаження…"
           : loaded.rows === null
-            ? <span role="alert" className="text-red-700">Не вдалося завантажити картки</span>
+            ? <span role="alert" className="text-danger-ink">Не вдалося завантажити картки</span>
             : loaded.rows.length === 0
               ? "Нічого не знайдено"
               : loaded.rows.length >= SEARCH_LIMIT
@@ -157,20 +157,20 @@ export function CardPicker({
                   aria-pressed={selected}
                   onClick={() => onToggle(toPicked(r), selected)}
                   title={other !== undefined ? `вже в розділі «${other}»` : r.caption}
-                  className={`block w-full space-y-1 rounded-md p-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 disabled:cursor-not-allowed disabled:opacity-40 ${
-                    selected ? "ring-2 ring-green-600" : "hover:bg-white"
+                  className={`block w-full space-y-1 rounded-photo p-1 text-left interactive focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-40 ${
+                    selected ? "ring-2 ring-have" : "hover:bg-surface"
                   }`}
                 >
                   <CardImage path={r.image_path} alt="" sizes="96px" />
-                  <span className="line-clamp-2 block text-[11px] leading-tight text-zinc-800">
+                  <span className="line-clamp-2 block text-[11px] leading-tight text-fg">
                     {selected && <span aria-hidden="true">✓ </span>}
                     {r.caption}
                   </span>
-                  <span className="block truncate text-[11px] text-zinc-500">
+                  <span className="block truncate text-[11px] text-muted">
                     {r.member_name ?? r.group_name}
                   </span>
                   {other !== undefined && (
-                    <span className="block text-[11px] leading-tight text-amber-800">
+                    <span className="block text-[11px] leading-tight text-warning-ink">
                       вже в розділі «{other}»
                     </span>
                   )}

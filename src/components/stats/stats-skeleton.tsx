@@ -14,19 +14,27 @@ function ChartSkeleton() {
   );
 }
 
-function TilesSkeleton() {
-  return <CardGridSkeleton count={12} />;
+function PanelSkeleton({ children }: { children: React.ReactNode }) {
+  return <div className="space-y-4 rounded-panel border border-line bg-surface p-4 md:p-5">{children}</div>;
 }
 
 export function ProfileSkeleton() {
   return (
     <div className="space-y-8">
-      <div className="flex items-center gap-4">
-        <Skeleton className="size-24 rounded-full" />
-        <Skeleton className="h-12 w-56" />
-      </div>
-      <ChartSkeleton />
-      <TilesSkeleton />
+      <PanelSkeleton>
+        <div className="flex items-center gap-4">
+          <Skeleton className="size-22 rounded-full" />
+          <Skeleton className="h-12 w-56" />
+        </div>
+      </PanelSkeleton>
+      <PanelSkeleton>
+        <Skeleton className="h-6 w-48" />
+        <ChartSkeleton />
+      </PanelSkeleton>
+      <PanelSkeleton>
+        <Skeleton className="h-6 w-40" />
+        <CardGridSkeleton count={12} />
+      </PanelSkeleton>
     </div>
   );
 }
@@ -35,9 +43,13 @@ export function GroupStatsSkeleton() {
   return (
     <div className="space-y-8">
       <Skeleton className="h-12 w-64" />
-      <div className="grid gap-8 md:grid-cols-2">
-        <ChartSkeleton />
-        <ChartSkeleton />
+      <div className="grid gap-6 md:grid-cols-2">
+        <PanelSkeleton>
+          <ChartSkeleton />
+        </PanelSkeleton>
+        <PanelSkeleton>
+          <ChartSkeleton />
+        </PanelSkeleton>
       </div>
     </div>
   );

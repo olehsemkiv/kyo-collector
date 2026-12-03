@@ -1,6 +1,10 @@
 import Link from "next/link";
+import { Settings2, UserRound, UsersRound } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { CatalogImage } from "@/components/catalog-image";
+import { buttonClasses } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { PillTabs } from "@/components/ui/pill-tabs";
 import { groupHref, groupStatsHref, profileHref } from "@/lib/friends/links";
 import { CARD_FORMS, plural } from "@/lib/stats/slices";
 import type { Profile } from "@/lib/types/profile";
@@ -26,59 +30,59 @@ export function GroupHeader({
 }) {
   const what = group.kind === "solo" ? "цього виконавця" : "цього гурту";
   const who = isOwner ? "У вас" : `У ${owner.display_name}`;
-  const tabClass = (active: boolean) =>
-    `border-b-2 px-3 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 ${
-      active
-        ? "border-zinc-900 font-medium text-zinc-900"
-        : "border-transparent text-zinc-600 hover:text-zinc-900"
-    }`;
+  const hasPhoto = group.kind === "solo" && group.solo_photo_path;
   return (
-    <header className="space-y-4">
-      <PeopleSwitcher options={switcher} label="Чиї гурти" />
+    <header>
+      {switcher.length > 1 && (
+        <div className="mb-4">
+          <PeopleSwitcher options={switcher} label="Чиї гурти" />
+        </div>
+      )}
       {!isOwner && (
         <Link
           href={profileHref(owner.username)}
-          className="inline-flex items-center gap-2 text-sm text-zinc-700 underline"
+          className={buttonClasses({ variant: "ghost", size: "sm", className: "mb-4 -ml-3" })}
         >
-          <Avatar url={owner.avatar_url} name={owner.display_name} size={24} alt="" />
+          <Avatar url={owner.avatar_url} name={owner.display_name} size={22} alt="" />
           Профіль {owner.display_name}
         </Link>
       )}
-      <div className="flex items-center gap-4">
-        {group.kind === "solo" && group.solo_photo_path && (
-          <CatalogImage path={group.solo_photo_path} alt={group.name} sizes="64px" className="size-16" />
-        )}
-        <div className="min-w-0 space-y-1">
-          <h1 className="break-words text-2xl font-semibold text-zinc-900">{group.name}</h1>
-          {counts && (
-            <p className="text-sm text-zinc-700">
-              {who} {counts.have} {plural(counts.have, CARD_FORMS)} {what}
-              {counts.shipping > 0 && ` · ${counts.shipping} в дорозі`}
-            </p>
-          )}
-        </div>
-      </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-200">
-        <nav aria-label="Розділи гурту" className="flex gap-1">
+      <PageHeader
+        className="mb-4"
+        icon={group.kind === "solo" ? UserRound : UsersRound}
+        leading={
+          hasPhoto ? (
+            <CatalogImage
+              path={group.solo_photo_path}
+              alt={group.name}
+              sizes="48px"
+              className="size-12 rounded-tile!"
+            />
+          ) : undefined
+        }
+        title={group.name}
+        description={
+          counts
+            ? `${who} ${counts.have} ${plural(counts.have, CARD_FORMS)} ${what}${counts.shipping > 0 ? ` · ${counts.shipping} в дорозі` : ""}`
+            : undefined
+        }
+        actions={
           <Link
-            href={groupHref(basePath, group.id)}
-            aria-current={tab === "cards" ? "page" : undefined}
-            className={tabClass(tab === "cards")}
+            href={`/add/catalog?group=${group.id}`}
+            className={buttonClasses({ variant: "secondary", size: "sm" })}
           >
-            Картки
+            <Settings2 size={16} strokeWidth={1.75} aria-hidden="true" />
+            Керувати гуртом у каталозі
           </Link>
-          <Link
-            href={groupStatsHref(basePath, group.id)}
-            aria-current={tab === "stats" ? "page" : undefined}
-            className={tabClass(tab === "stats")}
-          >
-            Статистика
-          </Link>
-        </nav>
-        <Link href={`/add/catalog?group=${group.id}`} className="text-sm text-zinc-600 underline">
-          Керувати гуртом у каталозі
-        </Link>
-      </div>
+        }
+      />
+      <PillTabs
+        aria-label="Розділи гурту"
+        items={[
+          { href: groupHref(basePath, group.id), label: "Картки", current: tab === "cards" },
+          { href: groupStatsHref(basePath, group.id), label: "Статистика", current: tab === "stats" },
+        ]}
+      />
     </header>
   );
 }

@@ -11,16 +11,16 @@ function ChartTooltip({ active, payload }: TooltipContentProps) {
   const d = active ? (payload?.[0]?.payload as Datum | undefined) : undefined;
   if (!d) return null;
   return (
-    <div className="rounded-md border border-zinc-200 bg-white px-3 py-2 text-xs shadow-sm">
-      <p className="font-medium text-zinc-900">
+    <div className="rounded-control border border-line bg-surface px-3 py-2 text-xs shadow-pop">
+      <p className="font-medium text-fg">
         {d.label}
         {d.sublabel ? ` · ${d.sublabel}` : ""}
       </p>
-      <p className="text-zinc-700">
+      <p className="text-fg">
         {d.cards} {plural(d.cards, CARD_FORMS)} ({d.percentLabel})
       </p>
       {d.copies !== d.cards && (
-        <p className="text-zinc-500">
+        <p className="text-muted">
           {d.copies} {plural(d.copies, COPY_FORMS)}
         </p>
       )}
@@ -62,15 +62,15 @@ export function DonutChart({
             startAngle={90}
             endAngle={-270}
             paddingAngle={slices.length > 1 ? 1 : 0}
-            stroke="#fff"
+            stroke="var(--surface)"
             strokeWidth={2}
             isAnimationActive={false}
           />
           <Tooltip content={ChartTooltip} />
         </PieChart>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-3xl font-semibold text-zinc-900">{centerValue}</span>
-          <span className="text-xs text-zinc-500">{centerCaption}</span>
+          <span className="text-3xl font-semibold text-fg tabular-nums">{centerValue}</span>
+          <span className="text-xs text-muted">{centerCaption}</span>
         </div>
       </div>
     </div>

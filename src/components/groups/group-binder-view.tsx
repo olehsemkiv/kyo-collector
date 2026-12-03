@@ -1,5 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { GalleryVerticalEnd, SquarePlus } from "lucide-react";
+import { ArrowLink } from "@/components/ui/arrow-link";
+import { buttonClasses } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { InlineAlert } from "@/components/ui/inline-alert";
 import { getGroupBasic, getGroupWithChildren } from "@/lib/catalog/queries";
 import { buildCollectionHref, parseCollectionParams, type RawSearchParams } from "@/lib/collection/params";
 import { GROUP_CARDS_LIMIT, listGroupCollectionCards } from "@/lib/collection/queries";
@@ -67,9 +72,7 @@ export async function GroupBinderView({
     return (
       <div className="space-y-6">
         {header()}
-        <p className="text-sm text-red-700" role="alert">
-          Не вдалося завантажити картки. Спробуйте оновити сторінку.
-        </p>
+        <InlineAlert tone="danger">Не вдалося завантажити картки. Спробуйте оновити сторінку.</InlineAlert>
       </div>
     );
   }
@@ -87,31 +90,34 @@ export async function GroupBinderView({
     return (
       <div className="space-y-6">
         {header({ have: 0, shipping: 0 })}
-        <div className="space-y-2 text-sm text-zinc-600">
-          <p>
-            {isOwner ? "У вас ще немає карток" : `У ${owner.display_name} немає карток`}{" "}
-            {isSolo ? "цього виконавця" : "цього гурту"}
-          </p>
-          <p className="flex flex-wrap gap-4">
-            <Link href={`/catalog?group=${group.id}`} className="underline">
-              Переглянути в каталозі →
-            </Link>
-            {isOwner ? (
-              <>
-                <Link href="/add" className="underline">
-                  Додати картку
-                </Link>
-                <Link href={wishlistHref} className="underline">
-                  Wishlist цього {isSolo ? "виконавця" : "гурту"} →
-                </Link>
-              </>
-            ) : (
-              <Link href={groupsBaseHref(owner.username)} className="underline">
-                ← Усі гурти {owner.display_name}
+        <EmptyState
+          icon={GalleryVerticalEnd}
+          title={`${isOwner ? "У вас ще немає карток" : `У ${owner.display_name} немає карток`} ${
+            isSolo ? "цього виконавця" : "цього гурту"
+          }`}
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Link href={`/catalog?group=${group.id}`} className={buttonClasses({ variant: "secondary" })}>
+                Переглянути в каталозі
               </Link>
-            )}
-          </p>
-        </div>
+              {isOwner ? (
+                <>
+                  <Link href="/add" className={buttonClasses()}>
+                    <SquarePlus size={16} strokeWidth={1.75} aria-hidden="true" />
+                    Додати картку
+                  </Link>
+                  <Link href={wishlistHref} className={buttonClasses({ variant: "secondary" })}>
+                    Wishlist цього {isSolo ? "виконавця" : "гурту"}
+                  </Link>
+                </>
+              ) : (
+                <Link href={groupsBaseHref(owner.username)} className={buttonClasses({ variant: "secondary" })}>
+                  Усі гурти {owner.display_name}
+                </Link>
+              )}
+            </div>
+          }
+        />
       </div>
     );
   }
@@ -149,21 +155,24 @@ export async function GroupBinderView({
   return (
     <div className="space-y-6">
       {header(totalCounts)}
-      <div className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
-        <Link href={collectionHref} className="text-zinc-600 underline">
-          {isOwner ? "Переглянути в колекції →" : `Переглянути в колекції ${owner.display_name} →`}
-        </Link>
-        <Link href={wishlistHref} className="text-zinc-600 underline">
-          Wishlist цього {isSolo ? "виконавця" : "гурту"} →
-        </Link>
+      <div className="flex flex-wrap gap-x-6 gap-y-1">
+        <ArrowLink href={collectionHref} className="text-sm">
+          {isOwner ? "Переглянути в колекції" : `Переглянути в колекції ${owner.display_name}`}
+        </ArrowLink>
+        <ArrowLink href={wishlistHref} className="text-sm">
+          Wishlist цього {isSolo ? "виконавця" : "гурту"}
+        </ArrowLink>
       </div>
       {cardsRes.truncated && (
-        <p className="text-sm text-amber-800" role="status">
+        <InlineAlert tone="warning" role="status">
           Показано перші {GROUP_CARDS_LIMIT} карток. Повний список —{" "}
-          <Link href={collectionHref} className="underline">
-            у Колекції →
+          <Link
+            href={collectionHref}
+            className="underline underline-offset-4 interactive hover:no-underline focus-visible:focus-ring"
+          >
+            у Колекції
           </Link>
-        </p>
+        </InlineAlert>
       )}
       <MemberChips
         chips={chips}
@@ -181,24 +190,25 @@ export async function GroupBinderView({
           selected={albumId}
           totalHave={countStatuses(byMember).have}
         />
-        <div className="min-w-0 space-y-10">
+        <div className="min-w-0 space-y-6">
           {albumId !== null && (
-            <Link
-              href={groupHref(basePath, group.id, { memberId })}
-              className="inline-block text-sm text-zinc-600 underline"
-            >
-              ← Усі альбоми
-            </Link>
+            <ArrowLink href={groupHref(basePath, group.id, { memberId })} direction="back" className="text-sm">
+              Усі альбоми
+            </ArrowLink>
           )}
           {sections.length === 0 ? (
-            <div className="space-y-2 text-sm text-zinc-600">
-              <p>
-                У цьому альбомі немає карток{memberName ? ` ${memberName}` : ""}
-              </p>
-              <Link href={groupHref(basePath, group.id, { albumId })} className="underline">
-                Показати всіх учасниць
-              </Link>
-            </div>
+            <EmptyState
+              icon={GalleryVerticalEnd}
+              title={`У цьому альбомі немає карток${memberName ? ` ${memberName}` : ""}`}
+              action={
+                <Link
+                  href={groupHref(basePath, group.id, { albumId })}
+                  className={buttonClasses({ variant: "secondary" })}
+                >
+                  Показати всіх учасниць
+                </Link>
+              }
+            />
           ) : (
             sections.map((s) => (
               <AlbumSection

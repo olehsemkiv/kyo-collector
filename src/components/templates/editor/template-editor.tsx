@@ -2,6 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { LayoutTemplate } from "lucide-react";
+import { Button, buttonClasses } from "@/components/ui/button";
+import { hintClasses, inputClasses, labelClasses } from "@/components/ui/form-controls";
+import { InlineAlert } from "@/components/ui/inline-alert";
+import { PageHeader } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
 import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { deleteTemplate, saveTemplate } from "@/app/(app)/templates/actions";
 import {
@@ -30,11 +36,6 @@ import type { Album, Group, Member } from "@/lib/types/catalog";
 import { GroupAlbumsPicker } from "./album-picker";
 import { ConfirmDialog } from "./confirm-dialog";
 import { SectionEditor } from "./section-editor";
-
-const INPUT =
-  "w-full rounded-md border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900";
-const BTN =
-  "min-h-9 rounded-md border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-800 hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 disabled:cursor-not-allowed disabled:opacity-50";
 
 function cardsWord(n: number): string {
   const m10 = n % 10;
@@ -195,13 +196,14 @@ export function TemplateEditor({
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold text-zinc-900">
-        {mode === "create" ? "Новий темплейт" : "Редагування темплейту"}
-      </h1>
+      <PageHeader
+        icon={LayoutTemplate}
+        title={mode === "create" ? "Новий темплейт" : "Редагування темплейту"}
+      />
 
-      <div className="space-y-4 rounded-lg border border-zinc-200 bg-white p-4">
-        <div className="space-y-1">
-          <label htmlFor="tpl-title" className="text-sm font-medium text-zinc-800">
+      <Panel as="div" className="space-y-4">
+        <div>
+          <label htmlFor="tpl-title" className={labelClasses}>
             Назва
           </label>
           <input
@@ -210,12 +212,12 @@ export function TemplateEditor({
             value={state.title}
             maxLength={TEMPLATE_LIMITS.title}
             onChange={(e) => edit((s) => setTitle(s, e.target.value))}
-            className={INPUT}
+            className={inputClasses}
           />
         </div>
-        <div className="space-y-1">
-          <label htmlFor="tpl-desc" className="text-sm font-medium text-zinc-800">
-            Опис <span className="font-normal text-zinc-500">(необов&apos;язково)</span>
+        <div>
+          <label htmlFor="tpl-desc" className={labelClasses}>
+            Опис <span className="font-normal text-muted">(необов&apos;язково)</span>
           </label>
           <textarea
             id="tpl-desc"
@@ -223,19 +225,20 @@ export function TemplateEditor({
             value={state.description}
             maxLength={TEMPLATE_LIMITS.description}
             onChange={(e) => edit((s) => setDescription(s, e.target.value))}
-            className={INPUT}
+            className={inputClasses}
           />
-          <p className="text-xs text-zinc-500">
+          <p className={hintClasses}>
             {[...state.description].length}/{TEMPLATE_LIMITS.description}
           </p>
         </div>
-      </div>
+      </Panel>
 
-      <div className="space-y-2 rounded-lg border border-zinc-200 bg-white p-4">
-        <h2 className="text-sm font-medium text-zinc-800">Розділи на кожен альбом гурту</h2>
-        <p className="text-xs text-zinc-500">
-          Створює розділ для кожного альбому, від старіших до новіших, і заповнює його картками.
-        </p>
+      <Panel
+        as="div"
+        title="Розділи на кожен альбом гурту"
+        description="Створює розділ для кожного альбому, від старіших до новіших, і заповнює його картками."
+        className="space-y-2"
+      >
         <GroupAlbumsPicker
           groups={groups}
           albums={albums}
@@ -248,26 +251,26 @@ export function TemplateEditor({
           }}
         />
         {notice && notice.key === null && (
-          <p role="status" className="text-xs text-amber-800">
+          <p role="status" className="text-xs text-warning-ink">
             {notice.text}
           </p>
         )}
-      </div>
+      </Panel>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-zinc-600">
+        <p className="text-sm text-muted tabular-nums">
           Розділів: {state.sections.length}/{TEMPLATE_LIMITS.sections} · карток: {total}/
           {TEMPLATE_LIMITS.cardsTotal}
         </p>
         {dirty && (
-          <p role="status" className="text-sm text-amber-800">
+          <p role="status" className="text-sm text-warning-ink">
             Є незбережені зміни
           </p>
         )}
       </div>
 
       {state.sections.length === 0 ? (
-        <p className="text-sm text-zinc-600">Розділів ще немає. Додайте перший.</p>
+        <p className="text-sm text-muted">Розділів ще немає. Додайте перший.</p>
       ) : (
         <div className="space-y-4">
           {state.sections.map((s, i) => {
@@ -310,56 +313,51 @@ export function TemplateEditor({
       )}
 
       <div>
-        <button type="button" className={BTN} onClick={addNewSection} disabled={sectionsFull}>
+        <Button variant="secondary" onClick={addNewSection} disabled={sectionsFull}>
           + Новий розділ
-        </button>
+        </Button>
         {sectionsFull && (
-          <span className="ml-2 text-xs text-amber-800">
+          <span className="ml-2 text-xs text-warning-ink">
             Максимум {TEMPLATE_LIMITS.sections} розділів
           </span>
         )}
       </div>
 
       {error && (
-        <div role="alert" className="space-y-1 text-sm text-red-700">
-          {error.map((m, i) => (
-            <p key={i}>{m}</p>
-          ))}
-        </div>
+        <InlineAlert tone="danger">
+          <div className="space-y-1">
+            {error.map((m, i) => (
+              <p key={i}>{m}</p>
+            ))}
+          </div>
+        </InlineAlert>
       )}
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
+          <Button
             onClick={save}
             disabled={pending || saved || state.title.trim() === "" || missingTitles || (mode === "edit" && !dirty)}
-            className="min-h-9 rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {pending ? "Збереження…" : "Зберегти"}
-          </button>
+          </Button>
           {dirty ? (
-            <button type="button" className={BTN} onClick={() => setConfirm({ kind: "nav", href: backHref })}>
+            <Button variant="secondary" onClick={() => setConfirm({ kind: "nav", href: backHref })}>
               Скасувати
-            </button>
+            </Button>
           ) : (
-            <Link href={backHref} className={`${BTN} inline-flex items-center`}>
+            <Link href={backHref} className={buttonClasses({ variant: "secondary" })}>
               Скасувати
             </Link>
           )}
         </div>
         {missingTitles && (
-          <p className="w-full text-xs text-red-700">Зберегти не можна: у всіх розділів має бути назва.</p>
+          <p className="w-full text-xs text-danger-ink">Зберегти не можна: у всіх розділів має бути назва.</p>
         )}
         {mode === "edit" && (
-          <button
-            type="button"
-            onClick={() => setConfirm({ kind: "delete" })}
-            disabled={pending}
-            className="min-h-9 rounded-md border border-red-300 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-50"
-          >
+          <Button variant="danger" onClick={() => setConfirm({ kind: "delete" })} disabled={pending}>
             Видалити темплейт
-          </button>
+          </Button>
         )}
       </div>
 

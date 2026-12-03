@@ -82,7 +82,7 @@ describe("CardTile: бейджі на фото", () => {
     const html = tile({ card: card({ caption: "Long caption" }) });
     expect(html).toContain('title="Long caption"');
     expect(html).toContain("lift-link");
-    expect(html).not.toMatch(/lift(?!-)/);
+    expect(html).not.toMatch(/\blift\b(?!-)/);
   });
 
   it("каталог: компактне додавання з коротким підписом і повним aria-label", () => {

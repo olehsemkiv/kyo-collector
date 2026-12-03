@@ -1,4 +1,11 @@
 import Link from "next/link";
+import { ChartPie, SquarePlus } from "lucide-react";
+import { ArrowLink } from "@/components/ui/arrow-link";
+import { buttonClasses } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { InlineAlert } from "@/components/ui/inline-alert";
+import { pageTitleClasses } from "@/components/ui/page-header";
+import { Panel } from "@/components/ui/panel";
 import { buildCollectionHref, parseCollectionParams } from "@/lib/collection/params";
 import { listAlbumStats, listMemberStats } from "@/lib/stats/queries";
 import {
@@ -36,39 +43,42 @@ export async function GroupStatsView({
     listMemberStats(ownerId, group.id),
   ]);
 
-  const title = hideTitle ? null : <h1 className="break-words text-2xl font-semibold text-zinc-900">{group.name}</h1>;
+  const title = hideTitle ? null : <h1 className={pageTitleClasses}>{group.name}</h1>;
 
   if (albums.error || members.error) {
     return (
       <div className="space-y-4">
         {title}
-        <p className="text-sm text-red-700" role="alert">
+        <InlineAlert tone="danger">
           Не вдалося завантажити статистику. Спробуйте оновити сторінку.
-        </p>
+        </InlineAlert>
       </div>
     );
   }
 
   const total = totals(albums.rows);
   if (total.cards === 0) {
+    const what = isSolo ? "цього виконавця" : "цієї групи";
     return (
       <div className="space-y-4">
         {title}
-        <div className="space-y-2 text-sm text-zinc-600">
-          {isOwner ? (
-            <>
-              <p>У вас ще немає карток {isSolo ? "цього виконавця" : "цієї групи"}</p>
-              <Link href="/add" className="underline">
+        {isOwner ? (
+          <EmptyState
+            icon={ChartPie}
+            title={`У вас ще немає карток ${what}`}
+            action={
+              <Link href="/add" className={buttonClasses()}>
+                <SquarePlus size={16} strokeWidth={1.75} aria-hidden="true" />
                 Додати картку
               </Link>
-            </>
-          ) : (
-            <p>
-              У {owner?.display_name ?? "цього користувача"} немає карток{" "}
-              {isSolo ? "цього виконавця" : "цієї групи"}
-            </p>
-          )}
-        </div>
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={ChartPie}
+            title={`У ${owner?.display_name ?? "цього користувача"} немає карток ${what}`}
+          />
+        )}
       </div>
     );
   }
@@ -89,39 +99,43 @@ export async function GroupStatsView({
     <div className="space-y-8">
       <div className="space-y-2">
         {title}
-        <p className="text-sm text-zinc-700">
+        <p className="text-sm text-fg">
           {isOwner
             ? `У вас ${cardsText} ${isSolo ? "цього виконавця" : "цієї групи"}${copiesText}`
             : `У ${owner?.display_name ?? "користувача"} ${cardsText} ${isSolo ? "цього виконавця" : "цієї групи"}${copiesText}`}
         </p>
-        <Link
+        <ArrowLink
           href={buildCollectionHref(collectionBasePath, {
             ...parseCollectionParams({}),
             groupId: group.id,
           })}
-          className="text-sm text-zinc-600 underline"
+          className="text-sm"
         >
-          {owner ? `Переглянути в колекції ${owner.display_name} →` : "Переглянути в колекції →"}
-        </Link>
+          {owner ? `Переглянути в колекції ${owner.display_name}` : "Переглянути в колекції"}
+        </ArrowLink>
       </div>
-      <div className={`grid gap-10 ${isSolo ? "" : "md:grid-cols-2"}`}>
-        <StatsBreakdown
-          title="За альбомами"
-          slices={albumSlices}
-          items={albumAll}
-          total={totals(albumAll)}
-          showGroupColumn={false}
-          unitLabel="альбомами"
-        />
-        {!isSolo && (
+      <div className={`grid gap-6 ${isSolo ? "max-w-3xl" : "md:grid-cols-2"}`}>
+        <Panel as="div">
           <StatsBreakdown
-            title="За учасницями"
-            slices={memberSlices}
-            items={memberAll}
-            total={totals(memberAll)}
+            title="За альбомами"
+            slices={albumSlices}
+            items={albumAll}
+            total={totals(albumAll)}
             showGroupColumn={false}
-            unitLabel="учасницями"
+            unitLabel="альбомами"
           />
+        </Panel>
+        {!isSolo && (
+          <Panel as="div">
+            <StatsBreakdown
+              title="За учасницями"
+              slices={memberSlices}
+              items={memberAll}
+              total={totals(memberAll)}
+              showGroupColumn={false}
+              unitLabel="учасницями"
+            />
+          </Panel>
         )}
       </div>
     </div>

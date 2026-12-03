@@ -21,7 +21,9 @@ export function Chip({
   selected = false,
   href,
   count,
+  countLabel,
   removable = false,
+  scroll,
   active = selected,
   className,
   children,
@@ -32,7 +34,11 @@ export function Chip({
   active?: boolean;
   href?: string;
   count?: number;
+  /** Повна назва лічильника для скрінрідера («4 картки»). */
+  countLabel?: string;
   removable?: boolean;
+  /** Для посилань: `false` — не прокручувати нагору після переходу. */
+  scroll?: boolean;
   className?: string;
   children: React.ReactNode;
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "className" | "type" | "aria-pressed">) {
@@ -40,7 +46,12 @@ export function Chip({
     <>
       {children}
       {count !== undefined ? (
-        <span className="text-xs tabular-nums opacity-70">{count}</span>
+        <>
+          <span className="sr-only">, {countLabel ?? count}</span>
+          <span aria-hidden="true" className="text-xs tabular-nums opacity-70">
+            {count}
+          </span>
+        </>
       ) : null}
       {removable ? <X size={14} strokeWidth={1.75} aria-hidden="true" /> : null}
     </>
@@ -50,7 +61,8 @@ export function Chip({
     return (
       <Link
         href={href}
-        aria-current={selected && !removable ? "true" : undefined}
+        scroll={scroll}
+        aria-current={selected && !removable ? "page" : undefined}
         aria-label={rest["aria-label"]}
         className={classes}
       >
