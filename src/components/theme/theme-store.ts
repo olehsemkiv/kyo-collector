@@ -5,6 +5,7 @@ import {
   themeAttribute,
   type Theme,
 } from "./theme-script";
+import { THEME_COLOR_DARK, THEME_COLOR_LIGHT } from "./theme-colors";
 
 const CHANGE_EVENT = "kyo-theme-change";
 
@@ -27,6 +28,20 @@ export function applyTheme(theme: Theme) {
   const root = document.documentElement;
   if (attr) root.setAttribute("data-theme", attr);
   else root.removeAttribute("data-theme");
+  syncThemeColor(attr);
+}
+
+/**
+ * Колір рядка браузера. Next рендерить два `<meta name="theme-color">` з media
+ * (prefers-color-scheme): це працює для "системи". При явному виборі обидва
+ * отримують колір обраної теми, а для "системи" повертаються свої.
+ */
+export function syncThemeColor(attr: "light" | "dark" | undefined) {
+  if (typeof document === "undefined" || typeof document.querySelectorAll !== "function") return;
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+    const own = (meta.media ?? "").includes("dark") ? THEME_COLOR_DARK : THEME_COLOR_LIGHT;
+    meta.content = attr ? (attr === "dark" ? THEME_COLOR_DARK : THEME_COLOR_LIGHT) : own;
+  });
 }
 
 export function setTheme(theme: Theme) {

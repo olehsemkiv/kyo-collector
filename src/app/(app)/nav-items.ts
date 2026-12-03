@@ -10,9 +10,3 @@ export const NAV_ICONS: Record<NavSection, LucideIcon> = {
   catalog: BookOpen,
   add: SquarePlus,
 };
-
-/**
- * Перемикач теми прихований до етапу 7f (інакше сторінки на старих класах
- * світилися б на темному фоні). На 7f — `true`.
- */
-export const SHOW_THEME_SWITCHER = false;

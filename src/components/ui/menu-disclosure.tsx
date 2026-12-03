@@ -18,8 +18,8 @@ export function MenuDisclosure({
   children,
 }: {
   summary: React.ReactNode;
-  /** Доступна назва кнопки (summary). */
-  label: string;
+  /** Доступна назва кнопки (summary). Без неї назва береться з вмісту (напр. sr-only текст). */
+  label?: string;
   className?: string;
   summaryClassName?: string;
   panelClassName?: string;

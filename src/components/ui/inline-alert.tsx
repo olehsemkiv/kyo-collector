@@ -1,16 +1,17 @@
-import { CircleAlert, Info, TriangleAlert, type LucideIcon } from "lucide-react";
+import { CircleAlert, CircleCheck, Info, TriangleAlert, type LucideIcon } from "lucide-react";
 import { cn } from "./cn";
 
-const tones: Record<"danger" | "warning" | "info", { box: string; icon: LucideIcon }> = {
+const tones: Record<"danger" | "warning" | "info" | "success", { box: string; icon: LucideIcon }> = {
   danger: { box: "border-danger/40 bg-danger-soft text-danger-ink", icon: CircleAlert },
   warning: { box: "border-warning/40 bg-warning-soft text-warning-ink", icon: TriangleAlert },
+  success: { box: "border-have/40 bg-have-soft text-have-ink", icon: CircleCheck },
   info: { box: "border-line bg-surface-2 text-fg", icon: Info },
 };
 
-/** Повідомлення в потоці сторінки. Для tone="danger" role="alert" за замовчуванням. */
+/** Повідомлення в потоці сторінки. Для tone="danger" role="alert", для "success" role="status" за замовчуванням. */
 export function InlineAlert({
   tone = "info",
-  role = tone === "danger" ? "alert" : undefined,
+  role = tone === "danger" ? "alert" : tone === "success" ? "status" : undefined,
   className,
   children,
 }: {

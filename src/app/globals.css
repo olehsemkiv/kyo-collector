@@ -83,6 +83,21 @@
    усе має йти через токени. */
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
+/* theme-on: елемент з data-value="system|light|dark", що відповідає поточній темі.
+   Працює від атрибута <html data-theme> (його ставить інлайн-скрипт до малювання),
+   тож стан видно вже в першому кадрі, до гідратації React. Без атрибута = system. */
+@custom-variant theme-on {
+  :root:not([data-theme]) &[data-value="system"] {
+    @slot;
+  }
+  :root[data-theme="light"] &[data-value="light"] {
+    @slot;
+  }
+  :root[data-theme="dark"] &[data-value="dark"] {
+    @slot;
+  }
+}
+
 @theme inline {
   --color-bg: var(--bg);
   --color-surface: var(--surface);

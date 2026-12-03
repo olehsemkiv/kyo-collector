@@ -237,30 +237,30 @@
 ## Під-етапи (кожен — окремий коміт і деплой)
 Принцип: поки не всі сторінки переведено на токени, темна тема на проді вимкнена (дефолт «світла», перемикач прихований), інакше старі `bg-white`/`zinc-*` блоки світились би на чорному фоні. Developer і користувач можуть дивитися темну тему наперед, виконавши в консолі `localStorage.setItem("kyo-theme","dark")` (скрипт поважає явний вибір). Тимчасовий «міст» (перевизначити `--color-zinc-*` на токени) розглянуто й відкинуто: він інвертує кнопки й бейджі непередбачувано і ховає недороблені місця.
 
-### 7a — Фундамент (без видимих змін сторінок, окрім шрифту й фону)
+### 7a — Фундамент (без видимих змін сторінок, окрім шрифту й фону) — виконано
 - Встановити `lucide-react`; шрифти Unbounded + Onest; `globals.css` з усіма токенами обох тем (обраний варіант акценту), `@theme`, утиліти, base-стилі; скрипт теми + `ThemeController` (дефолт тимчасово «світла»); `palette.ts` + тест на обидві теми; `contrast.test.ts`, `theme-script.test.ts`.
 - Усі UI-примітиви з тестами (поки ніде не використані, крім одного-двох для перевірки).
 - `docs/design.md` (повна версія).
 - Перевірка: `npm run test/lint/build`; сторінки виглядають як раніше, але з новим шрифтом і світлим фоном `--bg`.
 
-### 7b — Каркас і навігація
+### 7b — Каркас і навігація — виконано
 - Сайдбар (десктоп), нижня панель + міні-шапка (мобільний), друзі в сайдбарі й у мобільній панелі, меню користувача, `nav.ts` з `"home"`; прибрати шапку, `FriendsBar`, праву колонку; контентна ширина `max-w-[88rem]`.
 - `/login` у новому стилі (панель по центру, плитка-логотип, кнопка Google — `Button`).
 - Перевірка: навігація клавіатурою (Tab по сайдбару, `aria-current`), мобільний вигляд у DevTools (360, 390, 768), layout не падає при недоступному Supabase (скелетони друзів).
 
-### 7c — Картки і сітки (6 у ряд)
+### 7c — Картки і сітки (6 у ряд) — виконано
 - `CardGrid`, `CardTile` (рамка, `lift`, бейджі на фото, зірочка), `CardImage`/`CatalogImage`, `TemplateCardTile` + `TemplateSection` (6 у ряд, `data-state`), `GroupTile` + «Мої гурти», `FeatureToggle`, `FeaturedBadge`, `StatusBadge` → `Badge`/`PhotoBadge`, `ProgressBar`, усі скелетони сіток; оновити тести, що перевіряють класи.
 - Перевірка: на 1280/1440/1920 — 6 колонок у колекції, каталозі, біндері, вітрині, останніх, темплейті; 1024 — 4–5; телефон — 2.
 
-### 7d — Колекція, каталог, «Додати», картка
+### 7d — Колекція, каталог, «Додати», картка — виконано
 - `PageHeader` з плитками-іконками на `/cards`, `/u/<x>/collection`, `/catalog`, `/catalog/templates`, `/add`, `/add/catalog`; `StatusTabs`/`CatalogTabs`/`AddTabs` → `PillTabs`; фільтри колекції в `Panel` (поля — `form-controls`), `ActiveFilterChips` → `Chip`, `Pagination` → кнопки-пілюлі, `AddToCollection` → `Button`; `card-form`, `photo-picker`, `similar-cards` (`InlineAlert` warning), керування каталогом (`catalog-content`, `create-form`, `item-row`, `kind-toggle`, `image-uploader`); сторінка картки `/cards/[id]` (`card-detail-content`, `my-item-panel`, `card-author-panel`, `card-holders`) — фото ліворуч, панелі праворуч; порожні стани й помилки → `EmptyState`/`InlineAlert`.
 
-### 7e — Профіль, гурти, статистика, темплейти
+### 7e — Профіль, гурти, статистика, темплейти — виконано
 - Профіль (`profile-view`): шапка з аватаром, ім'ям (display-шрифт), `StatTile`; панелі «Колекція за групами» (діаграма + легенда), «Вітрина», «Останні додані» з посиланнями-шевронами; `GroupSwitcher` → `PillTabs`/чипи; `DonutChart` (stroke, tooltip, центр), `StatsBreakdown` (без капсу, таблиця на токенах).
 - Гурти: `group-header` (обкладинка як плитка-іконка), `member-chips` → `Chip`, `album-panel` (панель зі списком, активний альбом — `accent-soft`), `album-section`, `people-switcher`, сторінки статистики гурту.
 - Темплейти: `templates-grid-view`, `template-tile`, `template-view`, `template-save-button`, редактор (`template-editor`, `section-editor`, `card-picker`, `album-picker`, `confirm-dialog`).
 
-### 7f — Теми й завершення
+### 7f — Теми й завершення — виконано
 - Увімкнути перемикач теми (сайдбар-поповер + розділ «Вигляд» на `/settings`), дефолт — за відповіддю користувача (рекомендація «як у системі»).
 - `/settings` (`profile-form`, `avatar-uploader`), `error.tsx`, усі `not-found.tsx` → `EmptyState`.
 - Прохід по всіх сторінках у **обох** темах; `no-raw-colors.test.ts` (ловить залишки `zinc-*`, `bg-white` тощо); перевірка reduced motion; оновити `HANDOFF.md` (етап 7 закрито, нюанси тем), `docs/plan.md` (етап 7 — виконано).

@@ -101,6 +101,9 @@ describe("Статусні елементи", () => {
     expect(html(h(InlineAlert, { tone: "danger", role: "alert", children: "Помилка" }))).toContain('role="alert"');
     expect(html(h(InlineAlert, { children: "Інфо" }))).not.toContain("role=");
     expect(html(h(InlineAlert, { tone: "danger", children: "Помилка" }))).toContain('role="alert"');
+    const ok = html(h(InlineAlert, { tone: "success", children: "Збережено" }));
+    expect(ok).toContain('role="status"');
+    expect(ok).toContain("text-have-ink");
   });
   it("Badge/PhotoBadge/IconTile ховають іконки від читачів екрана", () => {
     expect(html(h(Badge, { tone: "have", icon: Heart, children: "У колекції" }))).toContain('aria-hidden="true"');

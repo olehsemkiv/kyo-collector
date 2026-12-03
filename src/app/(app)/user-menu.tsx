@@ -5,7 +5,6 @@ import { Avatar } from "@/components/avatar";
 import { MenuDisclosure, menuItemClasses } from "@/components/ui/menu-disclosure";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SHOW_THEME_SWITCHER } from "./nav-items";
 
 export function UserMenuSkeleton() {
   return <Skeleton className="size-9 rounded-full" />;
@@ -49,9 +48,10 @@ export async function UserMenu({ placement }: { placement: "sidebar" | "header" 
           Налаштування
         </Link>
       )}
-      {SHOW_THEME_SWITCHER && (
-        <div className="px-3 py-2">
-          <ThemeSwitcher />
+      {placement === "header" && (
+        <div className="my-1 border-t border-line pt-1">
+          <p className="px-3 py-1.5 text-xs font-medium text-muted">Тема</p>
+          <ThemeSwitcher variant="list" />
         </div>
       )}
       <form action="/auth/signout" method="POST">

@@ -21,7 +21,6 @@ vi.mock("@/lib/friends/queries", () => ({ listFriends: async () => state.friends
 import { MobileFriends } from "@/components/friends/mobile-friends";
 import { SidebarFriends } from "@/components/friends/sidebar-friends";
 import { MenuDisclosure } from "@/components/ui/menu-disclosure";
-import { SHOW_THEME_SWITCHER } from "./nav-items";
 import { UserMenu } from "./user-menu";
 
 const row = (id: string, username: string, name: string) => ({
@@ -41,12 +40,12 @@ beforeEach(() => {
   state.friends = { items: [row("m", "me", "Я"), row("a", "ann", "Анна"), row("b", "bob", "Богдан")], error: false };
 });
 
-describe("SHOW_THEME_SWITCHER", () => {
-  it("вимкнений до 7f і не рендериться в меню", async () => {
-    expect(SHOW_THEME_SWITCHER).toBe(false);
-    const m = await render(UserMenu({ placement: "sidebar" }));
-    expect(m).not.toMatch(/тем[аи]/i);
-    expect(m).not.toContain("radiogroup");
+describe("перемикач теми в меню", () => {
+  it("мобільне меню (header) містить радіогрупу теми, сайдбарне — ні (там окрема кнопка)", async () => {
+    const header = await render(UserMenu({ placement: "header" }));
+    expect(header).toContain('role="radiogroup"');
+    expect(header).toContain("Як у системі");
+    expect(await render(UserMenu({ placement: "sidebar" }))).not.toContain("radiogroup");
   });
 });
 

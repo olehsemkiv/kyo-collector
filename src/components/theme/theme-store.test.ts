@@ -119,3 +119,45 @@ describe("subscribeTheme: storage між вкладками", () => {
     expect(cb).not.toHaveBeenCalled();
   });
 });
+
+describe("syncThemeColor", () => {
+  it("явна тема фарбує обидва meta, система повертає кожному своє", async () => {
+    const { syncThemeColor } = await import("./theme-store");
+    const { THEME_COLOR_DARK, THEME_COLOR_LIGHT } = await import("./theme-colors");
+    const metas = [
+      { media: "(prefers-color-scheme: light)", content: "" },
+      { media: "(prefers-color-scheme: dark)", content: "" },
+    ];
+    vi.stubGlobal("document", { querySelectorAll: () => metas });
+    syncThemeColor("dark");
+    expect(metas.map((m) => m.content)).toEqual([THEME_COLOR_DARK, THEME_COLOR_DARK]);
+    syncThemeColor("light");
+    expect(metas.map((m) => m.content)).toEqual([THEME_COLOR_LIGHT, THEME_COLOR_LIGHT]);
+    syncThemeColor(undefined);
+    expect(metas.map((m) => m.content)).toEqual([THEME_COLOR_LIGHT, THEME_COLOR_DARK]);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("syncThemeColor: відсутні meta", () => {
+  it("не кидає без meta й без querySelectorAll", async () => {
+    const { syncThemeColor } = await import("./theme-store");
+    vi.stubGlobal("document", { querySelectorAll: () => [] });
+    expect(() => syncThemeColor("dark")).not.toThrow();
+    vi.stubGlobal("document", {});
+    expect(() => syncThemeColor(undefined)).not.toThrow();
+    vi.unstubAllGlobals();
+  });
+  it("applyTheme також синхронізує meta", async () => {
+    const { applyTheme } = await import("./theme-store");
+    const { THEME_COLOR_DARK } = await import("./theme-colors");
+    const metas = [{ media: "(prefers-color-scheme: light)", content: "" }];
+    vi.stubGlobal("document", {
+      documentElement: { setAttribute() {}, removeAttribute() {} },
+      querySelectorAll: () => metas,
+    });
+    applyTheme("dark");
+    expect(metas[0].content).toBe(THEME_COLOR_DARK);
+    vi.unstubAllGlobals();
+  });
+});

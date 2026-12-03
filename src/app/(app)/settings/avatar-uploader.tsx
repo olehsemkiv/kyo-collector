@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import imageCompression from "browser-image-compression";
 import { createClient } from "@/lib/supabase/client";
 import { Avatar } from "@/components/avatar";
+import { buttonClasses } from "@/components/ui/button";
+import { InlineAlert } from "@/components/ui/inline-alert";
 import type { Profile } from "@/lib/types/profile";
 import {
   AVATAR_BUCKET,
@@ -70,8 +72,8 @@ export function AvatarUploader({ profile }: { profile: Profile }) {
   return (
     <div className="flex items-center gap-4">
       <Avatar url={profile.avatar_url} name={profile.display_name} size={72} />
-      <div className="space-y-1">
-        <label className="inline-block cursor-pointer rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700 hover:bg-zinc-50">
+      <div className="space-y-2">
+        <label className={buttonClasses({ variant: "secondary", className: "cursor-pointer has-[:focus-visible]:focus-ring" })}>
           {busy ? "Завантаження…" : "Змінити аватар"}
           <input
             type="file"
@@ -81,7 +83,7 @@ export function AvatarUploader({ profile }: { profile: Profile }) {
             className="sr-only"
           />
         </label>
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <InlineAlert tone="danger">{error}</InlineAlert>}
       </div>
     </div>
   );

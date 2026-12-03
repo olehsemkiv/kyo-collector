@@ -1,6 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
+import { Button } from "@/components/ui/button";
+import { InlineAlert } from "@/components/ui/inline-alert";
+import { inputClasses, labelClasses } from "@/components/ui/form-controls";
 import type { Profile } from "@/lib/types/profile";
 import { updateProfile, type ProfileFormState } from "./actions";
 
@@ -11,8 +14,8 @@ export function ProfileForm({ profile }: { profile: Profile }) {
 
   return (
     <form action={formAction} className="space-y-4">
-      <div className="space-y-1">
-        <label htmlFor="displayName" className="text-sm font-medium text-zinc-700">
+      <div>
+        <label htmlFor="displayName" className={labelClasses}>
           Ім’я
         </label>
         <input
@@ -21,14 +24,14 @@ export function ProfileForm({ profile }: { profile: Profile }) {
           defaultValue={profile.display_name}
           maxLength={50}
           required
-          className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm"
+          className={inputClasses}
         />
         {state.errors?.displayName && (
-          <p className="text-sm text-red-600">{state.errors.displayName}</p>
+          <p className="mt-1.5 text-sm text-danger-ink">{state.errors.displayName}</p>
         )}
       </div>
-      <div className="space-y-1">
-        <label htmlFor="username" className="text-sm font-medium text-zinc-700">
+      <div>
+        <label htmlFor="username" className={labelClasses}>
           Username
         </label>
         <input
@@ -38,25 +41,23 @@ export function ProfileForm({ profile }: { profile: Profile }) {
           required
           autoCapitalize="none"
           autoCorrect="off"
-          className="w-full rounded-md border border-zinc-300 px-3 py-2 text-sm"
+          className={inputClasses}
         />
         {state.errors?.username && (
-          <p className="text-sm text-red-600">{state.errors.username}</p>
+          <p className="mt-1.5 text-sm text-danger-ink">{state.errors.username}</p>
         )}
       </div>
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50"
-        >
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" disabled={pending}>
           {pending ? "Збереження…" : "Зберегти"}
-        </button>
+        </Button>
         {state.status === "success" && (
-          <span className="text-sm text-green-700">{state.message}</span>
+          <InlineAlert tone="success">
+            {state.message}
+          </InlineAlert>
         )}
         {state.status === "error" && state.message && (
-          <span className="text-sm text-red-600">{state.message}</span>
+          <InlineAlert tone="danger">{state.message}</InlineAlert>
         )}
       </div>
     </form>
