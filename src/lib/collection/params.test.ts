@@ -2,23 +2,28 @@ import { describe, expect, it } from "vitest";
 import {
   buildCollectionHref,
   filtersFromFormData,
+  collectionGroupHref,
   hasActiveFilters,
   parseCollectionParams,
+  resetFilters,
   sanitizeCollectionFilters,
+  withoutGroups,
   type CollectionFilters,
   type RawSearchParams,
 } from "./params";
 
 const G = "11111111-1111-4111-8111-111111111111";
 const M = "22222222-2222-4222-8222-222222222222";
+const M2 = "77777777-7777-4777-8777-777777777777";
 const A = "33333333-3333-4333-8333-333333333333";
+const G2 = "66666666-6666-4666-8666-666666666666";
 const T1 = "44444444-4444-4444-8444-444444444444";
 const T2 = "55555555-5555-4555-8555-555555555555";
 
 const DEFAULTS: CollectionFilters = {
-  groupId: null,
-  memberId: null,
-  albumId: null,
+  groupIds: [],
+  memberIds: [],
+  albumIds: [],
   tagIds: [],
   q: null,
   dup: false,
@@ -32,21 +37,39 @@ describe("parseCollectionParams", () => {
     expect(parseCollectionParams({})).toEqual(DEFAULTS);
   });
 
-  it("group: не uuid -> null, регістр -> lowercase, масив -> перший", () => {
+  it("group: не uuid -> [], регістр -> lowercase, сміття в масиві відкидається", () => {
     for (const bad of ["abc", "' or 1=1", ""]) {
-      expect(parseCollectionParams({ group: bad }).groupId).toBeNull();
+      expect(parseCollectionParams({ group: bad }).groupIds).toEqual([]);
     }
-    expect(parseCollectionParams({ group: G.toUpperCase() }).groupId).toBe(G);
-    expect(parseCollectionParams({ group: [G, "x"] }).groupId).toBe(G);
+    expect(parseCollectionParams({ group: G.toUpperCase() }).groupIds).toEqual([G]);
+    expect(parseCollectionParams({ group: [G, "x"] }).groupIds).toEqual([G]);
+  });
+
+  it("group: кілька значень, без дублікатів, ліміт 20", () => {
+    expect(parseCollectionParams({ group: [G, G2, G.toUpperCase()] }).groupIds).toEqual([G, G2]);
+    const many = Array.from(
+      { length: 25 },
+      (_, i) => `00000000-0000-4000-8000-${String(i).padStart(12, "0")}`,
+    );
+    expect(parseCollectionParams({ group: many, member: many, album: many })).toMatchObject({
+      groupIds: many.slice(0, 20),
+      memberIds: many.slice(0, 20),
+      albumIds: many.slice(0, 20),
+    });
   });
 
   it("member/album без group відкидаються", () => {
     const r = parseCollectionParams({ member: M, album: A });
-    expect(r.memberId).toBeNull();
-    expect(r.albumId).toBeNull();
+    expect(r.memberIds).toEqual([]);
+    expect(r.albumIds).toEqual([]);
     const r2 = parseCollectionParams({ group: G, member: M, album: A });
-    expect(r2.memberId).toBe(M);
-    expect(r2.albumId).toBe(A);
+    expect(r2.memberIds).toEqual([M]);
+    expect(r2.albumIds).toEqual([A]);
+  });
+
+  it("старий одиночний URL -> масиви з одного елемента", () => {
+    const r = parseCollectionParams({ group: G, member: M, album: A });
+    expect([r.groupIds, r.memberIds, r.albumIds]).toEqual([[G], [M], [A]]);
   });
 
   it("tag: рядок, масив зі сміттям і дублікатами, ліміт 20", () => {
@@ -108,22 +131,35 @@ describe("parseCollectionParams", () => {
 
 describe("sanitizeCollectionFilters", () => {
   const known = {
-    groupIds: new Set([G]),
-    selected: { members: [{ id: M }], albums: [{ id: A }] },
+    groupIds: new Set([G, G2]),
+    members: [
+      { id: M, group_id: G },
+      { id: M2, group_id: G2 },
+    ],
+    albums: [{ id: A, group_id: G }],
     tagIds: new Set([T1]),
   };
 
-  it("неіснуюча група -> group/member/album null", () => {
-    const f = { ...DEFAULTS, groupId: T2, memberId: M, albumId: A };
-    const r = sanitizeCollectionFilters(f, { ...known, selected: null });
-    expect([r.groupId, r.memberId, r.albumId]).toEqual([null, null, null]);
+  it("невідомий гурт відкидається разом з його учасницями й альбомами", () => {
+    const f = { ...DEFAULTS, groupIds: [T2], memberIds: [M], albumIds: [A] };
+    const r = sanitizeCollectionFilters(f, known);
+    expect([r.groupIds, r.memberIds, r.albumIds]).toEqual([[], [], []]);
   });
 
-  it("учасниця з іншої групи -> null, альбом лишається", () => {
-    const f = { ...DEFAULTS, groupId: G, memberId: T2, albumId: A };
+  it("учасниця чужого (невибраного) гурту відкидається, альбом лишається", () => {
+    const f = { ...DEFAULTS, groupIds: [G], memberIds: [M2, M], albumIds: [A] };
     const r = sanitizeCollectionFilters(f, known);
-    expect(r.memberId).toBeNull();
-    expect(r.albumId).toBe(A);
+    expect(r.memberIds).toEqual([M]);
+    expect(r.albumIds).toEqual([A]);
+  });
+
+  it("невідома учасниця відкидається, відомі гурти лишаються", () => {
+    const r = sanitizeCollectionFilters(
+      { ...DEFAULTS, groupIds: [G, T2], memberIds: [T1] },
+      known,
+    );
+    expect(r.groupIds).toEqual([G]);
+    expect(r.memberIds).toEqual([]);
   });
 
   it("невідомий тег відкидається", () => {
@@ -132,16 +168,46 @@ describe("sanitizeCollectionFilters", () => {
   });
 });
 
+describe("withoutGroups", () => {
+  const owner = {
+    memberGroup: new Map([
+      [M, G],
+      [M2, G2],
+    ]),
+    albumGroup: new Map([[A, G2]]),
+  };
+  const f = { ...DEFAULTS, groupIds: [G, G2], memberIds: [M, M2], albumIds: [A], q: "x", page: 3 };
+
+  it("прибирає гурт разом з його учасницями й альбомами, чужі лишає, page -> 1", () => {
+    const r = withoutGroups(f, [G], owner);
+    expect([r.groupIds, r.memberIds, r.albumIds]).toEqual([[G2], [M2], [A]]);
+    expect(r.q).toBe("x");
+    expect(r.page).toBe(1);
+    const r2 = withoutGroups(f, [G2], owner);
+    expect([r2.groupIds, r2.memberIds, r2.albumIds]).toEqual([[G], [M], []]);
+  });
+
+  it("останній гурт знято -> учасниць і альбомів немає", () => {
+    const r = withoutGroups({ ...f, groupIds: [G] }, [G], owner);
+    expect([r.groupIds, r.memberIds, r.albumIds]).toEqual([[], [], []]);
+  });
+
+  it("не мутує вхід", () => {
+    withoutGroups(f, [G], owner);
+    expect(f.groupIds).toEqual([G, G2]);
+  });
+});
+
 describe("buildCollectionHref", () => {
   it("дефолти -> basePath", () => {
     expect(buildCollectionHref("/cards", DEFAULTS)).toBe("/cards");
   });
 
-  it("канонічний порядок і кодування", () => {
+  it("канонічний порядок і кодування (round-trip)", () => {
     const f: CollectionFilters = {
-      groupId: G,
-      memberId: M,
-      albumId: A,
+      groupIds: [G],
+      memberIds: [M],
+      albumIds: [A],
       tagIds: [T1, T2],
       q: "а b&c#d",
       dup: true,
@@ -159,20 +225,61 @@ describe("buildCollectionHref", () => {
     expect(parseCollectionParams(raw)).toEqual(f);
   });
 
-  it("patch groupId скидає member, album, page", () => {
-    const f = { ...DEFAULTS, groupId: G, memberId: M, albumId: A, page: 3 };
-    expect(buildCollectionHref("/cards", f, { groupId: T2 })).toBe(`/cards?group=${T2}`);
-    expect(buildCollectionHref("/cards", f, { groupId: null })).toBe("/cards");
+  it("повторювані параметри, кожен тип відсортований, порожні не пишуться", () => {
+    const f = { ...DEFAULTS, groupIds: [G2, G], memberIds: [M2, M], albumIds: [A] };
+    const sp = new URL(buildCollectionHref("/cards", f), "http://x").searchParams;
+    expect(sp.getAll("group")).toEqual([G, G2]);
+    expect(sp.getAll("member")).toEqual([M, M2]);
+    expect(sp.getAll("album")).toEqual([A]);
+    expect(buildCollectionHref("/cards", { ...DEFAULTS, groupIds: [G] })).toBe(`/cards?group=${G}`);
+  });
+
+  it("member/album без гурту не пишуться", () => {
+    expect(buildCollectionHref("/cards", { ...DEFAULTS, memberIds: [M], albumIds: [A] })).toBe("/cards");
+  });
+
+  it("round-trip з кількома гуртами", () => {
+    const f = { ...DEFAULTS, groupIds: [G, G2], memberIds: [M, M2], albumIds: [A], page: 2 };
+    const sp = new URL(buildCollectionHref("/cards", f), "http://x").searchParams;
+    const raw: RawSearchParams = {};
+    for (const k of new Set(sp.keys())) raw[k] = sp.getAll(k);
+    expect(parseCollectionParams(raw)).toEqual(f);
+  });
+
+  it("patch groupIds більше не скидає учасниць, але скидає page", () => {
+    const f = { ...DEFAULTS, groupIds: [G], memberIds: [M], albumIds: [A], page: 3 };
+    expect(buildCollectionHref("/cards", f, { groupIds: [G, G2] })).toBe(
+      `/cards?group=${G}&group=${G2}&member=${M}&album=${A}`,
+    );
+    expect(buildCollectionHref("/cards", f, { groupIds: [] })).toBe("/cards");
   });
 
   it("patch page зберігає решту", () => {
-    const f = { ...DEFAULTS, groupId: G, q: "x" };
+    const f = { ...DEFAULTS, groupIds: [G], q: "x" };
     expect(buildCollectionHref("/cards", f, { page: 3 })).toBe(`/cards?group=${G}&q=x&page=3`);
   });
 
-  it("patch tagIds скидає page", () => {
+  it("patch масиву скидає page", () => {
     const f = { ...DEFAULTS, page: 4 };
     expect(buildCollectionHref("/cards", f, { tagIds: [T1] })).toBe(`/cards?tag=${T1}`);
+    expect(buildCollectionHref("/cards", { ...f, groupIds: [G] }, { memberIds: [M] })).toBe(
+      `/cards?group=${G}&member=${M}`,
+    );
+  });
+});
+
+describe("collectionGroupHref", () => {
+  it("гурт для /cards, /catalog, /u/x/collection", () => {
+    expect(collectionGroupHref("/cards", G)).toBe(`/cards?group=${G}`);
+    expect(collectionGroupHref("/catalog", G)).toBe(`/catalog?group=${G}`);
+    expect(collectionGroupHref("/u/ann/collection", G)).toBe(`/u/ann/collection?group=${G}`);
+  });
+  it("учасниця, альбом, статус", () => {
+    expect(collectionGroupHref("/cards", G, { memberId: M, albumId: A })).toBe(
+      `/cards?group=${G}&member=${M}&album=${A}`,
+    );
+    expect(collectionGroupHref("/cards", G, { status: "wishlist" })).toBe(`/cards?group=${G}&status=wishlist`);
+    expect(collectionGroupHref("/cards", G, { memberId: null, albumId: null })).toBe(`/cards?group=${G}`);
   });
 });
 
@@ -181,7 +288,9 @@ describe("hasActiveFilters", () => {
     expect(hasActiveFilters({ ...DEFAULTS, sort: "qty", page: 2 })).toBe(false);
   });
   it("будь-який фільтр", () => {
-    expect(hasActiveFilters({ ...DEFAULTS, groupId: G })).toBe(true);
+    expect(hasActiveFilters({ ...DEFAULTS, groupIds: [G] })).toBe(true);
+    expect(hasActiveFilters({ ...DEFAULTS, memberIds: [M] })).toBe(true);
+    expect(hasActiveFilters({ ...DEFAULTS, albumIds: [A] })).toBe(true);
     expect(hasActiveFilters({ ...DEFAULTS, tagIds: [T1] })).toBe(true);
     expect(hasActiveFilters({ ...DEFAULTS, q: "a" })).toBe(true);
     expect(hasActiveFilters({ ...DEFAULTS, dup: true })).toBe(true);
@@ -197,7 +306,25 @@ describe("filtersFromFormData", () => {
     fd.append("tag", T2);
     fd.set("q", " abc ");
     const f = filtersFromFormData(fd);
-    expect(f).toEqual({ ...DEFAULTS, groupId: G, tagIds: [T1, T2], q: "abc" });
+    expect(f).toEqual({ ...DEFAULTS, groupIds: [G], tagIds: [T1, T2], q: "abc" });
+  });
+
+  it("кілька group/member/album", () => {
+    const fd = new FormData();
+    fd.append("group", G);
+    fd.append("group", G2);
+    fd.append("member", M);
+    fd.append("member", M2);
+    fd.append("album", A);
+    const f = filtersFromFormData(fd);
+    expect([f.groupIds, f.memberIds, f.albumIds]).toEqual([[G, G2], [M, M2], [A]]);
+  });
+});
+
+describe("resetFilters", () => {
+  it("скидає все, зберігає статус", () => {
+    const f = { ...DEFAULTS, groupIds: [G], memberIds: [M], q: "x", status: "have" as const, page: 2 };
+    expect(resetFilters(f)).toEqual({ ...DEFAULTS, status: "have" });
   });
 });
 

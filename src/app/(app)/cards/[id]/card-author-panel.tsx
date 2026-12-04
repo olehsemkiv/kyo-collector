@@ -7,6 +7,7 @@ import type { Album, Group, Member, Tag } from "@/lib/types/catalog";
 import type { CardDetail } from "@/lib/types/card";
 import { deleteCard, type CardFormState } from "../actions";
 import { CardForm } from "../card-form";
+import { CARD_DETAIL_LAYOUT } from "./card-detail-layout";
 
 const initialState: CardFormState = { status: "idle" };
 
@@ -59,7 +60,7 @@ export function CardAuthorPanel({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,22rem)_1fr]">
+    <div className={CARD_DETAIL_LAYOUT}>
       {image}
       <div className="space-y-6">
       {children}

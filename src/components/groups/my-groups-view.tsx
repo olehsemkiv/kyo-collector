@@ -6,7 +6,7 @@ import { InlineAlert } from "@/components/ui/inline-alert";
 import { CARD_FORMS, plural } from "@/lib/stats/slices";
 import { PageHeader } from "@/components/ui/page-header";
 import { listAllAlbums, listAllMembers, listGroups } from "@/lib/catalog/queries";
-import { listCollectionFacets } from "@/lib/collection/queries";
+import { listCollectionFacetGroups } from "@/lib/collection/queries";
 import { groupsBaseHref } from "@/lib/friends/links";
 import { sortFriends } from "@/lib/friends/list";
 import { listFriends } from "@/lib/friends/queries";
@@ -21,7 +21,7 @@ import { PeopleSwitcher } from "./people-switcher";
 export async function MyGroupsView({ ctx }: { ctx: GroupsOwner }) {
   const { owner, isOwner, basePath, userId } = ctx;
   const [facets, stats, groups, members, albums, friends] = await Promise.all([
-    listCollectionFacets(owner.id, null, "owned"),
+    listCollectionFacetGroups(owner.id, "owned"),
     listAlbumStats(owner.id),
     listGroups(),
     listAllMembers(),

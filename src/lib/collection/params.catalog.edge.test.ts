@@ -31,8 +31,8 @@ describe("parseCollectionParams catalog (граничні)", () => {
   });
   it("member/album без group відкидаються", () => {
     const f = parseCollectionParams({ member: M, album: A }, cat);
-    expect(f.memberId).toBeNull();
-    expect(f.albumId).toBeNull();
+    expect(f.memberIds).toEqual([]);
+    expect(f.albumIds).toEqual([]);
   });
   it("q: лише пробіли/зірочки -> null, обрізається до 100", () => {
     expect(parseCollectionParams({ q: " * " }, cat).q).toBeNull();
@@ -43,7 +43,7 @@ describe("parseCollectionParams catalog (граничні)", () => {
   });
   it("порожні params = дефолти", () => {
     expect(parseCollectionParams({}, cat)).toEqual({
-      groupId: null, memberId: null, albumId: null, tagIds: [], q: null,
+      groupIds: [], memberIds: [], albumIds: [], tagIds: [], q: null,
       dup: false, status: "owned", sort: "new", page: 1,
     });
   });
@@ -66,7 +66,7 @@ describe("filtersFromFormData з mode (граничні)", () => {
     fd.append("tag", T);
     fd.set("q", "abc");
     fd.set("page", "5");
-    expect(filtersFromFormData(fd, cat)).toMatchObject({ groupId: G, memberId: M, albumId: A, tagIds: [T], q: "abc", page: 1 });
+    expect(filtersFromFormData(fd, cat)).toMatchObject({ groupIds: [G], memberIds: [M], albumIds: [A], tagIds: [T], q: "abc", page: 1 });
   });
 });
 

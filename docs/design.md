@@ -97,13 +97,14 @@ Reduced motion: переходи й анімації скорочені до 0.0
 | `Skeleton` | `className` | |
 | `CardGrid` | `aria-label`, діти — `<li>` | до 6 колонок |
 | `StatTile` | `icon`, `value`, `label` | |
+| `SelectMenu` (client) | `id`, `name`, `labelId`, `label`, `options {value,label,description?,thumb?,section?}`, `sections`, `multiple`, `value`, `placeholder`, `disabled`/`disabledText`, `searchable`, `onCommit`, `busy` | власний select/мультиселект (етап J); див. «Етап J» |
 | `ArrowLink` | `href`, `direction` forward/back | посилання «далі»/«назад» у сторінці: muted -> fg, шеврон зсувається |
 | `ThemeSwitcher` (client) | — | радіогрупа, стрілки/Home/End, `localStorage` (з запасом у пам'яті) |
 Не робити: `bg-white`, `zinc-*`, `text-white` (поза `PhotoBadge`), `dark:`, `transition-all`, капс-підписи, нові hex у компонентах.
 
 ## 7. Іконки (`lucide-react`)
 Імпорт іменований (`import { House } from "lucide-react"`). Розмір 20px у сайдбарі, 16px у кнопках/бейджах, `strokeWidth={1.75}`. Іконки `aria-hidden`; підпис — текст поруч або `aria-label` на кнопці.
-Головна `House` · Колекція `GalleryVerticalEnd` · Мої гурти `UsersRound` · Темплейти `LayoutTemplate` · Каталог `BookOpen` · Додати `SquarePlus` · Налаштування `Settings` · Вийти `LogOut` · Тема `Sun`/`Moon`/`Monitor` · В наявності `Check` · В дорозі `Truck` · Wishlist `Heart` · Вітрина `Star` · Статистика `ChartPie` · Друзі `Users` · далі `ChevronRight` · назад `ChevronLeft`.
+Головна `House` · Колекція `GalleryVerticalEnd` · Мої гурти `UsersRound` · Темплейти `LayoutTemplate` · Каталог `BookOpen` · Додати `SquarePlus` · Налаштування `Settings` · Вийти `LogOut` · Тема `Sun`/`Moon`/`Monitor` · В наявності `Check` · В дорозі `Truck` · Wishlist `Heart` · Вітрина `Star` · Статистика `ChartPie` · Друзі `Users` (пункт меню з поповером) · далі `ChevronRight` · назад `ChevronLeft`.
 
 ## 8. Тема
 - `:root { color-scheme: light dark }` — без вибору тема йде за ОС; `:root[data-theme="light|dark"]` — явний вибір. Нативні контроли й скролбари підлаштовуються самі.
@@ -116,7 +117,7 @@ Reduced motion: переходи й анімації скорочені до 0.0
 - Темну наперед: у консолі `localStorage.setItem("kyo-theme","dark")` або перемикачем.
 
 ## 9. Навігація
-Додається в 7b (сайдбар 80px на десктопі, нижня панель з 6 пунктами на мобільному). Нові пункти — лише з іконкою зі списку вище й коротким українським підписом.
+Додається в 7b (сайдбар 80px на десктопі, нижня панель з 6 пунктами на мобільному). Етап H: сайдбар має 7 пунктів — сьомий «Друзі» (`Users`) відкриває поповер зі списком друзів (без мене; `MenuDisclosure`, спільні класи `sidebarItemClasses` у `nav-items.ts`), підсвічується на `/u/<друг>/…`; у мобільній шапці — кнопка «Друзі (N)» з тим самим поповером. Нові пункти — лише з іконкою зі списку вище й коротким українським підписом.
 
 ## 10. Плитки й сітки (7c)
 - Усі сітки карток і гуртів — `CardGrid`; колонки за шириною самої колонки (container queries). Дві щільності:
@@ -130,6 +131,7 @@ Reduced motion: переходи й анімації скорочені до 0.0
 
 ## 11. Форми й вибір (7d)
 - Поля — `inputClasses`/`selectClasses`; компактні варіанти виводяться з них (`replace("w-full ", "")`). Чекбокси-теги й радіо-статуси — чип-вигляд: `<input class="peer sr-only">` + `<span>` з `peer-checked:` і `peer-focus-visible:focus-ring`. Одиночні чекбокси — `accent-accent`.
+- Тригер кастомного select (`SelectMenu`) — `selectTriggerClasses` (з `form-controls.ts`: вигляд `selectClasses` + `flex justify-between`, `ChevronDown`, `focus-visible:focus-ring`); плейсхолдер у тригері — `text-muted`. Нативні `<select>` лишились лише у формах `/add`, редагування картки, статусі на сторінці картки й плитці каталогу та редакторі темплейтів.
 - Кнопка-обгортка файлового input: `buttonClasses(...)` на `label` + `has-[:focus-visible]:focus-ring`.
 - Видалення — `Button variant="danger"`; помилки форм — `InlineAlert tone="danger"` (є також `success` — токени `have`, `role="status"`) або `text-danger-ink` під полем. Тест `src/lib/design/no-raw-colors.test.ts` стежить за всіма `.ts`/`.tsx` у `src/` (винятки: `lib/stats/palette.ts`, `components/theme/theme-colors.ts`; у `photo-badge.tsx` дозволено лише `text-white`), ловить також `rgb(a)/hsl(a)/oklch(` і забороняє старий `focus:ring`.
 
@@ -147,3 +149,32 @@ Reduced motion: переходи й анімації скорочені до 0.0
 - Scroll-контейнери (`overflow-x-auto`) із фокусованими дітьми мають `-m-1.5 p-1.5` (або `-m-1 p-1`), щоб кільце фокусу не обрізалось.
 - `Panel as="div"` не отримує `aria-labelledby` (div без ролі); `!клас` пишемо як `клас!` (Tailwind 4).
 - Контраст `muted` на `accent-soft` ≥ 4.5 перевіряє `contrast.test.ts`.
+
+## Етап G (поліровка)
+- Прогрес темплейтів: токени `--progress-low/mid/high` (червоний, жовтий, зелений; у світлій темі жовтий гірчичний заради контрасту) і утиліта `progress-fill`, що читає `--progress` (0-100) з інлайн-стилю й інтерполює в oklch.
+- Фільтри колекції на `md+` липкі (`md:sticky md:top-6`) і прокручуються самі; на мобільному без змін.
+- Сторінка картки: фото в рамці-плитці (`rounded-tile border-line bg-surface p-2`), повністю (`contain`), колонка 18rem (`CARD_DETAIL_LAYOUT`).
+- Favicon: аква-градієнт з темним текстом (кольори темної теми, `BRAND_ICON_*` у `theme-colors.ts`), «k» 32px (`src/app/icon.tsx`), «kyo» 180px (`apple-icon.tsx`); шрифт `assets/fonts/unbounded-700-kyo.ttf`. `/icon` і `/apple-icon` публічні в proxy.
+- Заголовки вкладок: root `default` «KYO - Karton», шаблон `%s · KYO`; головна — абсолютний «KYO - Karton». Динамічні — `generateMetadata` через `src/lib/metadata/{titles,load,resolvers}.ts`.
+
+## Етап H (мініатюри в таблицях розбивки)
+- У розгорнутих таблицях «Усі альбоми / учасниці / групи» (`StatsBreakdown`) перед назвою — мініатюра 28px (`StatThumb`): обкладинка альбому (`rounded-photo`), фото учасниці (`rounded-full`), зображення групи як на плитці «Мої гурти». Без зображення — літера на `bg-surface-2 text-subtle`; «Без альбому» / «Уся група» — іконки `Disc3` / `UsersRound`. Мініатюри декоративні (`alt=""`, `aria-hidden`). Легенда діаграми без мініатюр (вона — ключ кольорів).
+
+## Етап I (вітрина-«сцена»)
+- **Правило:** вітрина — єдине «гучне» місце профілю; решта лишається спокійними панелями на токенах. Нових «гучних» блоків поруч не додаємо.
+- **Токени** (`globals.css`, обидві теми через `light-dark`): `--stage-a/-b` (краї градієнта аква → корал), `--stage-glow-1/-2` («прожектори»), `--stage-line` (рамка, пунктир порожніх силуетів), `--stage-ring` (кільце навколо фото, ≥ 1.4 до тла), `--stage-fg/-muted` (текст на сцені, ≥ 4.5 до всіх чотирьох крайніх кольорів), `--stage-halo-color` (кольорова тінь-ореол). Голограма не залежить від теми (лежить на фото, як `--photo-*`): `--holo-1..3`, `--holo-shine`. У `@theme inline`: `stage-fg/-muted/-line/-ring`; ті ж імена в `COLOR_TOKENS` (`cn.ts`).
+- **Виняток із «без тіней»:** ореол `--stage-halo-color` під фото працює в обох темах, але лише на сцені («світло сцени»).
+- **Утиліти:** `stage-bg` (фон сцени: два радіальні прожектори + діагональний градієнт, рамка), `stage-item` (картка: нахил `--tilt` у спокої; при ховері/`:focus-visible` вирівнювання, підйом −4px, scale 1.03, ореол і голограма), `stage-halo` (шар-ореол, лише opacity), `holo` / `holo-idle` (голограма: `::before` фольга `color-dodge`, `::after` відблиск `soft-light`; opacity лежить на псевдоелементах, бо opacity на самому шарі ізолював би blend від фото). Анімуються лише `rotate/translate/scale/transform/opacity`; ховер-правила в `@media (hover: hover)`; нахил і рух — лише `prefers-reduced-motion: no-preference` (у reduced motion голограма лише з'являється).
+- **Розкладка** (`src/lib/collection/showcase-layout.ts`, сцена — `@container`): 1 — solo; 2–4 — ряд (головна 16rem + решта 12rem); 5–12 — сітка з головною 2×2 (5: 4 колонки; 6–7: 5; 8–9: 6; 10–12: 5; планшет @xl — 4). Телефон: 2–4 — головна зверху, решта в рядку; 5+ — горизонтальна стрічка зі scroll-snap (головна шире за решту). Нахили — `showcaseTilt(i)` (головна −2°, решта цикл ±1.5°).
+- **Рух за курсором:** `ShowcaseTilt` (`'use client'`, без бібліотек і React-стану) — делегований `pointermove` на `<ul>`, rAF, `getBoundingClientRect` лише при вході на картку, пише `--px/--py` і `data-tilt` на `<li>`. Вмикається лише для миші (`hover: hover`, `pointer: fine`) і без reduced motion; без JS діє чистий CSS.
+- **Склад:** `ShowcaseSection` (точка входу, API не змінився) -> `ShowcaseStage` / `ShowcaseEmpty` / `Panel`+`InlineAlert` (помилка). Підписи (назва + гурт · учасниця · альбом) завжди видимі; зірочка власника поза `<Link>`. Друг із порожньою вітриною блоку не бачить.
+
+## Етап J (кастомні select-и і мультиселект у фільтрах)
+- **Де:** фільтри колекції/каталогу/колекції друга (`CollectionFilters`): гурт, учасниця, альбом — мультиселект; сортування — одиночний `SelectMenu`. Теги лишаються чипами, «Лише з дублікатами» — чекбокс. Інші select-и сайту поки нативні.
+- **Вигляд** (лише токени): тригер — `selectTriggerClasses`; панель `rounded-panel border-line bg-surface shadow-pop p-1.5`; опція `rounded-control px-2.5 py-1.5 text-sm`, активна (`data-active`) `bg-surface-2`; у мульти — квадрат 16px (`border-field-border`, вибраний `bg-accent text-on-accent` + `Check` 12px), в одиночному вибрана — `text-accent-ink` + `Check` праворуч. Мініатюра 24px (`CatalogImage`, `alt=""`): гурти й альбоми `rounded-photo`, учасниці `rounded-full`. Заголовок секції (гурт) — `text-[12px] font-medium text-subtle`, `sticky`. Підвал (мульти): «Вибрано: N» (`aria-live`), «Скинути» (ghost) і «Готово» (primary sm). Пошук (опцій > 8) — `inputClasses` з іконкою `Search`; порожньо — `role="status"` «Нічого не знайдено».
+- **Поповер:** `<div popover="auto">` у top layer (не обрізається `overflow` липкого `aside`; світло-закриття й Escape дає браузер). `display:flex` лише для `:popover-open` (`[&:popover-open]:flex`), інакше автор-стиль перебив би UA-правило. Позиція — `placePopover()` (`popover-position.ts`): `position: fixed`, вниз або вгору, притискання до країв (8px), ширина ≥ тригера і 18rem, `max-height` ≤ 24rem і ≤ доступного місця; перерахунок при `scroll` (capture, крім самого списку) і `resize`. Менше `md` — нижній аркуш (`max-md:` класи, `max-h-[75dvh]`, `backdrop:bg-overlay`, safe-area), інлайн-позицію не ставимо.
+- **ARIA** (select-only combobox): тригер `role="combobox"` + `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls`, `aria-labelledby="<label> <trigger>"`; список `role="listbox"` (`aria-multiselectable` у мульти), опції `role="option"` + `aria-selected`; секції — `role="group"` з `aria-labelledby`. Фокус лишається на полі пошуку або на списку, активна опція — `aria-activedescendant`.
+- **Клавіатура:** на тригері Enter/Space (клік) і ArrowDown відкривають, ArrowUp відкриває з останньою; у списку стрілки, Home/End (без пошуку), PageUp/PageDown (±10), Space/Enter перемикають (в одиночному — вибирають і закривають), Ctrl/Cmd+Enter закриває, Enter у пошуку не сабмітить форму, Tab закриває (застосовує) і йде далі від тригера, Escape закриває; **у мульти Escape застосовує вибір (свідомо, як «Готово»), а не скасовує**; Backspace/Delete при порожньому пошуку (або Ctrl+Backspace) — «Скинути все»; підказка про клавіші — прихований `aria-describedby` на списку; пробіл у typeahead додається до буфера, якщо набір триває; typeahead без поля пошуку (сортування).
+- **Застосування:** мультиселект — при закритті, якщо вибір змінився (`router.replace`, один запит); одиночний — одразу; теги й дублікати — одразу; кнопки «Застосувати» немає (пошук — Enter або лупа `type="submit"` `aria-label="Шукати"`). Hidden inputs з `name` — по одному на закомічене значення (працює й без JS).
+- **Семантика:** між типами AND, усередині типу OR; учасниці й альбоми уточнюють лише свій гурт (IVE + ITZY + Gaeul -> Gaeul з IVE + увесь ITZY): `group_id=in.(…)` плюс `or=(member_id.in.(…),group_id.in.(<гурти без вибраних учасниць>))`, окремий `or=` для альбомів. Учасниці й альбоми доступні лише при вибраних гуртах («Спершу оберіть групу»); при ≥ 2 гуртах список — секції за гуртом; учасниць соло-виконавців немає.
+- **URL:** повторювані `?group=&group=&member=&album=` (кожен тип відсортований, до 20); старі одиночні посилання відкриваються так само. Посилання на колекцію з інших сторінок — `collectionGroupHref()`.

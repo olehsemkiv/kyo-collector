@@ -1,4 +1,5 @@
 import { LazyDonutChart } from "./donut-loader";
+import { StatThumb } from "./stat-thumb";
 import { useId } from "react";
 import {
   CARD_FORMS,
@@ -29,6 +30,7 @@ export function StatsBreakdown({
   /** Рівень заголовка: 3, коли розбивка лежить усередині панелі з власним h2. */
   headingLevel?: 2 | 3;
 }) {
+  const thumbShape = unitLabel === "учасницями" ? "round" : "square";
   const Heading = `h${headingLevel}` as const;
   const sorted = sortStatItems(items.filter((i) => i.cards > 0));
   const percents = largestRemainderPercents(sorted.map((i) => i.cards));
@@ -79,19 +81,19 @@ export function StatsBreakdown({
           <table className="w-full min-w-max text-left">
             <thead className="text-xs text-muted">
               <tr>
-                <th scope="col" className="py-1 pr-4 font-medium">
+                <th scope="col" className="py-1.5 pr-4 font-medium">
                   {columnLabel}
                 </th>
                 {showGroupColumn && (
-                  <th scope="col" className="py-1 pr-4 font-medium">
+                  <th scope="col" className="py-1.5 pr-4 font-medium">
                     Група
                   </th>
                 )}
-                <th scope="col" className="py-1 pr-4 text-right font-medium">
+                <th scope="col" className="py-1.5 pr-4 text-right font-medium">
                   Картки
                 </th>
                 {showCopies && (
-                  <th scope="col" className="py-1 pr-4 text-right font-medium">
+                  <th scope="col" className="py-1.5 pr-4 text-right font-medium">
                     Копії
                   </th>
                 )}
@@ -103,13 +105,16 @@ export function StatsBreakdown({
             <tbody className="divide-y divide-line">
               {sorted.map((i, idx) => (
                 <tr key={i.key}>
-                  <th scope="row" className="py-1 pr-4 font-normal text-fg">
-                    {i.label}
+                  <th scope="row" className="py-1.5 pr-4 font-normal text-fg">
+                    <span className="flex items-center gap-2.5">
+                      <StatThumb item={i} shape={thumbShape} />
+                      <span className="min-w-0">{i.label}</span>
+                    </span>
                   </th>
-                  {showGroupColumn && <td className="py-1 pr-4 text-muted">{i.sublabel ?? "—"}</td>}
-                  <td className="py-1 pr-4 text-right text-fg tabular-nums">{i.cards}</td>
-                  {showCopies && <td className="py-1 pr-4 text-right text-fg tabular-nums">{i.copies}</td>}
-                  <td className="py-1 text-right tabular-nums text-muted">
+                  {showGroupColumn && <td className="py-1.5 pr-4 text-muted">{i.sublabel ?? "—"}</td>}
+                  <td className="py-1.5 pr-4 text-right text-fg tabular-nums">{i.cards}</td>
+                  {showCopies && <td className="py-1.5 pr-4 text-right text-fg tabular-nums">{i.copies}</td>}
+                  <td className="py-1.5 text-right tabular-nums text-muted">
                     {percentLabel(i.cards, percents[idx])}
                   </td>
                 </tr>

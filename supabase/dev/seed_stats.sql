@@ -50,15 +50,15 @@ begin
   on conflict do nothing;
 
   for n in 1..3 loop
-    insert into public.albums (group_id, title, year, created_by)
-    values (g_alpha, v_alpha_albums[n], v_alpha_years[n], v_owner) on conflict do nothing;
+    insert into public.albums (group_id, title, release_date, created_by)
+    values (g_alpha, v_alpha_albums[n], make_date(v_alpha_years[n], 6, 1), v_owner) on conflict do nothing;
   end loop;
   for n in 1..10 loop
-    insert into public.albums (group_id, title, year, created_by)
-    values (g_beta, '[seed] Beta ' || lpad(n::text, 2, '0'), 2014 + n, v_owner) on conflict do nothing;
+    insert into public.albums (group_id, title, release_date, created_by)
+    values (g_beta, '[seed] Beta ' || lpad(n::text, 2, '0'), make_date(2014 + n, 6, 1), v_owner) on conflict do nothing;
   end loop;
-  insert into public.albums (group_id, title, year, created_by)
-  values (g_gamma, '[seed] Gamma One', 2020, v_owner) on conflict do nothing;
+  insert into public.albums (group_id, title, release_date, created_by)
+  values (g_gamma, '[seed] Gamma One', make_date(2020, 6, 1), v_owner) on conflict do nothing;
 
   -- Alpha: 16 карток. Альбоми: One 6, Two 3, Three 3, без альбому 4; учасниці за v_alpha_members.
   for n in 1..4 loop

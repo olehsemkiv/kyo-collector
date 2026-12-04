@@ -9,6 +9,10 @@ export const selectClasses =
   "interactive hover:border-muted focus-visible:border-accent-ink " +
   "disabled:cursor-not-allowed disabled:opacity-50";
 
+/** Тригер кастомного select (`SelectMenu`): вигляд поля `selectClasses`, але кнопка. */
+export const selectTriggerClasses =
+  selectClasses + " flex cursor-pointer items-center justify-between gap-2 text-left focus-visible:focus-ring";
+
 export const labelClasses = "mb-1.5 block text-sm font-medium text-fg";
 
 export const hintClasses = "mt-1.5 text-xs text-muted";

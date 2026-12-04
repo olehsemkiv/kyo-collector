@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import { PAGE_TITLES } from "@/lib/metadata/titles";
 import { Suspense } from "react";
 import { Palette, Settings, UserRound } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
@@ -17,6 +19,8 @@ async function SettingsContent() {
     </Panel>
   );
 }
+
+export const metadata: Metadata = { title: PAGE_TITLES.settings };
 
 export default function SettingsPage() {
   return (

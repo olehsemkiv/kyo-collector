@@ -6,7 +6,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { getGroupBasic, getGroupWithChildren } from "@/lib/catalog/queries";
-import { buildCollectionHref, parseCollectionParams, type RawSearchParams } from "@/lib/collection/params";
+import { collectionGroupHref, type RawSearchParams } from "@/lib/collection/params";
 import { GROUP_CARDS_LIMIT, listGroupCollectionCards } from "@/lib/collection/queries";
 import { collectionHrefFor, groupHref, groupsBaseHref } from "@/lib/friends/links";
 import { listFriends, listGroupOwnerTotals } from "@/lib/friends/queries";
@@ -80,11 +80,7 @@ export async function GroupBinderView({
   const isSolo = group.kind === "solo";
   const all = cardsRes.items;
   const collectionBase = collectionHrefFor(isOwner, owner.username);
-  const wishlistHref = buildCollectionHref(collectionBase, {
-    ...parseCollectionParams({}),
-    groupId: group.id,
-    status: "wishlist",
-  });
+  const wishlistHref = collectionGroupHref(collectionBase, group.id, { status: "wishlist" });
 
   if (all.length === 0) {
     return (
@@ -97,7 +93,7 @@ export async function GroupBinderView({
           }`}
           action={
             <div className="flex flex-wrap justify-center gap-2">
-              <Link href={`/catalog?group=${group.id}`} className={buttonClasses({ variant: "secondary" })}>
+              <Link href={collectionGroupHref("/catalog", group.id)} className={buttonClasses({ variant: "secondary" })}>
                 Переглянути в каталозі
               </Link>
               {isOwner ? (
@@ -145,9 +141,7 @@ export async function GroupBinderView({
   const totalCounts = countStatuses(all);
   const memberName = chips.find((c) => c.id === memberId)?.name;
 
-  const collectionHref = buildCollectionHref(collectionBase, {
-    ...parseCollectionParams({}),
-    groupId: group.id,
+  const collectionHref = collectionGroupHref(collectionBase, group.id, {
     memberId,
     albumId: albumId && albumId !== "none" ? albumId : null,
   });

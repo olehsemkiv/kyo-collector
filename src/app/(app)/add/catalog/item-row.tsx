@@ -43,13 +43,6 @@ const deleteActions = {
   tag: deleteTag,
 } as const;
 
-/** Вибір дати автоматично підставляє її рік у поле «Рік» тієї ж форми. */
-function syncYearFromDate(e: React.ChangeEvent<HTMLInputElement>) {
-  const year = e.target.value.slice(0, 4);
-  const field = e.target.form?.elements.namedItem("year");
-  if (field instanceof HTMLInputElement && /^[0-9]{4}$/.test(year)) field.value = year;
-}
-
 const inputClass = inputCompactClasses;
 
 export function ItemRow({
@@ -87,7 +80,6 @@ export function ItemRow({
   const isAlbum = kind === "album";
   const renameError =
     fresh?.message ?? fresh?.errors?.name ?? fresh?.errors?.title ??
-    fresh?.errors?.year ??
     fresh?.errors?.releaseDate;
   const deleteError =
     !deletePending && deleteState.status === "error" ? deleteState.message : undefined;
@@ -135,22 +127,8 @@ export function ItemRow({
           />
           {isAlbum && (
             <>
-              <label htmlFor={`${uid}-year`} className="sr-only">
-                Рік
-              </label>
-              <input
-                id={`${uid}-year`}
-                name="year"
-                type="number"
-                inputMode="numeric"
-                min={1990}
-                max={2100}
-                defaultValue={fresh?.values?.year ?? item.year ?? ""}
-                placeholder="Рік"
-                className={`${inputClass} w-24`}
-              />
               <label htmlFor={`${uid}-date`} className="sr-only">
-                Дата релізу
+                Дата релізу (необов’язково)
               </label>
               <input
                 id={`${uid}-date`}
@@ -159,7 +137,6 @@ export function ItemRow({
                 min="1990-01-01"
                 max="2100-12-31"
                 defaultValue={fresh?.values?.releaseDate ?? item.releaseDate ?? ""}
-                onChange={syncYearFromDate}
                 className={`${inputClass} w-40`}
               />
             </>
@@ -190,9 +167,9 @@ export function ItemRow({
                 variant="ghost"
                 size="sm"
                 onClick={() => setOpenedFrom(renameState)}
-                aria-label={`Перейменувати «${item.label}»`}
+                aria-label={`Редагувати «${item.label}»`}
               >
-                Перейменувати
+                Редагувати
               </Button>
               <form
                 action={deleteAction}

@@ -1,33 +1,61 @@
 import Link from "next/link";
 import { Chip } from "@/components/ui/chip";
-import { buildCollectionHref, resetFilters, type CollectionFilters } from "@/lib/collection/params";
+import type { FilterOptions } from "@/lib/collection/filter-options";
+import {
+  buildCollectionHref,
+  resetFilters,
+  withoutGroups,
+  type CollectionFilters,
+} from "@/lib/collection/params";
 
 type Named = { id: string; name: string };
 
 export function ActiveFilterChips({
   basePath,
   filters,
-  groups,
-  members,
-  albums,
+  options,
   tags,
 }: {
   basePath: string;
   filters: CollectionFilters;
-  groups: Named[];
-  members: Named[];
-  albums: { id: string; title: string }[];
+  options: FilterOptions;
   tags: Named[];
 }) {
   const chips: { key: string; label: string; href: string }[] = [];
   const href = (patch: Partial<CollectionFilters>) => buildCollectionHref(basePath, filters, patch);
+  const owner = {
+    memberGroup: new Map(options.members.map((m) => [m.value, m.groupId])),
+    albumGroup: new Map(options.albums.map((a) => [a.value, a.groupId])),
+  };
 
-  const group = groups.find((g) => g.id === filters.groupId);
-  if (group) chips.push({ key: "group", label: `Група: ${group.name}`, href: href({ groupId: null }) });
-  const member = members.find((m) => m.id === filters.memberId);
-  if (member) chips.push({ key: "member", label: `Учасниця: ${member.name}`, href: href({ memberId: null }) });
-  const album = albums.find((a) => a.id === filters.albumId);
-  if (album) chips.push({ key: "album", label: `Альбом: ${album.title}`, href: href({ albumId: null }) });
+  // Чип гурту прибирає гурт разом з його учасницями й альбомами; чип учасниці/альбому — лише своє значення.
+  for (const id of filters.groupIds) {
+    const group = options.groups.find((g) => g.value === id);
+    if (!group) continue;
+    chips.push({
+      key: `group-${id}`,
+      label: `Група: ${group.label}`,
+      href: buildCollectionHref(basePath, withoutGroups(filters, [id], owner)),
+    });
+  }
+  for (const id of filters.memberIds) {
+    const member = options.members.find((m) => m.value === id);
+    if (!member) continue;
+    chips.push({
+      key: `member-${id}`,
+      label: `Учасниця: ${member.label}`,
+      href: href({ memberIds: filters.memberIds.filter((m) => m !== id) }),
+    });
+  }
+  for (const id of filters.albumIds) {
+    const album = options.albums.find((a) => a.value === id);
+    if (!album) continue;
+    chips.push({
+      key: `album-${id}`,
+      label: `Альбом: ${album.label}`,
+      href: href({ albumIds: filters.albumIds.filter((a) => a !== id) }),
+    });
+  }
   for (const id of filters.tagIds) {
     const tag = tags.find((t) => t.id === id);
     if (tag) {

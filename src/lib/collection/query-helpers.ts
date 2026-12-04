@@ -1,3 +1,5 @@
+import { isUuid } from "@/lib/catalog/validation";
+
 export type SortColumn =
   | "created_at"
   | "caption"
@@ -65,4 +67,55 @@ export function pluralCards(n: number): string {
   if (m10 === 1) return "картку";
   if (m10 >= 2 && m10 <= 4) return "картки";
   return "карток";
+}
+
+export type ScopeOp =
+  | { op: "in"; column: "group_id" | "member_id" | "album_id"; values: string[] }
+  | { op: "or"; expr: string };
+
+/**
+ * Операції фільтра за гуртами/учасницями/альбомами. Між типами AND; усередині типу OR.
+ * Учасниці й альбоми уточнюють лише СВІЙ гурт: гурт без вибраних учасниць (альбомів) не звужується.
+ *
+ * Безпека: у `or`-рядок потрапляють лише uuid, що пройшли `isUuid` (нижній регістр);
+ * жодного користувацького тексту.
+ */
+export function scopeFilters(
+  f: { groupIds: string[]; memberIds: string[]; albumIds: string[] },
+  memberGroup: ReadonlyMap<string, string>,
+  albumGroup: ReadonlyMap<string, string>,
+): ScopeOp[] {
+  const ops: ScopeOp[] = [];
+  const groups = uniqueUuids(f.groupIds);
+  if (groups.length === 0) return ops;
+  ops.push({ op: "in", column: "group_id", values: groups });
+  const chosen = new Set(groups);
+
+  const refine = (ids: string[], owner: ReadonlyMap<string, string>, column: "member_id" | "album_id") => {
+    const valid: string[] = [];
+    const refined = new Set<string>();
+    for (const id of uniqueUuids(ids)) {
+      const g = owner.get(id);
+      if (g === undefined || !isUuid(g) || !chosen.has(g.toLowerCase())) continue;
+      valid.push(id);
+      refined.add(g.toLowerCase());
+    }
+    if (valid.length === 0) return;
+    const free = groups.filter((g) => !refined.has(g));
+    if (free.length === 0) ops.push({ op: "in", column, values: valid });
+    else ops.push({ op: "or", expr: `${column}.in.(${valid.join(",")}),group_id.in.(${free.join(",")})` });
+  };
+  refine(f.memberIds, memberGroup, "member_id");
+  refine(f.albumIds, albumGroup, "album_id");
+  return ops;
+}
+
+function uniqueUuids(ids: string[]): string[] {
+  const out: string[] = [];
+  for (const id of ids) {
+    if (typeof id !== "string" || !isUuid(id)) continue;
+    const l = id.toLowerCase();
+    if (!out.includes(l)) out.push(l);
+  }
+  return out;
 }

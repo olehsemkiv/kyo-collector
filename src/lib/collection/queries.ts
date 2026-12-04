@@ -2,9 +2,9 @@ import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { CardListItem, GroupCard } from "@/lib/types/card";
 import type { GroupKind } from "@/lib/types/catalog";
-import { COLLECTION_PAGE_SIZE, type CollectionFilters } from "./params";
+import { COLLECTION_PAGE_SIZE, type CollectionFilters, type OwnerMaps } from "./params";
 import { compareAlbumsByRelease } from "@/lib/catalog/album-date";
-import { captionPattern, pageRange, sortSpec } from "./query-helpers";
+import { captionPattern, pageRange, scopeFilters, sortSpec } from "./query-helpers";
 import { SHOWCASE_LIMIT } from "./showcase";
 import { COUNTED_STATUSES, OWNED_STATUSES, statusFilterValues, type CollectionStatus, type StatusFilter } from "./status";
 
@@ -37,18 +37,20 @@ export type ListScope = { kind: "collection"; ownerId: string } | { kind: "catal
 // Спільний для основного й count-запиту, щоб вони не розходились.
 // Generic над PostgREST-білдером дає TS2589 (надто глибока інстанціація), тому один вузький any.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function applyFilters<T extends { eq: any; in: any; overlaps: any; ilike: any; gt: any }>(
+function applyFilters<T extends { eq: any; in: any; or: any; overlaps: any; ilike: any; gt: any }>(
   query: T,
   scope: ListScope,
   f: CollectionFilters,
+  maps: OwnerMaps,
 ): T {
   let q = query;
   if (scope.kind === "collection") {
     q = q.eq("owner_id", scope.ownerId).in("status", statusFilterValues(f.status));
   }
-  if (f.groupId) q = q.eq("group_id", f.groupId);
-  if (f.memberId) q = q.eq("member_id", f.memberId);
-  if (f.albumId) q = q.eq("album_id", f.albumId);
+  // Кожен .or() — окремий параметр or=, PostgREST поєднує їх через AND.
+  for (const op of scopeFilters(f, maps.memberGroup, maps.albumGroup)) {
+    q = op.op === "in" ? q.in(op.column, op.values) : q.or(op.expr);
+  }
   if (f.tagIds.length > 0) q = q.overlaps("tag_ids", f.tagIds);
   if (f.q) q = q.ilike("caption", captionPattern(f.q));
   if (f.dup && scope.kind === "collection") q = q.gt("quantity", 1);
@@ -80,20 +82,26 @@ export type CollectionPage = {
 export async function listCollection(
   ownerId: string,
   f: CollectionFilters,
+  maps: OwnerMaps = EMPTY_MAPS,
 ): Promise<CollectionPage> {
-  return listPage({ kind: "collection", ownerId }, f);
+  return listPage({ kind: "collection", ownerId }, f, maps);
 }
+
+const EMPTY_MAPS: OwnerMaps = { memberGroup: new Map(), albumGroup: new Map() };
 
 /** Усі картки спільного каталогу (без статусів і кількостей). */
-export async function listCatalog(f: CollectionFilters): Promise<CollectionPage> {
-  return listPage({ kind: "catalog" }, f);
+export async function listCatalog(
+  f: CollectionFilters,
+  maps: OwnerMaps = EMPTY_MAPS,
+): Promise<CollectionPage> {
+  return listPage({ kind: "catalog" }, f, maps);
 }
 
-async function listPage(scope: ListScope, f: CollectionFilters): Promise<CollectionPage> {
+async function listPage(scope: ListScope, f: CollectionFilters, maps: OwnerMaps): Promise<CollectionPage> {
   const table = scope.kind === "collection" ? "collection_cards" : "catalog_cards";
   const columns = scope.kind === "collection" ? COLUMNS : CATALOG_COLUMNS;
   const supabase = await createClient();
-  let query = applyFilters(supabase.from(table).select(columns, { count: "exact" }), scope, f);
+  let query = applyFilters(supabase.from(table).select(columns, { count: "exact" }), scope, f, maps);
   for (const k of sortSpec(f.sort)) {
     query = query.order(k.column, { ascending: k.ascending, nullsFirst: k.nullsFirst });
   }
@@ -111,6 +119,7 @@ async function listPage(scope: ListScope, f: CollectionFilters): Promise<Collect
       supabase.from(table).select("id", { count: "exact", head: true }),
       scope,
       f,
+      maps,
     );
     if (head.error) {
       console.error("listPage count failed", head.error);
@@ -199,9 +208,10 @@ export async function listGroupCollectionCards(
 }
 
 export type FacetGroup = { id: string; name: string };
-export type FacetMember = { id: string; name: string };
+export type FacetMember = { id: string; name: string; group_id: string };
 export type FacetAlbum = {
   id: string;
+  group_id: string;
   title: string;
   year: number | null;
   release_date: string | null;
@@ -228,37 +238,41 @@ function dedupeFacets(rows: FacetRow[]): FacetRow[] {
   });
 }
 
-/** Групи (а для вибраної групи ще учасниці й альбоми), які реально є в картках власника з обраним табом. */
+/** Групи, учасниці й альбоми (усіх гуртів), які реально є в картках власника з обраним табом. */
 export async function listCollectionFacets(
   ownerId: string,
-  groupId: string | null,
   status: StatusFilter = "owned",
 ): Promise<Facets> {
-  return listFacets({ kind: "collection", ownerId }, groupId, status);
+  return listFacets({ kind: "collection", ownerId }, status);
 }
 
-/** Групи (а для вибраної — учасниці й альбоми), які є в каталозі. */
-export async function listCatalogFacets(groupId: string | null): Promise<Facets> {
-  return listFacets({ kind: "catalog" }, groupId, "owned");
+/** Лише гурти власника (без учасниць/альбомів): для плиток «Мої гурти». */
+export async function listCollectionFacetGroups(
+  ownerId: string,
+  status: StatusFilter = "owned",
+): Promise<Facets> {
+  return listFacets({ kind: "collection", ownerId }, status, true);
 }
 
-type Facets = {
+/** Групи, учасниці й альбоми, які є в каталозі. */
+export async function listCatalogFacets(): Promise<Facets> {
+  return listFacets({ kind: "catalog" }, "owned");
+}
+
+export type Facets = {
   groups: FacetGroup[];
   members: FacetMember[];
   albums: FacetAlbum[];
   error: boolean;
 };
 
+const FACET_PAGE = 1000; // ліміт рядків PostgREST за запит
+
 async function listFacets(
   scope: ListScope,
-  groupId: string | null,
   status: StatusFilter,
-): Promise<{
-  groups: FacetGroup[];
-  members: FacetMember[];
-  albums: FacetAlbum[];
-  error: boolean;
-}> {
+  groupsOnly = false,
+): Promise<Facets> {
   const supabase = await createClient();
   const statuses = statusFilterValues(status);
   const table = scope.kind === "collection" ? "collection_facets" : "catalog_facets";
@@ -268,30 +282,39 @@ async function listFacets(
       ? q.eq("owner_id", scope.ownerId).in("status", statuses)
       : q;
   };
+  // Діти (учасниці й альбоми всіх гуртів, рядок на статус) можуть перевищити 1000 рядків:
+  // читаємо сторінками зі стабільним порядком, щоб нічого не обрізалось мовчки.
+  const loadChildren = async (): Promise<{ data: FacetRow[]; error: unknown }> => {
+    if (groupsOnly) return { data: [], error: null };
+    const all: FacetRow[] = [];
+    for (let from = 0; ; from += FACET_PAGE) {
+      let q = base().in("kind", ["member", "album"]).order("name").order("item_id");
+      if (scope.kind === "collection") q = q.order("status");
+      const { data, error } = await q.range(from, from + FACET_PAGE - 1).returns<FacetRow[]>();
+      if (error) return { data: [], error };
+      all.push(...(data ?? []));
+      if ((data ?? []).length < FACET_PAGE) return { data: all, error: null };
+    }
+  };
   const [groupsRes, childRes] = await Promise.all([
     base().eq("kind", "group").order("name").returns<FacetRow[]>(),
-    groupId
-      ? base()
-          .eq("group_id", groupId)
-          .in("kind", ["member", "album"])
-          .order("name")
-          .returns<FacetRow[]>()
-      : Promise.resolve({ data: [] as FacetRow[], error: null }),
+    loadChildren(),
   ]);
   if (groupsRes.error) console.error("collection facets (groups) failed", groupsRes.error);
   if (childRes.error) console.error("collection facets (children) failed", childRes.error);
 
-  const children = dedupeFacets(childRes.data ?? []);
+  const children = dedupeFacets(childRes.data);
   return {
     error: !!(groupsRes.error || childRes.error),
     groups: dedupeFacets(groupsRes.data ?? []).map((r) => ({ id: r.item_id, name: r.name })),
     members: children
       .filter((r) => r.kind === "member")
-      .map((r) => ({ id: r.item_id, name: r.name })),
+      .map((r) => ({ id: r.item_id, name: r.name, group_id: r.group_id })),
     albums: children
       .filter((r) => r.kind === "album")
       .map((r) => ({
         id: r.item_id,
+        group_id: r.group_id,
         title: r.name,
         year: r.year,
         release_date: r.release_date,

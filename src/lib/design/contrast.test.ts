@@ -42,7 +42,8 @@ describe("globals.css: токени", () => {
       "accent", "on-accent", "accent-ink", "accent-soft",
       "have", "have-ink", "have-soft", "shipping", "shipping-ink", "shipping-soft",
       "wishlist", "wishlist-ink", "wishlist-soft", "danger", "danger-ink", "danger-soft",
-      "warning-ink", "warning-soft",
+      "warning-ink", "warning-soft", "progress-low", "progress-mid", "progress-high",
+      "stage-a", "stage-b", "stage-glow-1", "stage-glow-2", "stage-fg", "stage-muted", "stage-ring",
     ]) {
       expect(tokens.has(t), t).toBe(true);
     }
@@ -83,7 +84,33 @@ for (const theme of themes) {
       it(`--${s} (іконка/заливка) ≥ 3 на --surface`, () =>
         expect(pair(s, "surface", theme)).toBeGreaterThanOrEqual(3));
     }
+    for (const s of ["low", "mid", "high"]) {
+      it(`--progress-${s} (нетекстова смуга) ≥ 3 на --surface`, () =>
+        expect(pair(`progress-${s}`, "surface", theme)).toBeGreaterThanOrEqual(3));
+    }
     it("--warning-ink на --warning-soft ≥ 4.5", () =>
       expect(pair("warning-ink", "warning-soft", theme)).toBeGreaterThanOrEqual(4.5));
+    for (const bg of ["stage-a", "stage-b", "stage-glow-1", "stage-glow-2"]) {
+      it(`сцена: --stage-fg і --stage-muted на --${bg} ≥ 4.5`, () => {
+        expect(pair("stage-fg", bg, theme)).toBeGreaterThanOrEqual(4.5);
+        expect(pair("stage-muted", bg, theme)).toBeGreaterThanOrEqual(4.5);
+      });
+      it(`сцена: кільце фокусу (--accent-ink) на --${bg} ≥ 3`, () =>
+        expect(pair("accent-ink", bg, theme)).toBeGreaterThanOrEqual(3));
+    }
+    for (const bg of ["stage-a", "stage-b"]) {
+      it(`сцена: --stage-ring на --${bg} ≥ 1.4 (декоративна межа)`, () =>
+        expect(pair("stage-ring", bg, theme)).toBeGreaterThanOrEqual(1.4));
+    }
   });
 }
+
+describe("progress-fill", () => {
+  it("утиліта існує й використовує --progress та три токени", () => {
+    const m = css.match(/@utility progress-fill\s*\{[^}]*\}/);
+    expect(m).not.toBeNull();
+    for (const v of ["--progress)", "--progress-low", "--progress-mid", "--progress-high"]) {
+      expect(m![0]).toContain(v);
+    }
+  });
+});

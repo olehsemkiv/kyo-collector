@@ -44,6 +44,11 @@
   --have: light-dark(#15803d, #4ade80);
   --have-soft: light-dark(#e0f5e8, #12301f);
   --have-ink: light-dark(#166534, #4ade80);
+
+  /* Прогрес темплейтів: червоний -> жовтий -> зелений (утиліта progress-fill) */
+  --progress-low: light-dark(#dc2626, #f87171);
+  --progress-mid: light-dark(#b8860b, #facc15);
+  --progress-high: light-dark(#16a34a, #4ade80);
   --shipping: light-dark(#b45309, #fbbf24);
   --shipping-soft: light-dark(#fbefd5, #33290f);
   --shipping-ink: light-dark(#92400e, #fbbf24);
@@ -58,6 +63,23 @@
   --warning: var(--shipping);
   --warning-soft: var(--shipping-soft);
   --warning-ink: var(--shipping-ink);
+
+  /* Вітрина-«сцена» (етап I): єдине гучне місце профілю. Аква + корал. */
+  --stage-a: light-dark(#e6f6f3, #0a1a1a);
+  --stage-b: light-dark(#fceae6, #1e0f16);
+  --stage-glow-1: light-dark(#bfeae3, #0f3b38);
+  --stage-glow-2: light-dark(#f9cfc7, #3d1a1c);
+  --stage-line: light-dark(#b9ddd7, #2a3b3a);
+  --stage-ring: light-dark(#9ccfc7, #3a5552);
+  --stage-fg: light-dark(#16161d, #f3f3f6);
+  --stage-muted: light-dark(#4a4a57, #c4c4d0);
+  /* «світло сцени»: кольорова тінь-ореол (виняток із «без тіней» у темній темі, лише на сцені) */
+  --stage-halo-color: light-dark(rgb(15 118 110 / 0.35), rgb(45 212 191 / 0.28));
+  /* голограма лежить на фото, тож від теми не залежить (як --photo-*) */
+  --holo-1: #5eead4;
+  --holo-2: #c4b5fd;
+  --holo-3: #ff8a7a;
+  --holo-shine: rgb(255 255 255 / 0.4);
 
   /* Тіні: у темній темі глибину дають поверхні й рамки, тож тінь плитки вимкнена */
   --shadow-lift-color: light-dark(rgb(22 22 40 / 0.28), transparent);
@@ -140,6 +162,11 @@
   --color-warning-soft: var(--warning-soft);
   --color-warning-ink: var(--warning-ink);
 
+  --color-stage-fg: var(--stage-fg);
+  --color-stage-muted: var(--stage-muted);
+  --color-stage-line: var(--stage-line);
+  --color-stage-ring: var(--stage-ring);
+
   --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-unbounded), var(--font-onest), ui-sans-serif, system-ui, sans-serif;
 
@@ -150,6 +177,19 @@
 
   --shadow-lift: var(--elev-lift);
   --shadow-pop: var(--elev-pop);
+}
+
+/* Заливка смуги прогресу: колір за --progress (0-100) із інлайн-стилю. */
+@utility progress-fill {
+  background-color: color-mix(
+    in oklch,
+    color-mix(
+      in oklch,
+      var(--progress-low),
+      var(--progress-mid) calc(clamp(0, var(--progress) / 50, 1) * 100%)
+    ),
+    var(--progress-high) calc(clamp(0, (var(--progress) - 50) / 50, 1) * 100%)
+  );
 }
 
 /* Спільні набори станів. Переходи лише властивостей, що змінюються (без transition-all). */
@@ -193,6 +233,173 @@
   @media (prefers-reduced-motion: reduce) {
     &:has(a:hover) {
       transform: none;
+    }
+  }
+}
+
+/* ---------- Вітрина-«сцена» (етап I) ----------
+ * Анімуються лише композиторні властивості (rotate, translate, scale, transform, opacity).
+ * Нахил у спокої й рух — лише при prefers-reduced-motion: no-preference; ховер — лише при hover: hover.
+ * Змінні --px/--py (0..1) пише ShowcaseTilt (клієнт, лише миша); без них діють дефолти 0.5. */
+
+/* Тло сцени: два м'які «прожектори» (аква зліва вгорі, корал справа внизу) на діагональному градієнті. */
+@utility stage-bg {
+  background-image:
+    radial-gradient(60% 70% at 12% 0%, var(--stage-glow-1), transparent 70%),
+    radial-gradient(55% 65% at 92% 100%, var(--stage-glow-2), transparent 70%),
+    linear-gradient(135deg, var(--stage-a), var(--stage-b));
+  border: 1px solid var(--stage-line);
+}
+
+/* Ореол під фото: окремий шар, змінює лише opacity. */
+@utility stage-halo {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-photo);
+  pointer-events: none;
+  box-shadow: 0 18px 40px -14px var(--stage-halo-color);
+  opacity: 0.4;
+  transition-property: opacity;
+  transition-duration: 240ms;
+  transition-timing-function: var(--ease-ui);
+}
+
+/* Голограма поверх фото. Opacity лежить на псевдоелементах (а не на самому шарі),
+ * щоб mix-blend-mode змішувався саме з фото, а не з порожнім стековим контекстом. */
+@utility holo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--radius-photo);
+  pointer-events: none;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -100%;
+    right: -100%;
+    background: linear-gradient(
+      105deg,
+      transparent 30%,
+      var(--holo-1) 40%,
+      var(--holo-2) 48%,
+      var(--holo-3) 56%,
+      transparent 66%
+    );
+    mix-blend-mode: overlay; /* м'якше за color-dodge: світлі фото не «вигорають» */
+    opacity: var(--holo-rest-opacity, 0);
+    translate: 0 0;
+    transition-property: opacity, translate;
+    transition-duration: 700ms;
+    transition-timing-function: var(--ease-ui);
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -50%;
+    background: radial-gradient(closest-side, var(--holo-shine), transparent);
+    mix-blend-mode: soft-light;
+    opacity: 0;
+    transition-property: opacity, translate;
+    transition-duration: 300ms;
+    transition-timing-function: var(--ease-ui);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &::before {
+      translate: var(--holo-rest-x, -66%) 0;
+    }
+  }
+}
+
+/* Слабка статична фольга в спокої (головна картка): ефект видно й на телефоні. */
+@utility holo-idle {
+  --holo-rest-opacity: 0.2;
+  --holo-rest-x: -12%;
+}
+
+/* Картка на сцені. Сам <li> статичний: він ловить hover/pointer і не рухається, тож курсор на краю
+ * не «виходить» за межі під час підйому (немає мерехтіння). Нахил, підйом і scale — на внутрішньому
+ * .stage-lift; голограма й ореол реагують на :has() зі статичного <li>. */
+@utility stage-item {
+  position: relative;
+
+  & .stage-lift {
+    transition-property: rotate, translate, scale, transform;
+    transition-duration: 240ms;
+    transition-timing-function: var(--ease-ui);
+  }
+
+  &[data-hero] .stage-halo {
+    opacity: 0.7;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    & .stage-lift {
+      rotate: var(--tilt, 0deg);
+    }
+
+    &:has(a:focus-visible) .stage-lift {
+      rotate: 0deg;
+      translate: 0 -4px;
+      scale: 1.03;
+    }
+
+    @media (hover: hover) {
+      &:has(a:hover) .stage-lift {
+        rotate: 0deg;
+        translate: 0 -4px;
+        scale: 1.03;
+      }
+    }
+  }
+
+  &:has(a:focus-visible) .stage-halo {
+    opacity: 1;
+  }
+  &:has(a:focus-visible) .holo::before {
+    opacity: 0.6;
+    translate: 0 0;
+  }
+  &:has(a:focus-visible) .holo::after {
+    opacity: 1;
+  }
+
+  @media (hover: hover) {
+    &:has(a:hover) .stage-halo {
+      opacity: 1;
+    }
+    &:has(a:hover) .holo::before {
+      opacity: 0.6;
+      translate: 0 0;
+    }
+    &:has(a:hover) .holo::after {
+      opacity: 1;
+    }
+  }
+
+  /* Рух за курсором (data-tilt ставить ShowcaseTilt лише для миші без reduced motion).
+   * Подвоєний [data-tilt] свідомо піднімає специфічність над правилами статичного ховера вище,
+   * щоб рух за курсором перемагав статичний ховер незалежно від порядку. */
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-tilt][data-tilt] .stage-lift {
+      rotate: 0deg;
+      translate: 0 -4px;
+      scale: 1.03;
+      transform: perspective(800px) rotateX(calc((var(--py, 0.5) - 0.5) * -12deg))
+        rotateY(calc((var(--px, 0.5) - 0.5) * 14deg));
+      transition-duration: 160ms;
+    }
+    &[data-tilt][data-tilt] .holo::before {
+      translate: calc((var(--px, 0.5) - 0.44) * 33.3%) 0;
+      transition-duration: 160ms;
+    }
+    &[data-tilt][data-tilt] .holo::after {
+      translate: calc((var(--px, 0.5) - 0.5) * 50%) calc((var(--py, 0.5) - 0.5) * 50%);
+      transition-duration: 160ms;
     }
   }
 }

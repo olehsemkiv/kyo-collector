@@ -4,9 +4,10 @@ import { COLLECTION_STATUSES, type StatusFilter } from "./status";
 export type CollectionSort = "new" | "old" | "caption" | "group" | "qty";
 
 export type CollectionFilters = {
-  groupId: string | null;
-  memberId: string | null;
-  albumId: string | null;
+  /** Гурти (OR всередині); учасниці й альбоми уточнюють лише свій гурт. */
+  groupIds: string[];
+  memberIds: string[];
+  albumIds: string[];
   tagIds: string[];
   q: string | null;
   dup: boolean;
@@ -20,6 +21,8 @@ export type RawSearchParams = Record<string, string | string[] | undefined>;
 
 export const COLLECTION_PAGE_SIZE = 48;
 export const MAX_TAG_FILTERS = 20;
+/** Ліміт вибраних гуртів / учасниць / альбомів. */
+export const MAX_ID_FILTERS = 20;
 export const MAX_Q_LENGTH = 100;
 export const MAX_PAGE = 10000;
 
@@ -47,9 +50,16 @@ function first(v: string | string[] | undefined): string | undefined {
   return all(v)[0];
 }
 
-function uuidParam(v: string | string[] | undefined): string | null {
-  const s = first(v);
-  return typeof s === "string" && isUuid(s) ? s.toLowerCase() : null;
+/** Лише валідні uuid (нижній регістр), без дублікатів, не більше `max`. */
+function uuidList(v: string | string[] | undefined, max: number): string[] {
+  const out: string[] = [];
+  for (const t of all(v)) {
+    if (typeof t !== "string" || !isUuid(t)) continue;
+    const id = t.toLowerCase();
+    if (!out.includes(id)) out.push(id);
+    if (out.length >= max) break;
+  }
+  return out;
 }
 
 /** `catalog`: статуси, дублікати й сортування за кількістю не діють (їх ігноруємо). */
@@ -58,17 +68,10 @@ export function parseCollectionParams(
   opts: { mode?: ParseMode } = {},
 ): CollectionFilters {
   const catalog = opts.mode === "catalog";
-  const groupId = uuidParam(raw.group);
-  const memberId = groupId ? uuidParam(raw.member) : null;
-  const albumId = groupId ? uuidParam(raw.album) : null;
-
-  const tagIds: string[] = [];
-  for (const t of all(raw.tag)) {
-    if (typeof t !== "string" || !isUuid(t)) continue;
-    const id = t.toLowerCase();
-    if (!tagIds.includes(id)) tagIds.push(id);
-    if (tagIds.length >= MAX_TAG_FILTERS) break;
-  }
+  const groupIds = uuidList(raw.group, MAX_ID_FILTERS);
+  const memberIds = groupIds.length > 0 ? uuidList(raw.member, MAX_ID_FILTERS) : [];
+  const albumIds = groupIds.length > 0 ? uuidList(raw.album, MAX_ID_FILTERS) : [];
+  const tagIds = uuidList(raw.tag, MAX_TAG_FILTERS);
 
   let q: string | null = null;
   const qRaw = first(raw.q);
@@ -97,29 +100,60 @@ export function parseCollectionParams(
     if (n >= 1 && n <= MAX_PAGE) page = n;
   }
 
-  return { groupId, memberId, albumId, tagIds, q, dup: !catalog && first(raw.dup) === "1", status, sort, page };
+  return { groupIds, memberIds, albumIds, tagIds, q, dup: !catalog && first(raw.dup) === "1", status, sort, page };
 }
 
-/** Відкидає значення, яких немає серед доступних опцій (групи/учасниці/альбоми колекції власника, теги каталогу). */
+/**
+ * Відкидає значення, яких немає серед доступних опцій. Учасниці й альбоми лишаються лише
+ * якщо їхній гурт серед вибраних.
+ */
 export function sanitizeCollectionFilters(
   f: CollectionFilters,
   known: {
     groupIds: Set<string>;
-    selected: { members: { id: string }[]; albums: { id: string }[] } | null;
+    members: { id: string; group_id: string }[];
+    albums: { id: string; group_id: string }[];
     tagIds: Set<string>;
+    /** Соло-виконавці: їхніх учасниць у фільтрі немає (вибір виконавця їх покриває), тож memberIds відкидаються. */
+    soloGroupIds?: Set<string>;
   },
 ): CollectionFilters {
-  const groupOk = f.groupId !== null && known.groupIds.has(f.groupId) && known.selected !== null;
-  const groupId = groupOk ? f.groupId : null;
-  const memberId =
-    groupId && f.memberId && known.selected!.members.some((m) => m.id === f.memberId)
-      ? f.memberId
-      : null;
-  const albumId =
-    groupId && f.albumId && known.selected!.albums.some((a) => a.id === f.albumId)
-      ? f.albumId
-      : null;
-  return { ...f, groupId, memberId, albumId, tagIds: f.tagIds.filter((t) => known.tagIds.has(t)) };
+  const groupIds = f.groupIds.filter((g) => known.groupIds.has(g));
+  const chosen = new Set(groupIds);
+  const memberGroup = new Map(known.members.map((m) => [m.id, m.group_id]));
+  const albumGroup = new Map(known.albums.map((a) => [a.id, a.group_id]));
+  const solo = known.soloGroupIds;
+  return {
+    ...f,
+    groupIds,
+    memberIds: f.memberIds.filter((m) => {
+      const g = memberGroup.get(m) ?? "";
+      return chosen.has(g) && !solo?.has(g);
+    }),
+    albumIds: f.albumIds.filter((a) => chosen.has(albumGroup.get(a) ?? "")),
+    tagIds: f.tagIds.filter((t) => known.tagIds.has(t)),
+  };
+}
+
+/** Мапи «учасниця/альбом -> гурт» (з фасетів). */
+export type OwnerMaps = { memberGroup: Map<string, string>; albumGroup: Map<string, string> };
+
+/** Прибирає гурти разом з їхніми учасницями й альбомами (чипи, форма). Не мутує вхід. */
+export function withoutGroups(
+  f: CollectionFilters,
+  removedGroupIds: string[],
+  owner: OwnerMaps,
+): CollectionFilters {
+  const removed = new Set(removedGroupIds);
+  const groupIds = f.groupIds.filter((g) => !removed.has(g));
+  if (groupIds.length === 0) return { ...f, groupIds, memberIds: [], albumIds: [], page: 1 };
+  return {
+    ...f,
+    groupIds,
+    memberIds: f.memberIds.filter((m) => !removed.has(owner.memberGroup.get(m) ?? "")),
+    albumIds: f.albumIds.filter((a) => !removed.has(owner.albumGroup.get(a) ?? "")),
+    page: 1,
+  };
 }
 
 export function buildCollectionHref(
@@ -129,9 +163,6 @@ export function buildCollectionHref(
 ): string {
   let next: CollectionFilters = { ...f, ...patch };
   if (patch) {
-    if ("groupId" in patch && patch.groupId !== f.groupId) {
-      next = { ...next, memberId: patch.memberId ?? null, albumId: patch.albumId ?? null };
-    }
     if (!("page" in patch)) {
       const changed = (Object.keys(patch) as (keyof CollectionFilters)[]).some(
         (k) => k !== "page" && JSON.stringify(patch[k]) !== JSON.stringify(f[k]),
@@ -140,9 +171,12 @@ export function buildCollectionHref(
     }
   }
   const p = new URLSearchParams();
-  if (next.groupId) p.append("group", next.groupId);
-  if (next.memberId) p.append("member", next.memberId);
-  if (next.albumId) p.append("album", next.albumId);
+  for (const g of [...next.groupIds].sort()) p.append("group", g);
+  // member/album без гурту ігноруються парсером, тож їх і не пишемо
+  if (next.groupIds.length > 0) {
+    for (const m of [...next.memberIds].sort()) p.append("member", m);
+    for (const a of [...next.albumIds].sort()) p.append("album", a);
+  }
   for (const t of [...next.tagIds].sort()) p.append("tag", t);
   if (next.q) p.append("q", next.q);
   if (next.dup) p.append("dup", "1");
@@ -154,7 +188,14 @@ export function buildCollectionHref(
 }
 
 export function hasActiveFilters(f: CollectionFilters): boolean {
-  return !!(f.groupId || f.memberId || f.albumId || f.tagIds.length > 0 || f.q || f.dup);
+  return !!(
+    f.groupIds.length > 0 ||
+    f.memberIds.length > 0 ||
+    f.albumIds.length > 0 ||
+    f.tagIds.length > 0 ||
+    f.q ||
+    f.dup
+  );
 }
 
 /** Фільтри «з нуля», але з тим самим табом статусу (для «Скинути фільтри»). */
@@ -168,10 +209,27 @@ export function filtersFromFormData(
   opts: { mode?: ParseMode } = {},
 ): CollectionFilters {
   const raw: RawSearchParams = {};
-  for (const key of ["group", "member", "album", "q", "dup", "status", "sort"]) {
+  for (const key of ["q", "dup", "status", "sort"]) {
     const v = fd.get(key);
     if (typeof v === "string") raw[key] = v;
   }
-  raw.tag = fd.getAll("tag").filter((v): v is string => typeof v === "string");
+  for (const key of ["group", "member", "album", "tag"]) {
+    raw[key] = fd.getAll(key).filter((v): v is string => typeof v === "string");
+  }
   return { ...parseCollectionParams(raw, opts), page: 1 };
+}
+
+/** Посилання на колекцію/каталог з вибраним гуртом (і, за потреби, учасницею, альбомом, табом статусу). */
+export function collectionGroupHref(
+  basePath: string,
+  groupId: string,
+  opts: { memberId?: string | null; albumId?: string | null; status?: StatusFilter } = {},
+): string {
+  return buildCollectionHref(basePath, {
+    ...parseCollectionParams({}),
+    groupIds: [groupId],
+    memberIds: opts.memberId ? [opts.memberId] : [],
+    albumIds: opts.albumId ? [opts.albumId] : [],
+    ...(opts.status ? { status: opts.status } : {}),
+  });
 }

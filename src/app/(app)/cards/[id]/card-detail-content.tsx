@@ -11,18 +11,15 @@ import {
 } from "@/lib/catalog/queries";
 import { friendCollectionHref, profileHref } from "@/lib/friends/links";
 import { parseUsernameSegment } from "@/lib/friends/params";
-import {
-  buildCollectionHref,
-  parseCollectionParams,
-  type RawSearchParams,
-} from "@/lib/collection/params";
+import { collectionGroupHref, type RawSearchParams } from "@/lib/collection/params";
 import { Avatar } from "@/components/avatar";
 import { getCard } from "@/lib/cards/queries";
 import { listCardHolders } from "@/lib/collection/item-queries";
-import { CardImage } from "@/components/card-image";
 import { pageTitleClasses } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Panel } from "@/components/ui/panel";
+import { CardDetailImage } from "./card-detail-image";
+import { CARD_DETAIL_LAYOUT } from "./card-detail-layout";
 import { CardAuthorPanel } from "./card-author-panel";
 import { CardHolders } from "./card-holders";
 import { MyItemPanel } from "./my-item-panel";
@@ -72,11 +69,8 @@ export async function CardDetailContent({
   const isSoloMember = card.group.kind === "solo";
 
   const groupHref = from
-    ? buildCollectionHref(friendCollectionHref(from.username), {
-        ...parseCollectionParams({}),
-        groupId: card.group.id,
-      })
-    : `/cards?group=${card.group.id}`;
+    ? collectionGroupHref(friendCollectionHref(from.username), card.group.id)
+    : collectionGroupHref("/cards", card.group.id);
 
   const view = (
     <div className="space-y-6">
@@ -140,15 +134,7 @@ export async function CardDetailContent({
     </div>
   );
 
-  const image = (
-    <CardImage
-      path={card.image_path}
-      alt={card.caption}
-      fit="contain"
-      priority
-      sizes="(min-width:768px) 22rem, 100vw"
-    />
-  );
+  const image = <CardDetailImage path={card.image_path} alt={card.caption} />;
 
   const back = from ? (
     <Link href={friendCollectionHref(from.username)} className={BACK_CLASS}>
@@ -184,9 +170,7 @@ export async function CardDetailContent({
   return (
     <div className="space-y-4">
       {back}
-      <div className={LAYOUT}>{image}{view}</div>
+      <div className={CARD_DETAIL_LAYOUT}>{image}{view}</div>
     </div>
   );
 }
-
-const LAYOUT = "grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,22rem)_1fr]";

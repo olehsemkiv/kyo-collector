@@ -3,6 +3,7 @@ import { Onest, Unbounded } from "next/font/google";
 import { ThemeController } from "@/components/theme/theme-controller";
 import { THEME_COLOR_DARK, THEME_COLOR_LIGHT } from "@/components/theme/theme-colors";
 import { DEFAULT_THEME, THEME_SCRIPT, themeAttribute } from "@/components/theme/theme-script";
+import { ROOT_TITLE } from "@/lib/metadata/titles";
 import "./globals.css";
 
 const onest = Onest({
@@ -19,7 +20,7 @@ const unbounded = Unbounded({
 });
 
 export const metadata: Metadata = {
-  title: "kyo-collector",
+  title: ROOT_TITLE,
   description: "Трекер колекції K-pop фотокарток",
 };
 

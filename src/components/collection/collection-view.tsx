@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { FilterX, GalleryVerticalEnd, Plus, SearchX } from "lucide-react";
-import { listTags } from "@/lib/catalog/queries";
+import { listAllAlbums, listAllMembers, listGroups, listTags } from "@/lib/catalog/queries";
 import {
   COLLECTION_PAGE_SIZE,
   buildCollectionHref,
@@ -8,9 +8,11 @@ import {
   parseCollectionParams,
   resetFilters,
   sanitizeCollectionFilters,
+  type OwnerMaps,
   type RawSearchParams,
 } from "@/lib/collection/params";
 import { pluralCards, totalPages } from "@/lib/collection/query-helpers";
+import { buildFilterOptions } from "@/lib/collection/filter-options";
 import {
   listCatalog,
   listCatalogFacets,
@@ -48,24 +50,42 @@ export async function CollectionView({
 }) {
   const mode = catalog ? "catalog" : "collection";
   const parsed = parseCollectionParams(rawParams, { mode });
-  const loadFacets = (groupId: string | null) =>
-    catalog ? listCatalogFacets(groupId) : listCollectionFacets(ownerId, groupId, parsed.status);
-  const loadPage = (f: typeof parsed) => (catalog ? listCatalog(f) : listCollection(ownerId, f));
-  // Основний запит стартує паралельно з фасетами. Якщо санітизація щось змінила, перезапитуємо.
-  const [facets, tags, firstPage] = await Promise.all([
-    loadFacets(parsed.groupId),
+  const loadFacets = () =>
+    catalog ? listCatalogFacets() : listCollectionFacets(ownerId, parsed.status);
+  const loadPage = (f: typeof parsed, maps: OwnerMaps) =>
+    catalog ? listCatalog(f, maps) : listCollection(ownerId, f, maps);
+  // Мапи «учасниця/альбом -> гурт» — з кешованих каталожних списків (не з фасетів), тож сторінка
+  // стартує паралельно з фасетами; якщо санітизація змінила фільтри, сторінку перезавантажуємо.
+  const [allGroups, allMembers, allAlbums] = await Promise.all([
+    listGroups(),
+    listAllMembers(),
+    listAllAlbums(),
+  ]);
+  const maps: OwnerMaps = {
+    memberGroup: new Map(allMembers.map((m) => [m.id, m.group_id])),
+    albumGroup: new Map(allAlbums.map((a) => [a.id, a.group_id])),
+  };
+  const [facets, tags, earlyPage] = await Promise.all([
+    loadFacets(),
     listTags(),
-    loadPage(parsed),
+    loadPage(parsed, maps),
   ]);
   const filters = sanitizeCollectionFilters(parsed, {
     groupIds: new Set(facets.groups.map((g) => g.id)),
-    selected: parsed.groupId ? { members: facets.members, albums: facets.albums } : null,
+    members: facets.members,
+    albums: facets.albums,
     tagIds: new Set(tags.map((t) => t.id)),
+    soloGroupIds: new Set(allGroups.filter((g) => g.kind === "solo").map((g) => g.id)),
   });
   const page =
-    JSON.stringify(filters) === JSON.stringify(parsed)
-      ? firstPage
-      : await loadPage(filters);
+    JSON.stringify(filters) === JSON.stringify(parsed) ? earlyPage : await loadPage(filters, maps);
+  const options = buildFilterOptions({
+    facets,
+    groups: allGroups,
+    members: allMembers,
+    albums: allAlbums,
+    scope: catalog ? "catalog" : "collection",
+  });
   const { items, total, outOfRange } = page;
   const active = hasActiveFilters(filters);
 
@@ -123,9 +143,7 @@ export async function CollectionView({
         mode={mode}
         basePath={basePath}
         filters={filters}
-        groups={facets.groups}
-        members={facets.members}
-        albums={facets.albums}
+        options={options}
         tags={tags}
       />
       <section id="collection-results" className="min-w-0 space-y-4">
@@ -135,9 +153,7 @@ export async function CollectionView({
         <ActiveFilterChips
           basePath={basePath}
           filters={filters}
-          groups={facets.groups}
-          members={facets.members}
-          albums={facets.albums}
+          options={options}
           tags={tags}
         />
         {outOfRange ? (

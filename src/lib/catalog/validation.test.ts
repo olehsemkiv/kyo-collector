@@ -43,28 +43,18 @@ describe("validate*Name", () => {
 
 describe("validateAlbumInput", () => {
   it("порожня назва — помилка", () => {
-    const r = validateAlbumInput({ title: " ", year: "" });
+    const r = validateAlbumInput({ title: " " });
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.errors.title).toBeDefined();
   });
   it("100 ок, 101 помилка", () => {
-    expect(validateAlbumInput({ title: "a".repeat(100), year: "" }).ok).toBe(true);
-    expect(validateAlbumInput({ title: "a".repeat(101), year: "" }).ok).toBe(false);
+    expect(validateAlbumInput({ title: "a".repeat(100) }).ok).toBe(true);
+    expect(validateAlbumInput({ title: "a".repeat(101) }).ok).toBe(false);
   });
-  it("рік: порожній → null, 2023 → 2023", () => {
-    expect(validateAlbumInput({ title: "X", year: "" })).toEqual({
-      ok: true,
-      data: { title: "X", year: null, releaseDate: null },
-    });
-    expect(validateAlbumInput({ title: "X", year: "2023" })).toEqual({
-      ok: true,
-      data: { title: "X", year: 2023, releaseDate: null },
-    });
-  });
-  it.each(["1989", "2101", "20.5", "abc"])("рік %s — помилка", (year) => {
-    const r = validateAlbumInput({ title: "X", year });
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errors.year).toBeDefined();
+  it("без дати: releaseDate null, ключа year немає", () => {
+    const r = validateAlbumInput({ title: "X" });
+    expect(r).toEqual({ ok: true, data: { title: "X", releaseDate: null } });
+    if (r.ok) expect("year" in r.data).toBe(false);
   });
 });
 
@@ -122,65 +112,37 @@ describe("validate*Name: крайні випадки", () => {
   });
 });
 
-describe("validateAlbumInput: рік і назва (крайні випадки)", () => {
-  const ok = (year: string) => validateAlbumInput({ title: "X", year });
-
-  it.each([
-    ["1990", 1990],
-    ["2100", 2100],
-    ["2024", 2024],
-    [" 2024 ", 2024],
-    ["\t2024\n", 2024],
-  ])("рік %j → %d", (year, expected) => {
-    expect(ok(year)).toEqual({ ok: true, data: { title: "X", year: expected, releaseDate: null } });
-  });
-
-  it.each(["", " ", "   ", "\t"])("порожній/пробільний рік %j → null", (year) => {
-    expect(ok(year)).toEqual({ ok: true, data: { title: "X", year: null, releaseDate: null } });
-  });
-
-  it.each([
-    "1989", "2101", "0", "0000", "-1990", "-0", "+2024", "2024abc", "abc2024",
-    "20 24", "2024.0", "2024.", "1e3", "2e3", "0x7E8", "NaN", "Infinity",
-    "02024", "99999", "２０２４", "٢٠٢٤", "2,024",
-  ])("рік %j — помилка в errors.year, без errors.title", (year) => {
-    const r = ok(year);
-    expect(r.ok).toBe(false);
-    if (!r.ok) {
-      expect(r.errors.year).toBeTruthy();
-      expect(r.errors.title).toBeUndefined();
-    }
-  });
-
-  it("обидві помилки одночасно", () => {
-    const r = validateAlbumInput({ title: "  ", year: "1980" });
+describe("validateAlbumInput: назва (крайні випадки)", () => {
+  it("обидві помилки одночасно, без ключа year", () => {
+    const r = validateAlbumInput({ title: "  ", releaseDate: "1980-01-01" });
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.errors.title).toBeTruthy();
-      expect(r.errors.year).toBeTruthy();
+      expect(r.errors.releaseDate).toBeTruthy();
+      expect("year" in r.errors).toBe(false);
     }
   });
 
   it("назва: 100 code points кирилиці/емодзі ок, 101 помилка", () => {
     for (const ch of ["Я", "🎀"]) {
-      expect(validateAlbumInput({ title: ch.repeat(100), year: "" }).ok).toBe(true);
-      expect(validateAlbumInput({ title: ch.repeat(101), year: "" }).ok).toBe(false);
+      expect(validateAlbumInput({ title: ch.repeat(100) }).ok).toBe(true);
+      expect(validateAlbumInput({ title: ch.repeat(101) }).ok).toBe(false);
     }
   });
 
   it("назва нормалізується (trim + схлопування)", () => {
-    expect(validateAlbumInput({ title: "  My   World ", year: "2011" })).toEqual({
+    expect(validateAlbumInput({ title: "  My   World ", releaseDate: "2011-05-01" })).toEqual({
       ok: true,
-      data: { title: "My World", year: 2011, releaseDate: null },
+      data: { title: "My World", releaseDate: "2011-05-01" },
     });
   });
 
-  it("лише пробіли в назві при коректному році — помилка тільки title", () => {
-    const r = validateAlbumInput({ title: "  ", year: "2023" });
+  it("лише пробіли в назві при коректній даті — помилка тільки title", () => {
+    const r = validateAlbumInput({ title: "  ", releaseDate: "2023-01-01" });
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.errors.title).toBeTruthy();
-      expect(r.errors.year).toBeUndefined();
+      expect(r.errors.releaseDate).toBeUndefined();
     }
   });
 });
@@ -207,33 +169,29 @@ describe("isUuid: крайні випадки", () => {
 });
 
 describe("validateAlbumInput: дата релізу", () => {
-  const v = (year: string, releaseDate: string) =>
-    validateAlbumInput({ title: "X", year, releaseDate });
-  it("порожні рік і дата -> null", () => {
-    expect(v("", "")).toEqual({ ok: true, data: { title: "X", year: null, releaseDate: null } });
+  const v = (releaseDate?: string) => validateAlbumInput({ title: "X", releaseDate });
+  it.each([undefined, "", "   "])("порожня дата %j -> null", (d) => {
+    expect(v(d)).toEqual({ ok: true, data: { title: "X", releaseDate: null } });
   });
-  it("рік береться з дати", () => {
-    expect(v("", "2022-03-12")).toEqual({
+  it("коректна дата", () => {
+    expect(v("2022-03-12")).toEqual({
       ok: true,
-      data: { title: "X", year: 2022, releaseDate: "2022-03-12" },
+      data: { title: "X", releaseDate: "2022-03-12" },
     });
   });
-  it("збіг року й дати", () => {
-    expect(v("2022", "2022-03-12").ok).toBe(true);
-  });
-  it("розбіжність року й дати", () => {
-    const r = v("2021", "2022-03-12");
-    expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.errors.releaseDate).toBe("Рік не збігається з датою");
-  });
-  it.each(["2022-02-30", "2022-13-01", "22-03-12", "1989-12-31", "2101-01-01", "abc", "2023-02-29"])(
-    "некоректна дата %s",
+  it.each(["2022-02-30", "2022-13-01", "22-03-12", "1989-12-31", "2101-01-01", "abc", "2023-02-29", "2023-2-3"])(
+    "некоректна дата %s -> errors.releaseDate без year",
     (d) => {
-      expect(v("", d).ok).toBe(false);
+      const r = v(d);
+      expect(r.ok).toBe(false);
+      if (!r.ok) {
+        expect(r.errors.releaseDate).toBe("Дата: коректна дата між 1990 і 2100");
+        expect("year" in r.errors).toBe(false);
+      }
     },
   );
   it("високосний рік", () => {
-    expect(v("", "2024-02-29").ok).toBe(true);
+    expect(v("2024-02-29").ok).toBe(true);
   });
 });
 

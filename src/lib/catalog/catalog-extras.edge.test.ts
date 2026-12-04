@@ -69,44 +69,17 @@ describe("compareAlbumsByRelease: граничні випадки", () => {
   });
 });
 
-describe("validateAlbumInput: дата проти року", () => {
-  const v = (year: string, releaseDate?: string, title = "X") =>
-    validateAlbumInput({ title, year, releaseDate });
+describe("validateAlbumInput: дата релізу (крайні випадки)", () => {
+  const v = (releaseDate?: string, title = "X") => validateAlbumInput({ title, releaseDate });
 
-  it("дата іншого року -> errors.releaseDate і немає data", () => {
-    const r = v("2021", "2022-03-12");
-    expect(r).toEqual({ ok: false, errors: { releaseDate: "Рік не збігається з датою" } });
-  });
-  it("дата 31.12 vs наступний рік та 01.01 vs попередній", () => {
-    expect(v("2023", "2022-12-31").ok).toBe(false);
-    expect(v("2021", "2022-01-01").ok).toBe(false);
-    expect(v("2022", "2022-12-31").ok).toBe(true);
-    expect(v("2022", "2022-01-01").ok).toBe(true);
-  });
   it("межі 1990-01-01 та 2100-12-31 дозволені, поза ними ні", () => {
-    expect(v("", "1990-01-01")).toMatchObject({ ok: true, data: { year: 1990 } });
-    expect(v("", "2100-12-31")).toMatchObject({ ok: true, data: { year: 2100 } });
-    expect(v("", "1989-12-31").ok).toBe(false);
-    expect(v("", "2101-01-01").ok).toBe(false);
-  });
-  it("некоректний рік + коректна дата: лише помилка року, дата не втрачає формат", () => {
-    const r = v("abc", "2022-03-12");
-    expect(r.ok).toBe(false);
-    if (!r.ok) {
-      expect(r.errors.year).toBeDefined();
-      expect(r.errors.releaseDate).toBeUndefined();
-    }
-  });
-  it("коректний рік + некоректна дата: лише помилка дати", () => {
-    const r = v("2022", "2022-02-30");
-    expect(r.ok).toBe(false);
-    if (!r.ok) {
-      expect(r.errors.releaseDate).toBeDefined();
-      expect(r.errors.year).toBeUndefined();
-    }
+    expect(v("1990-01-01")).toMatchObject({ ok: true, data: { releaseDate: "1990-01-01" } });
+    expect(v("2100-12-31")).toMatchObject({ ok: true, data: { releaseDate: "2100-12-31" } });
+    expect(v("1989-12-31").ok).toBe(false);
+    expect(v("2101-01-01").ok).toBe(false);
   });
   it("помилки назви й дати накопичуються", () => {
-    const r = v("2021", "2022-03-12", "   ");
+    const r = v("2022-02-30", "   ");
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.errors.title).toBeDefined();
@@ -118,30 +91,21 @@ describe("validateAlbumInput: дата проти року", () => {
     "2022/03/12",
     "12.03.2022",
     "2022-03-12T00:00:00Z",
-    "2022-03-12\n",
     "+2022-03-12",
     "2022-00-10",
     "2022-04-31",
     "2022-03-00",
     "0000-01-01",
   ])("відхиляє формат %j", (d) => {
-    // "\n" на кінці обрізається trim -> валідна дата; решта мають падати
-    const r = v("", d);
-    if (d === "2022-03-12\n") expect(r.ok).toBe(true);
-    else expect(r.ok).toBe(false);
+    expect(v(d).ok).toBe(false);
   });
-  it("пробіли навколо дати обрізаються, у data лежить обрізана", () => {
-    expect(v("", "  2022-03-12  ")).toMatchObject({ ok: true, data: { releaseDate: "2022-03-12" } });
-  });
-  it("дата не підставляє рік, якщо рік заданий некоректно (немає data)", () => {
-    expect(v("1800", "2022-03-12").ok).toBe(false);
-  });
-  it("releaseDate undefined (стара сигнатура) -> null", () => {
-    expect(v("2022")).toEqual({ ok: true, data: { title: "X", year: 2022, releaseDate: null } });
+  it("пробіли й \\n навколо дати обрізаються, у data лежить обрізана", () => {
+    expect(v("  2022-03-12  ")).toMatchObject({ ok: true, data: { releaseDate: "2022-03-12" } });
+    expect(v("2022-03-12\n")).toMatchObject({ ok: true, data: { releaseDate: "2022-03-12" } });
   });
   it("2000-02-29 (високосний століття) ok, 2100-02-29 (не високосний) ні", () => {
-    expect(v("", "2000-02-29").ok).toBe(true);
-    expect(v("", "2100-02-29").ok).toBe(false);
+    expect(v("2000-02-29").ok).toBe(true);
+    expect(v("2100-02-29").ok).toBe(false);
   });
 });
 

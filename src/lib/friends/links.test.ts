@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildCollectionHref, parseCollectionParams } from "@/lib/collection/params";
 import {
+  cardHref,
   collectionHrefFor,
   friendCollectionHref,
   groupHref,
@@ -41,8 +42,20 @@ describe("friends links", () => {
     expect(
       buildCollectionHref(friendCollectionHref("ann"), {
         ...parseCollectionParams({}),
-        groupId: ID,
+        groupIds: [ID],
       }),
     ).toBe(`/u/ann/collection?group=${ID}`);
+  });
+});
+
+describe("cardHref", () => {
+  it("без користувача — /cards/<id>", () => {
+    expect(cardHref(ID)).toBe(`/cards/${ID}`);
+    expect(cardHref(ID, null)).toBe(`/cards/${ID}`);
+    expect(cardHref(ID, "")).toBe(`/cards/${ID}`);
+  });
+  it("з користувачем додає ?from= з екрануванням", () => {
+    expect(cardHref(ID, "ann")).toBe(`/cards/${ID}?from=ann`);
+    expect(cardHref(ID, "a b")).toBe(`/cards/${ID}?from=a%20b`);
   });
 });

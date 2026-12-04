@@ -3,6 +3,7 @@ import { Check, Truck } from "lucide-react";
 import { CardImage } from "@/components/card-image";
 import { CARD_TILE_SIZES } from "@/components/ui/card-grid";
 import { PhotoBadge } from "@/components/ui/photo-badge";
+import { cardHref } from "@/lib/friends/links";
 import { cardAriaLabel, cardState } from "@/lib/templates/progress";
 import type { TemplateItem } from "@/lib/types/template";
 
@@ -21,9 +22,7 @@ export function TemplateCardTile({
   showMember: boolean;
 }) {
   const state = cardState(item.status);
-  const href = fromUsername
-    ? `/cards/${item.card_id}?from=${encodeURIComponent(fromUsername)}`
-    : `/cards/${item.card_id}`;
+  const href = cardHref(item.card_id, fromUsername);
   return (
     <Link
       href={href}

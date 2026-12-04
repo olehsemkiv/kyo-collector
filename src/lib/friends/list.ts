@@ -11,7 +11,10 @@ export type FriendRow = {
 
 export type Friend = FriendRow & { isMe: boolean };
 
-/** Ви першим, решта за ім'ям (uk), далі за username. Не мутує вхід. */
+/**
+ * Ви першим (`isMe` — для перемикачів «Ви / друзі»), решта за ім'ям (uk), далі за username.
+ * Не мутує вхід.
+ */
 export function sortFriends(rows: FriendRow[], meId: string): Friend[] {
   return rows
     .map((r) => ({ ...r, isMe: r.id === meId }))
@@ -28,4 +31,13 @@ export function sortFriends(rows: FriendRow[], meId: string): Friend[] {
 export function activeUsernameFromPath(pathname: string): string | null {
   const m = /^\/u\/([^/]+)(?:\/|$)/.exec(pathname);
   return m ? parseUsernameSegment(m[1]) : null;
+}
+
+/**
+ * username друга, чий профіль відкритий (`/u/<x>[/…]`), лише якщо він серед `usernames`
+ * (список друзів без мене). Інакше null.
+ */
+export function activeFriendUsername(pathname: string, usernames: readonly string[]): string | null {
+  const u = activeUsernameFromPath(pathname);
+  return u !== null && usernames.includes(u) ? u : null;
 }

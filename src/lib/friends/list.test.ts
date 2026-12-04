@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { activeUsernameFromPath, sortFriends, type FriendRow } from "./list";
+import { activeFriendUsername, activeUsernameFromPath, sortFriends, type FriendRow } from "./list";
 
 const row = (id: string, username: string, display_name: string): FriendRow => ({
   id,
@@ -52,5 +52,23 @@ describe("activeUsernameFromPath", () => {
     for (const p of ["/", "/cards", "/u/", "/u", "/users/ann", "/u/a-b"]) {
       expect(activeUsernameFromPath(p)).toBeNull();
     }
+  });
+});
+
+describe("activeFriendUsername", () => {
+  const friends = ["ann", "bob"];
+  it("профіль друга та підсторінки", () => {
+    expect(activeFriendUsername("/u/ann", friends)).toBe("ann");
+    expect(activeFriendUsername("/u/ann/groups/x", friends)).toBe("ann");
+  });
+  it("не друг (я) або не профіль -> null", () => {
+    expect(activeFriendUsername("/u/me", friends)).toBeNull();
+    expect(activeFriendUsername("/u/me/collection", friends)).toBeNull();
+    expect(activeFriendUsername("/cards", friends)).toBeNull();
+  });
+  it("нормалізація як у parseUsernameSegment", () => {
+    expect(activeFriendUsername("/u/Ann", friends)).toBe("ann");
+    expect(activeFriendUsername("/u/%41nn/collection", friends)).toBe("ann");
+    expect(activeFriendUsername("/u/%E0%A4%A", friends)).toBeNull();
   });
 });

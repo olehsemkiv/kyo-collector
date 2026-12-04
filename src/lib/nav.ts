@@ -11,7 +11,8 @@ const SETTINGS_RE = /^\/settings(?:\/|$)/;
 /**
  * Розділ головного меню за шляхом. Пункт означає розділ, а не чию колекцію ми дивимось:
  * `/` — «Головна», `/u/<x>/collection` підсвічує «Колекцію», `/u/<x>/groups…` — «Мої гурти»,
- * профіль друга `/u/<x>` — нічого (підсвічується аватар друга).
+ * профіль друга `/u/<x>` — жодного розділу (підсвічується лише пункт «Друзі»; на `/u/<x>/collection|groups|templates`
+ * світяться і розділ, і «Друзі»).
  */
 export function navSection(pathname: string): NavSection | null {
   if (HOME_RE.test(pathname)) return "home";

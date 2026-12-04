@@ -2,11 +2,12 @@ export type NameValidation =
   | { ok: true; data: string }
   | { ok: false; errors: { name: string } };
 
-export type AlbumInput = { title: string; year: number | null; releaseDate: string | null };
+/** Рік альбому не вводиться: БД виводить його з release_date. */
+export type AlbumInput = { title: string; releaseDate: string | null };
 
 export type AlbumValidation =
   | { ok: true; data: AlbumInput }
-  | { ok: false; errors: { title?: string; year?: string; releaseDate?: string } };
+  | { ok: false; errors: { title?: string; releaseDate?: string } };
 
 export type GroupKindValidation =
   | { ok: true; data: "group" | "solo" }
@@ -62,26 +63,14 @@ export function validateTagName(value: string): NameValidation {
 
 export function validateAlbumInput(input: {
   title: string;
-  year: string;
   releaseDate?: string;
 }): AlbumValidation {
   const title = normalizeName(input.title);
-  const yearRaw = input.year.trim();
   const dateRaw = (input.releaseDate ?? "").trim();
-  const errors: { title?: string; year?: string; releaseDate?: string } = {};
+  const errors: { title?: string; releaseDate?: string } = {};
 
   if (title.length < 1 || [...title].length > 100) {
     errors.title = "Назва альбому: від 1 до 100 символів";
-  }
-
-  let year: number | null = null;
-  if (yearRaw !== "") {
-    const n = /^[0-9]{1,4}$/.test(yearRaw) ? Number(yearRaw) : NaN;
-    if (!Number.isInteger(n) || n < 1990 || n > 2100) {
-      errors.year = "Рік: ціле число від 1990 до 2100";
-    } else {
-      year = n;
-    }
   }
 
   let releaseDate: string | null = null;
@@ -89,15 +78,13 @@ export function validateAlbumInput(input: {
     const parsed = parseIsoDate(dateRaw);
     if (!parsed || parsed.y < 1990 || parsed.y > 2100) {
       errors.releaseDate = "Дата: коректна дата між 1990 і 2100";
-    } else if (!errors.year) {
-      if (year === null) year = parsed.y;
-      else if (year !== parsed.y) errors.releaseDate = "Рік не збігається з датою";
+    } else {
       releaseDate = dateRaw;
     }
   }
 
-  if (errors.title || errors.year || errors.releaseDate) return { ok: false, errors };
-  return { ok: true, data: { title, year, releaseDate } };
+  if (errors.title || errors.releaseDate) return { ok: false, errors };
+  return { ok: true, data: { title, releaseDate } };
 }
 
 const UUID_RE =

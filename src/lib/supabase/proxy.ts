@@ -2,8 +2,11 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseEnv } from "./env";
 
-function isPublicPath(pathname: string) {
+/** Публічні шляхи; `/icon` і `/apple-icon` — згенеровані іконки без розширення. */
+export function isPublicPath(pathname: string) {
   return (
+    pathname === "/icon" ||
+    pathname === "/apple-icon" ||
     pathname === "/login" ||
     pathname === "/auth" ||
     pathname.startsWith("/auth/")

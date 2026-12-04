@@ -40,6 +40,10 @@ const COLOR_TOKENS = [
   "warning",
   "warning-soft",
   "warning-ink",
+  "stage-fg",
+  "stage-muted",
+  "stage-line",
+  "stage-ring",
 ];
 
 const twMerge = extendTailwindMerge({

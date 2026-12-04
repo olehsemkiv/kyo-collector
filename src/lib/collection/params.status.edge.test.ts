@@ -28,7 +28,7 @@ describe("params: статус-таб, edge", () => {
   });
   it("таб + фільтри: round-trip зберігає і таб, і фільтри", () => {
     const f = parseCollectionParams({ status: "shipping", group: G, member: M, tag: T, q: "ver a", dup: "1", sort: "old", page: "3" });
-    expect(f).toMatchObject({ status: "shipping", groupId: G, memberId: M, tagIds: [T], q: "ver a", dup: true, sort: "old", page: 3 });
+    expect(f).toMatchObject({ status: "shipping", groupIds: [G], memberIds: [M], tagIds: [T], q: "ver a", dup: true, sort: "old", page: 3 });
     const href = buildCollectionHref("/cards", f);
     const qs = Object.fromEntries(new URL(href, "http://x").searchParams);
     expect(parseCollectionParams(qs)).toEqual(f);
@@ -74,7 +74,7 @@ describe("params: статус-таб, edge", () => {
     const fd = new FormData();
     fd.set("status", "shipping");
     fd.set("group", G);
-    expect(filtersFromFormData(fd)).toMatchObject({ status: "shipping", groupId: G, page: 1 });
+    expect(filtersFromFormData(fd)).toMatchObject({ status: "shipping", groupIds: [G], page: 1 });
     expect(filtersFromFormData(new FormData()).status).toBe("owned");
     const bad = new FormData();
     bad.set("status", "have,wishlist");
@@ -85,8 +85,8 @@ describe("params: статус-таб, edge", () => {
   });
   it("sanitizeCollectionFilters не чіпає status", () => {
     const f = parseCollectionParams({ status: "wishlist", group: G });
-    const r = sanitizeCollectionFilters(f, { groupIds: new Set(), selected: null, tagIds: new Set() });
+    const r = sanitizeCollectionFilters(f, { groupIds: new Set(), members: [], albums: [], tagIds: new Set() });
     expect(r.status).toBe("wishlist");
-    expect(r.groupId).toBeNull();
+    expect(r.groupIds).toEqual([]);
   });
 });

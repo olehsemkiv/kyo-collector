@@ -6,6 +6,13 @@ export function friendCollectionHref(username: string): string {
   return `/u/${username}/collection`;
 }
 
+/** Сторінка картки; для колекції друга додає `?from=<username>` («← До колекції …»). */
+export function cardHref(cardId: string, fromUsername?: string | null): string {
+  return fromUsername
+    ? `/cards/${cardId}?from=${encodeURIComponent(fromUsername)}`
+    : `/cards/${cardId}`;
+}
+
 /** Базовий шлях гуртів: `/groups` для себе, інакше `/u/<username>/groups`. */
 export function groupsBaseHref(username: string | null): string {
   return username ? `/u/${encodeURIComponent(username)}/groups` : "/groups";

@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { cn } from "@/components/ui/cn";
+import { initialLetter } from "@/lib/initial-letter";
 import { catalogPublicUrl, isCatalogPath } from "@/lib/catalog/images";
 
 /**
@@ -10,21 +12,27 @@ export function CatalogImage({
   alt,
   sizes,
   className = "size-10",
+  fallbackLabel,
+  fallbackTextClassName = "text-sm",
 }: {
   path: string | null;
   alt: string;
   sizes: string;
   className?: string;
+  /** Для літери заглушки, коли `alt=""` (декоративне зображення). */
+  fallbackLabel?: string;
+  /** Клас розміру тексту літери-заглушки (для малих рамок). */
+  fallbackTextClassName?: string;
 }) {
-  const frame = `relative aspect-square shrink-0 overflow-hidden rounded-photo bg-surface-2 ${className}`;
+  const frame = cn("relative aspect-square shrink-0 overflow-hidden rounded-photo bg-surface-2", className);
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!path || !supabaseUrl || !isCatalogPath(path)) {
-    const letter = Array.from(alt.trim())[0]?.toUpperCase() ?? "?";
+    const decorative = alt === "";
+    const letter = initialLetter(decorative ? (fallbackLabel ?? "") : alt);
     return (
       <div
-        className={`${frame} flex items-center justify-center text-sm font-medium text-subtle`}
-        role="img"
-        aria-label={alt}
+        className={cn(frame, "flex items-center justify-center font-medium text-subtle", fallbackTextClassName)}
+        {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": alt })}
       >
         {letter}
       </div>

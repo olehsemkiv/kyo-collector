@@ -228,7 +228,6 @@ export async function createAlbum(
   if (!isUuid(groupId)) return BAD_ID;
   const v = validateAlbumInput({
     title: str(formData, "title"),
-    year: str(formData, "year"),
     releaseDate: str(formData, "releaseDate"),
   });
   if (!v.ok) return { status: "error", errors: v.errors };
@@ -238,7 +237,6 @@ export async function createAlbum(
     .insert({
       group_id: groupId,
       title: v.data.title,
-      year: v.data.year,
       release_date: v.data.releaseDate,
     })
     .select("id");
@@ -254,14 +252,13 @@ export async function updateAlbum(
   if (!isUuid(id)) return BAD_ID;
   const v = validateAlbumInput({
     title: str(formData, "title"),
-    year: str(formData, "year"),
     releaseDate: str(formData, "releaseDate"),
   });
   if (!v.ok) return { status: "error", errors: v.errors };
   const supabase = await createClient();
   const res = await supabase
     .from("albums")
-    .update({ title: v.data.title, year: v.data.year, release_date: v.data.releaseDate })
+    .update({ title: v.data.title, release_date: v.data.releaseDate })
     .eq("id", id)
     .select("id");
   return finish(res, "album", "update", "title");

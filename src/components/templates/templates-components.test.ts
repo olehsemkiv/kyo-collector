@@ -100,6 +100,26 @@ describe("ProgressBar", () => {
     expect(html).toContain("width:0%");
   });
 
+  it("смуга: progress-fill і --progress, без bg-have", () => {
+    const half = bar(1, 0, 2);
+    expect(half).toContain("progress-fill");
+    expect(half).not.toContain("bg-have");
+    expect(half).toContain("--progress:50");
+    expect(bar(0, 0, 0)).toContain("--progress:0");
+    expect(bar(3, 0, 3)).toContain("--progress:100");
+  });
+
+  it("--progress: дробове значення без округлення, 0/50/100 і за межами", () => {
+    expect(bar(1, 0, 3)).toContain("--progress:33.33333333333333");
+    expect(bar(0, 0, 5)).toContain("--progress:0");
+    expect(bar(5, 0, 5)).toContain("--progress:100");
+    // have > total (неузгоджені дані): ширина й --progress обмежені 100 у JS,
+    // а overflow-hidden на доріжці — додаткова страховка.
+    const over = bar(6, 0, 5);
+    expect(over).toContain("--progress:100");
+    expect(over).toContain("overflow-hidden");
+  });
+
   it("a11y: role=progressbar з aria-valuenow = have", () => {
     const html = bar(3, 1, 10);
     expect(html).toContain('role="progressbar"');

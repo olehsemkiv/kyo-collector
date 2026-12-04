@@ -1,6 +1,7 @@
+import type { CSSProperties } from "react";
 import { progressOf } from "@/lib/templates/progress";
 
-/** Одношаровий зелений бар: лише «В наявності». «В дорозі» — дрібним приглушеним текстом поруч. */
+/** Одношаровий бар (червона → жовта → зелена за відсотком have): лише «В наявності». «В дорозі» — дрібним приглушеним текстом поруч. */
 export function ProgressBar({
   have,
   shipping,
@@ -16,6 +17,7 @@ export function ProgressBar({
   className?: string;
 }) {
   const p = progressOf(have, shipping, total);
+  const pct = total > 0 ? Math.min(100, (have / total) * 100) : 0;
   return (
     <div className={`space-y-1 ${className}`}>
       <div
@@ -28,8 +30,13 @@ export function ProgressBar({
         className="h-2 overflow-hidden rounded-full bg-surface-2"
       >
         <div
-          className="h-full rounded-full bg-have"
-          style={{ width: `${total > 0 ? (have / total) * 100 : 0}%` }}
+          className="h-full rounded-full progress-fill"
+          style={
+            {
+              width: `${pct}%`,
+              "--progress": pct,
+            } as CSSProperties
+          }
         />
       </div>
       <p className="flex flex-wrap items-baseline gap-x-2 text-xs text-fg">

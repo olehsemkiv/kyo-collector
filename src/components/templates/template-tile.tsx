@@ -22,11 +22,14 @@ export function TemplateTile({
   template: t,
   viewHref,
   viewerId,
+  showProgress = true,
 }: {
   template: TemplateSummary;
   /** Базовий шлях перегляду (`/templates` або `/u/<x>/templates`). */
   viewHref: string;
   viewerId: string;
+  /** Прогрес (have/total) показуємо лише у «моїх» сітках; у каталозі — ні. */
+  showProgress?: boolean;
 }) {
   const state = templateSaveState(t);
   const isMine = t.created_by === viewerId;
@@ -61,12 +64,14 @@ export function TemplateTile({
         <span className="truncate">{isMine ? "Ви" : t.author_display_name}</span>
         {t.saves_count > 0 && <span className="shrink-0 text-muted">· Додали: {t.saves_count}</span>}
       </p>
-      <ProgressBar
-        have={t.have}
-        shipping={t.shipping}
-        total={t.total}
-        label={`Прогрес «${t.title}»`}
-      />
+      {showProgress && (
+        <ProgressBar
+          have={t.have}
+          shipping={t.shipping}
+          total={t.total}
+          label={`Прогрес «${t.title}»`}
+        />
+      )}
       <div className="mt-auto">
         {state === "author" ? (
           <div className="flex items-center gap-2">

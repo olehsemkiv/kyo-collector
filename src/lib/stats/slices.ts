@@ -28,6 +28,8 @@ export type StatItem = {
   kind: "item" | "none" | "other";
   year?: number | null;
   releaseDate?: string | null;
+  /** Шлях зображення в bucket `catalog` (мініатюра в таблиці); додає `withImages`. */
+  imagePath?: string | null;
 };
 
 export type Slice = StatItem & {

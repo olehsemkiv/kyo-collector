@@ -1,6 +1,10 @@
+import type { Metadata } from "next";
+import { PAGE_TITLES } from "@/lib/metadata/titles";
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LoginForm } from "./login-form";
+
+export const metadata: Metadata = { title: PAGE_TITLES.login };
 
 export default function LoginPage() {
   return (

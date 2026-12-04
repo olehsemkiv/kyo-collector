@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { BrandLink } from "./brand-link";
 import { UserMenu, UserMenuSkeleton } from "./user-menu";
-import { MobileFriends, MobileFriendsSkeleton } from "@/components/friends/mobile-friends";
+import { FriendsMenu, FriendsMenuSkeleton } from "@/components/friends/friends-menu";
 
 /** Міні-шапка (< md): логотип, «Друзі», моє меню. */
 export function MobileHeader() {
@@ -12,8 +12,8 @@ export function MobileHeader() {
         <span className="font-display text-sm font-semibold text-fg">kyo-collector</span>
       </div>
       <div className="flex items-center gap-1">
-        <Suspense fallback={<MobileFriendsSkeleton />}>
-          <MobileFriends />
+        <Suspense fallback={<FriendsMenuSkeleton placement="header" />}>
+          <FriendsMenu placement="header" />
         </Suspense>
         <Suspense fallback={<UserMenuSkeleton />}>
           <UserMenu placement="header" />

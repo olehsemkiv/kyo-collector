@@ -16,7 +16,7 @@ import { TemplateTile } from "./template-tile";
 
 /**
  * Спільний вміст сіток: `/templates` і `/u/<x>/templates` (scope `mine`, прогрес власника сторінки)
- * та `/catalog/templates` (scope `all`, прогрес мій). Кнопки на плитках завжди стосуються мене.
+ * та `/catalog/templates` (scope `all`, без прогресу). Кнопки на плитках завжди стосуються мене.
  */
 export async function TemplatesGridView({
   ctx,
@@ -125,6 +125,8 @@ export async function TemplatesGridView({
                   // З каталогу й зі свого списку — мій перегляд; зі сторінки друга — перегляд друга.
                   viewHref={scope === "all" ? templatesBaseHref(null) : basePath}
                   viewerId={userId}
+                  // Каталог — бібліотека темплейтів без прогресу (фідбек №2, п. 8).
+                  showProgress={scope === "mine"}
                 />
               </li>
             ))}

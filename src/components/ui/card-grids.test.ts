@@ -42,15 +42,16 @@ describe("CardGrid: 6 колонок", () => {
     ]) {
       expect(read(f), f).toContain("<CardGrid");
     }
-    // CollectionGrid обслуговує колекцію, каталог, вітрину, останні та біндер
+    // CollectionGrid обслуговує колекцію, каталог, останні та біндер; вітрина — власна сцена
     for (const f of [
       "src/components/collection/collection-view.tsx",
-      "src/components/stats/showcase-section.tsx",
       "src/components/stats/profile-view.tsx",
       "src/components/groups/album-section.tsx",
     ]) {
       expect(read(f), f).toContain("<CollectionGrid");
     }
+    expect(read("src/components/stats/showcase-section.tsx")).toContain("ShowcaseStage");
+    expect(read("src/components/stats/showcase-section.tsx")).not.toContain("<CollectionGrid");
     expect(read("src/components/stats/stats-skeleton.tsx")).toContain("CardGridSkeleton");
     expect(read("src/components/groups/groups-skeleton.tsx")).toContain("CardGridSkeleton");
   });

@@ -5,10 +5,10 @@ import { usePathname } from "next/navigation";
 import { Settings } from "lucide-react";
 import { isSettingsPath, NAV_ITEMS, navSection } from "@/lib/nav";
 import { cn } from "@/components/ui/cn";
-import { NAV_ICONS } from "./nav-items";
+import { NAV_ICONS, sidebarItemClasses, sidebarLabelClasses, sidebarPillClasses } from "./nav-items";
 
-/** Основне меню сайдбару (десктоп): іконка в «пілюлі» + підпис. */
-export function SidebarNav() {
+/** Основне меню сайдбару (десктоп): іконка в «пілюлі» + підпис. `trailing` — останній пункт-кнопка («Друзі»). */
+export function SidebarNav({ trailing }: { trailing?: React.ReactNode } = {}) {
   const current = navSection(usePathname());
   return (
     <nav aria-label="Основна навігація, бічна панель">
@@ -21,25 +21,17 @@ export function SidebarNav() {
               <Link
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className="group flex flex-col items-center gap-1 rounded-control px-1 py-1.5 text-[11px] [@media(max-height:640px)]:py-0.5 font-medium focus-visible:focus-ring"
+                className={sidebarItemClasses}
               >
-                <span
-                  className={cn(
-                    "flex h-8 w-11 items-center [@media(max-height:640px)]:h-7 justify-center rounded-full interactive",
-                    active
-                      ? "bg-accent-soft text-accent-ink"
-                      : "text-subtle group-hover:bg-surface-2 group-hover:text-fg",
-                  )}
-                >
+                <span className={sidebarPillClasses(active)}>
                   <Icon size={20} strokeWidth={1.75} aria-hidden="true" />
                 </span>
-                <span className={cn("interactive", active ? "text-fg" : "text-muted group-hover:text-fg")}>
-                  {item.label}
-                </span>
+                <span className={sidebarLabelClasses(active)}>{item.label}</span>
               </Link>
             </li>
           );
         })}
+        {trailing && <li>{trailing}</li>}
       </ul>
     </nav>
   );

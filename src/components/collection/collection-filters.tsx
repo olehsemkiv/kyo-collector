@@ -3,9 +3,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
+import { Search } from "lucide-react";
+import { cn } from "@/components/ui/cn";
 import { ChoiceChip } from "@/components/ui/choice-chip";
 import { Button } from "@/components/ui/button";
-import { inputClasses, selectClasses } from "@/components/ui/form-controls";
+import { inputClasses } from "@/components/ui/form-controls";
+import { SelectMenu, type SelectOption, type SelectSection } from "@/components/ui/select-menu";
+import type { FilterOptions } from "@/lib/collection/filter-options";
 import {
   MAX_Q_LENGTH,
   SORT_OPTIONS,
@@ -18,12 +22,9 @@ import {
   type ParseMode,
 } from "@/lib/collection/params";
 
-type Named = { id: string; name: string };
-type AlbumOpt = { id: string; title: string; year: number | null };
-type TagOpt = Named & { is_system: boolean };
+type TagOpt = { id: string; name: string; is_system: boolean };
 
 const INPUT = inputClasses;
-const SELECT = selectClasses;
 const LABEL = "mb-1.5 block text-[13px] font-medium text-muted";
 const CHECK = "size-4 shrink-0 rounded accent-accent focus-visible:focus-ring";
 
@@ -32,9 +33,7 @@ type Props = {
   mode?: ParseMode;
   basePath: string;
   filters: CollectionFilters;
-  groups: Named[];
-  members: Named[];
-  albums: AlbumOpt[];
+  options: FilterOptions;
   tags: TagOpt[];
 };
 
@@ -56,9 +55,9 @@ export function CollectionFilters({ formKey, ...props }: Props & { formKey: stri
   }, [isPending]);
 
   const activeCount =
-    (filters.groupId ? 1 : 0) +
-    (filters.memberId ? 1 : 0) +
-    (filters.albumId ? 1 : 0) +
+    filters.groupIds.length +
+    filters.memberIds.length +
+    filters.albumIds.length +
     filters.tagIds.length +
     (filters.q ? 1 : 0) +
     (filters.dup ? 1 : 0);
@@ -73,7 +72,7 @@ export function CollectionFilters({ formKey, ...props }: Props & { formKey: stri
   }
 
   return (
-    <aside className="space-y-3">
+    <aside className="space-y-3 md:sticky md:top-[1.875rem] md:-m-1.5 md:max-h-[calc(100dvh-3rem)] md:self-start md:overflow-y-auto md:overscroll-contain md:p-1.5">
       <Button
         variant="secondary"
         onClick={() => setOpen((v) => !v)}
@@ -92,9 +91,7 @@ function FilterForm({
   mode = "collection",
   basePath,
   filters,
-  groups,
-  members,
-  albums,
+  options,
   tags,
   open,
   isPending,
@@ -138,19 +135,75 @@ function FilterForm({
     navigate(f, auto ? "replace" : "push", focusId);
   }
 
+  // Теги й «дублікати» застосовуються одразу. Мультиселекти/сортування — через commitField (hidden inputs не дають change).
   function onChange(e: FormEvent<HTMLFormElement>) {
-    const target = e.target as HTMLInputElement | HTMLSelectElement;
+    const target = e.target as HTMLInputElement;
     const form = formRef.current;
-    if (!form || target.name === "q") return;
-    if (target.name === "group") {
-      for (const name of ["member", "album"]) {
-        const el = form.elements.namedItem(name);
-        if (el instanceof HTMLSelectElement) el.value = "";
-      }
-    }
+    if (!form || (target.name !== "tag" && target.name !== "dup")) return;
     autoRef.current = true;
     form.requestSubmit();
   }
+
+  /** Замінює значення поля й застосовує фільтри (replace). Зняті гурти забирають із собою учасниць і альбоми. */
+  function commitField(field: "group" | "member" | "album" | "sort", values: string[], focusId: string) {
+    const form = formRef.current;
+    if (!form) return;
+    const fd = new FormData(form);
+    fd.delete(field);
+    for (const v of values) fd.append(field, v);
+    if (field === "group") {
+      const keep = new Set(values);
+      for (const [name, owner] of [
+        ["member", memberGroup],
+        ["album", albumGroup],
+      ] as const) {
+        const current = fd.getAll(name);
+        fd.delete(name);
+        for (const v of current) if (typeof v === "string" && keep.has(owner.get(v) ?? "")) fd.append(name, v);
+      }
+    }
+    navigate(filtersFromFormData(fd, { mode }), "replace", focusId);
+  }
+
+  const memberGroup = new Map(options.members.map((m) => [m.value, m.groupId]));
+  const albumGroup = new Map(options.albums.map((a) => [a.value, a.groupId]));
+
+  const chosenGroups = options.groups.filter((g) => filters.groupIds.includes(g.value));
+  const sections: SelectSection[] | undefined =
+    chosenGroups.length >= 2 ? chosenGroups.map((g) => ({ id: g.value, label: g.label })) : undefined;
+  const chosen = new Set(filters.groupIds);
+  const groupSelectOptions: SelectOption[] = options.groups.map((g) => ({
+    value: g.value,
+    label: g.label,
+    thumb: { path: g.imagePath, shape: "square" },
+  }));
+  const memberSelectOptions: SelectOption[] = options.members
+    .filter((m) => chosen.has(m.groupId))
+    .map((m) => ({
+      value: m.value,
+      label: m.label,
+      section: m.groupId,
+      thumb: { path: m.imagePath, shape: "round" },
+    }));
+  const albumSelectOptions: SelectOption[] = options.albums
+    .filter((a) => chosen.has(a.groupId))
+    .map((a) => ({
+      value: a.value,
+      label: a.label,
+      description: a.description || undefined,
+      section: a.groupId,
+      thumb: { path: a.imagePath, shape: "square" },
+    }));
+  const noGroup = filters.groupIds.length === 0;
+  const onlySolo = chosenGroups.length > 0 && chosenGroups.every((g) => g.kind === "solo");
+  const memberDisabledText = noGroup
+    ? "Спершу оберіть групу"
+    : onlySolo
+      ? "У соло-виконавців немає учасниць"
+      : "Немає учасниць";
+  const sortSelectOptions: SelectOption[] = (mode === "catalog" ? SORT_OPTIONS_CATALOG : SORT_OPTIONS).map(
+    (o) => ({ value: o.value, label: o.label }),
+  );
 
   const sortedTags = [...tags].sort((a, b) => Number(b.is_system) - Number(a.is_system));
 
@@ -172,72 +225,87 @@ function FilterForm({
           <label htmlFor="f-q" className={LABEL}>
             Пошук
           </label>
-          <input
-            id="f-q"
-            type="search"
-            name="q"
-            defaultValue={filters.q ?? ""}
-            maxLength={MAX_Q_LENGTH}
-            placeholder="Пошук за підписом"
-            className={INPUT}
+          <div className="relative">
+            <input
+              id="f-q"
+              type="search"
+              name="q"
+              defaultValue={filters.q ?? ""}
+              maxLength={MAX_Q_LENGTH}
+              placeholder="Пошук за підписом"
+              className={cn(INPUT, "pr-10 [&::-webkit-search-cancel-button]:mr-5")}
+            />
+            <button
+              type="submit"
+              aria-label="Шукати"
+              className="absolute right-1 top-1/2 flex size-7 -translate-y-1/2 items-center justify-center rounded-control text-muted interactive hover:text-fg focus-visible:focus-ring"
+            >
+              <Search size={16} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label id="f-group-label" htmlFor="f-group" className={LABEL}>
+            Гурт / виконавець
+          </label>
+          <SelectMenu
+            id="f-group"
+            name="group"
+            labelId="f-group-label"
+            label="Гурт / виконавець"
+            multiple
+            options={groupSelectOptions}
+            value={filters.groupIds}
+            placeholder="Усі гурти й виконавці"
+            searchPlaceholder="Пошук гурту…"
+            busy={isPending}
+            onCommit={(v) => commitField("group", v, "f-group")}
           />
         </div>
 
         <div>
-          <label htmlFor="f-group" className={LABEL}>
-            Гурт / виконавець
-          </label>
-          <select id="f-group" name="group" defaultValue={filters.groupId ?? ""} className={SELECT}>
-            <option value="">Усі гурти й виконавці</option>
-            {groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="f-member" className={LABEL}>
+          <label id="f-member-label" htmlFor="f-member" className={LABEL}>
             Учасниця
           </label>
-          <select
+          <SelectMenu
             id="f-member"
             name="member"
-            defaultValue={filters.memberId ?? ""}
-            disabled={!filters.groupId}
-            title={filters.groupId ? undefined : "Спершу оберіть групу"}
-            className={SELECT}
-          >
-            <option value="">{filters.groupId ? "Усі учасниці" : "Спершу оберіть групу"}</option>
-            {members.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
+            labelId="f-member-label"
+            label="Учасниця"
+            multiple
+            options={memberSelectOptions}
+            sections={sections}
+            value={filters.memberIds}
+            placeholder="Усі учасниці"
+            searchPlaceholder="Пошук учасниці…"
+            disabled={memberSelectOptions.length === 0}
+            disabledText={memberDisabledText}
+            busy={isPending}
+            onCommit={(v) => commitField("member", v, "f-member")}
+          />
         </div>
 
         <div>
-          <label htmlFor="f-album" className={LABEL}>
+          <label id="f-album-label" htmlFor="f-album" className={LABEL}>
             Альбом
           </label>
-          <select
+          <SelectMenu
             id="f-album"
             name="album"
-            defaultValue={filters.albumId ?? ""}
-            disabled={!filters.groupId}
-            title={filters.groupId ? undefined : "Спершу оберіть групу"}
-            className={SELECT}
-          >
-            <option value="">{filters.groupId ? "Усі альбоми" : "Спершу оберіть групу"}</option>
-            {albums.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.title}
-                {a.year ? ` (${a.year})` : ""}
-              </option>
-            ))}
-          </select>
+            labelId="f-album-label"
+            label="Альбом"
+            multiple
+            options={albumSelectOptions}
+            sections={sections}
+            value={filters.albumIds}
+            placeholder="Усі альбоми"
+            searchPlaceholder="Пошук альбому…"
+            disabled={albumSelectOptions.length === 0}
+            disabledText={noGroup ? "Спершу оберіть групу" : "Немає альбомів"}
+            busy={isPending}
+            onCommit={(v) => commitField("album", v, "f-album")}
+          />
         </div>
 
         {sortedTags.length > 0 && (
@@ -273,31 +341,31 @@ function FilterForm({
         )}
 
         <div>
-          <label htmlFor="f-sort" className={LABEL}>
+          <label id="f-sort-label" htmlFor="f-sort" className={LABEL}>
             Сортування
           </label>
-          <select id="f-sort" name="sort" defaultValue={filters.sort} className={SELECT}>
-            {(mode === "catalog" ? SORT_OPTIONS_CATALOG : SORT_OPTIONS).map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+          <SelectMenu
+            id="f-sort"
+            name="sort"
+            labelId="f-sort-label"
+            label="Сортування"
+            multiple={false}
+            options={sortSelectOptions}
+            value={[filters.sort]}
+            placeholder=""
+            busy={isPending}
+            onCommit={(v) => commitField("sort", v, "f-sort")}
+          />
         </div>
 
-        <div className="flex items-center gap-3">
-          <Button type="submit" disabled={isPending}>
-            {isPending ? "Застосування…" : "Застосувати"}
-          </Button>
-          {(hasActiveFilters(filters) || filters.sort !== "new") && (
-            <Link
-              href={buildCollectionHref(basePath, resetFilters(filters))}
-              className="rounded-control text-sm text-muted underline underline-offset-4 interactive hover:text-fg focus-visible:focus-ring"
-            >
-              Скинути фільтри
-            </Link>
-          )}
-        </div>
+        {(hasActiveFilters(filters) || filters.sort !== "new") && (
+          <Link
+            href={buildCollectionHref(basePath, resetFilters(filters))}
+            className="inline-block rounded-control text-sm text-muted underline underline-offset-4 interactive hover:text-fg focus-visible:focus-ring"
+          >
+            Скинути фільтри
+          </Link>
+        )}
       </form>
   );
 }

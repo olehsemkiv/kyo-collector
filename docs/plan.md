@@ -22,7 +22,7 @@
 | `allowed_emails` | email — білий список |
 | `groups` | id, name, created_by |
 | `members` | id, group_id, name |
-| `albums` | id, group_id, title, year, created_by |
+| `albums` | id, group_id, title, release_date (необов’язкова), year (обчислюється тригером з дати), created_by |
 | `tags` | id, name (за замовчуванням: Альбом, Івент, POB, Фансайн) |
 | `cards` | **спільний каталог** карток (етап C): id, owner_id (= автор картки), group_id, member_id, album_id (null), caption (назва версії), image_path, created_at. Колонки quantity/note застарілі (видаляє C1b) |
 | `collection_items` | особисті записи колекції (етап C): PK (user_id, card_id), status (`have` / `shipping` / `wishlist`), quantity, note, added_at |

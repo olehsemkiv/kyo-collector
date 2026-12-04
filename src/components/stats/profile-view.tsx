@@ -4,7 +4,6 @@ import {
   Clock,
   Copy,
   GalleryVerticalEnd,
-  Settings,
   SquarePlus,
   UsersRound,
 } from "lucide-react";
@@ -22,6 +21,7 @@ import { templatesBaseHref } from "@/lib/templates/links";
 import type { RawSearchParams } from "@/lib/collection/params";
 import { listRecentCards, listShowcaseCards } from "@/lib/collection/queries";
 import { parseStatsParams, sanitizeStatsGroup } from "@/lib/stats/params";
+import { listAllAlbums, listAllMembers, listGroups } from "@/lib/catalog/queries";
 import { listAlbumStats } from "@/lib/stats/queries";
 import {
   albumItems,
@@ -35,6 +35,7 @@ import {
   toSlices,
   totals,
 } from "@/lib/stats/slices";
+import { albumCoverMap, groupImageMap, withImages } from "@/lib/stats/thumbs";
 import type { Profile } from "@/lib/types/profile";
 import { ShowcaseSection } from "./showcase-section";
 import { GroupSwitcher } from "./group-switcher";
@@ -72,15 +73,6 @@ export async function ProfileView({
         <div className="min-w-0 space-y-1">
           <h1 className={pageTitleClasses}>{owner.display_name}</h1>
           <p className="text-sm text-muted">@{owner.username}</p>
-          {isOwner && (
-            <Link
-              href="/settings"
-              className={buttonClasses({ variant: "ghost", size: "sm", className: "-ml-3" })}
-            >
-              <Settings size={16} strokeWidth={1.75} aria-hidden="true" />
-              Налаштування
-            </Link>
-          )}
         </div>
       </div>
       {showTiles && (
@@ -143,7 +135,19 @@ export async function ProfileView({
   );
   const groupName = groups.find((g) => g.id === groupId)?.name;
   // «Усі групи» — розподіл за групами; вибрана група — за її альбомами.
-  const items = groupId ? albumItems(stats.rows, groupId) : groupItems(groups);
+  // Каталог потрібен лише для мініатюр: обкладинки альбомів — на вкладці гурту;
+  // зображення груп (фото соло-учасниці / обкладинка альбому) — на «Усі групи».
+  const imagePaths = groupId
+    ? albumCoverMap(await listAllAlbums())
+    : await (async () => {
+        const [catalogGroups, catalogMembers, catalogAlbums] = await Promise.all([
+          listGroups(),
+          listAllMembers(),
+          listAllAlbums(),
+        ]);
+        return groupImageMap(catalogGroups, catalogMembers, catalogAlbums, stats.rows);
+      })();
+  const items = withImages(groupId ? albumItems(stats.rows, groupId) : groupItems(groups), imagePaths);
   const slices = toSlices(
     bucketSlices(
       items,

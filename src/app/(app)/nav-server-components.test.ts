@@ -18,8 +18,7 @@ vi.mock("@/lib/auth/dal", () => ({
 }));
 vi.mock("@/lib/friends/queries", () => ({ listFriends: async () => state.friends }));
 
-import { MobileFriends } from "@/components/friends/mobile-friends";
-import { SidebarFriends } from "@/components/friends/sidebar-friends";
+import { FriendsMenu } from "@/components/friends/friends-menu";
 import { MenuDisclosure } from "@/components/ui/menu-disclosure";
 import { UserMenu } from "./user-menu";
 
@@ -71,26 +70,27 @@ describe("UserMenu", () => {
   });
 });
 
-describe("друзі без себе", () => {
-  it("сайдбар: своєї аватарки немає, чужі є", async () => {
-    const m = await render(SidebarFriends());
-    expect(m).not.toContain('href="/u/me"');
-    expect(m).toContain('href="/u/ann"');
-    expect(m).toContain('href="/u/bob"');
-  });
-  it("сайдбар: лише я — нічого; помилка — повідомлення", async () => {
+describe("друзі без себе (FriendsMenu)", () => {
+  for (const placement of ["sidebar", "header"] as const) {
+    it(`${placement}: себе немає, чужі є`, async () => {
+      const m = await render(FriendsMenu({ placement }));
+      expect(m).not.toContain('href="/u/me"');
+      expect(m).toContain('href="/u/ann"');
+      expect(m).toContain('href="/u/bob"');
+    });
+  }
+  it("лише я — порожній стан; помилка — повідомлення, <details> лишається", async () => {
     state.friends = { items: [row("m", "me", "Я")], error: false };
-    expect(await SidebarFriends()).toBeNull();
+    const empty = await render(FriendsMenu({ placement: "sidebar" }));
+    expect(empty).toContain("Поки що тут нікого");
+    expect(empty).not.toContain('href="/u/');
     state.friends = { items: [], error: true };
-    expect(await render(SidebarFriends())).toContain("Друзі недоступні");
+    expect(await render(FriendsMenu({ placement: "sidebar" }))).toContain("Не вдалося завантажити список друзів");
     state.friends = { items: [row("a", "ann", "Анна")], error: false };
     state.meId = null;
-    expect(await render(SidebarFriends())).toContain("Друзі недоступні");
-  });
-  it("мобільні: лічильник без мене (сам список FriendsList показує «Ви» першим)", async () => {
-    const m = await render(MobileFriends());
-    expect(m).toContain("Друзі (2)");
-    expect(m).toContain('href="/u/ann"');
+    const noMe = await render(FriendsMenu({ placement: "header" }));
+    expect(noMe).toContain("Не вдалося завантажити список друзів");
+    expect(noMe).toMatch(/^<details/);
   });
 });
 

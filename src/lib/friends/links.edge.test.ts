@@ -49,8 +49,8 @@ describe("links (edge)", () => {
   it("група + друг + інші фільтри", () => {
     const base = friendCollectionHref("ann");
     const f = parseCollectionParams({});
-    expect(buildCollectionHref(base, { ...f, groupId: G })).toBe(`/u/ann/collection?group=${G}`);
-    const h = buildCollectionHref(base, { ...f, groupId: G, q: "a b", dup: true, page: 3 });
+    expect(buildCollectionHref(base, { ...f, groupIds: [G] })).toBe(`/u/ann/collection?group=${G}`);
+    const h = buildCollectionHref(base, { ...f, groupIds: [G], q: "a b", dup: true, page: 3 });
     expect(h.startsWith("/u/ann/collection?")).toBe(true);
     expect(h).not.toContain("//");
     const sp = new URL(h, "http://x").searchParams;
@@ -58,7 +58,7 @@ describe("links (edge)", () => {
     expect(sp.get("q")).toBe("a b");
     expect(sp.get("page")).toBe("3");
     // для себе база /cards
-    expect(buildCollectionHref(collectionHrefFor(true, "ann"), { ...f, groupId: G })).toBe(
+    expect(buildCollectionHref(collectionHrefFor(true, "ann"), { ...f, groupIds: [G] })).toBe(
       `/cards?group=${G}`,
     );
     // без фільтрів -> чиста база (без "?")

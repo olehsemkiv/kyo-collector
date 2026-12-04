@@ -4,6 +4,7 @@ import { cardSubtitle } from "@/lib/catalog/display";
 import type { CardListItem } from "@/lib/types/card";
 import type { CollectionStatus } from "@/lib/collection/status";
 import { canFeature } from "@/lib/collection/showcase";
+import { cardHref } from "@/lib/friends/links";
 import { AddToCollection } from "./add-to-collection";
 import { FeatureToggle } from "./feature-toggle";
 import { FeaturedBadge } from "./featured-badge";
@@ -26,9 +27,7 @@ export function CardTile({
   /** Зірочка вітрини: `toggle` — моя колекція (кнопка), `badge` — чужа (неклікабельна ★). */
   feature?: "toggle" | "badge";
 }) {
-  const href = fromUsername
-    ? `/cards/${card.id}?from=${encodeURIComponent(fromUsername)}`
-    : `/cards/${card.id}`;
+  const href = cardHref(card.id, fromUsername);
   // Статус на фото: у каталозі — «У колекції» для have; у колекції — лише «В дорозі»/«Wishlist».
   const photoStatus = catalogAction ? catalogAction.myStatus : card.status;
   const showStatus = photoStatus && (catalogAction || photoStatus !== "have");

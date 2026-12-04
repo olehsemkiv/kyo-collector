@@ -6,7 +6,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { pageTitleClasses } from "@/components/ui/page-header";
 import { Panel } from "@/components/ui/panel";
-import { buildCollectionHref, parseCollectionParams } from "@/lib/collection/params";
+import { collectionGroupHref } from "@/lib/collection/params";
+import { getGroupWithChildren } from "@/lib/catalog/queries";
 import { listAlbumStats, listMemberStats } from "@/lib/stats/queries";
 import {
   CARD_FORMS,
@@ -19,6 +20,7 @@ import {
   toSlices,
   totals,
 } from "@/lib/stats/slices";
+import { albumCoverMap, memberPhotoMap, withImages } from "@/lib/stats/thumbs";
 import { StatsBreakdown } from "./stats-breakdown";
 
 export async function GroupStatsView({
@@ -38,9 +40,10 @@ export async function GroupStatsView({
 }) {
   const isSolo = group.kind === "solo";
   const isOwner = owner === null;
-  const [albums, members] = await Promise.all([
+  const [albums, members, catalog] = await Promise.all([
     listAlbumStats(ownerId, group.id),
     listMemberStats(ownerId, group.id),
+    getGroupWithChildren(group.id),
   ]);
 
   const title = hideTitle ? null : <h1 className={pageTitleClasses}>{group.name}</h1>;
@@ -83,8 +86,11 @@ export async function GroupStatsView({
     );
   }
 
-  const albumAll = albumItems(albums.rows, group.id);
-  const memberAll = memberItems(members.rows);
+  const albumAll = withImages(
+    albumItems(albums.rows, group.id),
+    albumCoverMap(catalog?.albums ?? []),
+  );
+  const memberAll = withImages(memberItems(members.rows), memberPhotoMap(catalog?.members ?? []));
   const albumSlices = toSlices(bucketSlices(albumAll));
   const memberSlices = toSlices(
     bucketSlices(memberAll, {
@@ -105,10 +111,7 @@ export async function GroupStatsView({
             : `У ${owner?.display_name ?? "користувача"} ${cardsText} ${isSolo ? "цього виконавця" : "цієї групи"}${copiesText}`}
         </p>
         <ArrowLink
-          href={buildCollectionHref(collectionBasePath, {
-            ...parseCollectionParams({}),
-            groupId: group.id,
-          })}
+          href={collectionGroupHref(collectionBasePath, group.id)}
           className="text-sm"
         >
           {owner ? `Переглянути в колекції ${owner.display_name}` : "Переглянути в колекції"}
