@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSupabaseEnv } from "@/lib/supabase/env";
 import { validateProfileInput } from "@/lib/profile/validation";
 import { isOwnAvatarUrl } from "@/lib/profile/avatar";
+import { parseFavoritesInput } from "@/lib/profile/favorites";
 
 export type ProfileFormState = {
   status: "idle" | "success" | "error";
@@ -70,4 +71,53 @@ export async function updateAvatarUrl(
 
   revalidatePath("/", "layout");
   return { ok: true };
+}
+
+export type FavoritesFormState = {
+  status: "idle" | "success" | "error";
+  message?: string;
+};
+
+export async function updateFavorites(
+  _prev: FavoritesFormState,
+  formData: FormData,
+): Promise<FavoritesFormState> {
+  const user = await requireUser();
+
+  const parsed = parseFavoritesInput({
+    favoriteMemberId: String(formData.get("favoriteMemberId") ?? ""),
+    favoriteAlbumId: String(formData.get("favoriteAlbumId") ?? ""),
+  });
+  if (!parsed.ok) {
+    return {
+      status: "error",
+      message: parsed.errors.memberId ?? parsed.errors.albumId ?? "Некоректні дані",
+    };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({
+      favorite_member_id: parsed.data.memberId,
+      favorite_album_id: parsed.data.albumId,
+    })
+    .eq("id", user.id)
+    .select("id");
+
+  if (error) {
+    if (error.code === "23503") {
+      return {
+        status: "error",
+        message: "Учасницю або альбом не знайдено (можливо, їх видалили). Оберіть ще раз",
+      };
+    }
+    return { status: "error", message: "Не вдалося зберегти. Спробуйте ще раз." };
+  }
+  if (!data?.length) {
+    return { status: "error", message: "Не вдалося зберегти. Спробуйте ще раз." };
+  }
+
+  revalidatePath("/", "layout");
+  return { status: "success", message: "Збережено" };
 }

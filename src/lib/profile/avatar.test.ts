@@ -117,3 +117,29 @@ describe("avatarObjectPath / storagePathFromPublicUrl: додатково", () =
     expect(() => storagePathFromPublicUrl(pub("%E0%A4%A"))).not.toThrow();
   });
 });
+
+import { avatarSrcForSize, AVATAR_COMPRESSION_OPTIONS } from "./avatar";
+
+describe("avatarSrcForSize", () => {
+  const g = "https://lh3.googleusercontent.com/a/ACg8ocXYZ";
+  it("=s96-c -> =s640-c", () => expect(avatarSrcForSize(`${g}=s96-c`, 640)).toBe(`${g}=s640-c`));
+  it("=s96 без -c", () => expect(avatarSrcForSize(`${g}=s96`, 640)).toBe(`${g}=s640-c`));
+  it("без суфікса дописує", () => expect(avatarSrcForSize(g, 640)).toBe(`${g}=s640-c`));
+  it("Supabase URL без змін", () => {
+    const u = `${SB}/storage/v1/object/public/avatars/x/1.webp`;
+    expect(avatarSrcForSize(u, 640)).toBe(u);
+  });
+  it("http і сміття без змін", () => {
+    expect(avatarSrcForSize("http://lh3.googleusercontent.com/a/x=s96-c", 640)).toBe(
+      "http://lh3.googleusercontent.com/a/x=s96-c",
+    );
+    expect(avatarSrcForSize("nope", 640)).toBe("nope");
+  });
+});
+
+describe("AVATAR_COMPRESSION_OPTIONS", () => {
+  it("640px, до 0.2 МБ", () => {
+    expect(AVATAR_COMPRESSION_OPTIONS.maxWidthOrHeight).toBe(640);
+    expect(AVATAR_COMPRESSION_OPTIONS.maxSizeMB).toBe(0.2);
+  });
+});

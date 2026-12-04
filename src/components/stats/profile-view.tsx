@@ -1,33 +1,35 @@
 import Link from "next/link";
-import {
-  ChartPie,
-  Clock,
-  Copy,
-  GalleryVerticalEnd,
-  SquarePlus,
-  UsersRound,
-} from "lucide-react";
+import { ChartPie, Clock, GalleryVerticalEnd, SquarePlus } from "lucide-react";
 import { ArrowLink } from "@/components/ui/arrow-link";
-import { Avatar } from "@/components/avatar";
 import { CollectionGrid } from "@/components/collection/collection-grid";
+import { ProfileBanner } from "@/components/profile/profile-banner";
+import {
+  countAlbums,
+  ProfileSummaryStrip,
+} from "@/components/profile/profile-summary-strip";
 import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineAlert } from "@/components/ui/inline-alert";
-import { pageTitleClasses } from "@/components/ui/page-header";
+import { cn } from "@/components/ui/cn";
 import { Panel } from "@/components/ui/panel";
-import { StatTile } from "@/components/ui/stat-tile";
-import { friendCollectionHref, groupHref, groupsBaseHref } from "@/lib/friends/links";
-import { templatesBaseHref } from "@/lib/templates/links";
+import {
+  collectionHrefFor,
+  groupHref,
+  groupsBaseHref,
+} from "@/lib/friends/links";
 import type { RawSearchParams } from "@/lib/collection/params";
 import { listRecentCards, listShowcaseCards } from "@/lib/collection/queries";
 import { parseStatsParams, sanitizeStatsGroup } from "@/lib/stats/params";
-import { listAllAlbums, listAllMembers, listGroups } from "@/lib/catalog/queries";
+import {
+  listAllAlbums,
+  listAllMembers,
+  listGroups,
+} from "@/lib/catalog/queries";
+import { getProfileFavorites } from "@/lib/profile/queries";
 import { listAlbumStats } from "@/lib/stats/queries";
 import {
   albumItems,
   bucketSlices,
-  CARD_FORMS,
-  COPY_FORMS,
   GROUP_FORMS,
   groupItems,
   groupTotals,
@@ -52,52 +54,23 @@ export async function ProfileView({
   basePath: string;
   rawParams: RawSearchParams;
 }) {
-  const [stats, showcase, recent] = await Promise.all([
+  const [stats, showcase, recent, favorites] = await Promise.all([
     listAlbumStats(owner.id),
     listShowcaseCards(owner.id),
     listRecentCards(owner.id, 12),
+    getProfileFavorites(owner.id),
   ]);
   const fromUsername = isOwner ? undefined : owner.username;
 
   const all = totals(stats.rows);
   const groups = groupTotals(stats.rows);
-  const showTiles = !stats.error && stats.rows.length > 0;
-
   const header = (
-    <Panel
-      as="div"
-      className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between"
-    >
-      <div className="flex min-w-0 items-center gap-4">
-        <Avatar url={owner.avatar_url} name={owner.display_name} size={88} />
-        <div className="min-w-0 space-y-1">
-          <h1 className={pageTitleClasses}>{owner.display_name}</h1>
-          <p className="text-sm text-muted">@{owner.username}</p>
-        </div>
-      </div>
-      {showTiles && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <StatTile
-            icon={GalleryVerticalEnd}
-            value={all.cards}
-            label={plural(all.cards, CARD_FORMS)}
-          />
-          {all.copies !== all.cards && (
-            <StatTile icon={Copy} value={all.copies} label={plural(all.copies, COPY_FORMS)} />
-          )}
-          <StatTile
-            icon={UsersRound}
-            value={groups.length}
-            label={plural(groups.length, GROUP_FORMS)}
-          />
-        </div>
-      )}
-    </Panel>
+    <ProfileBanner owner={owner} isOwner={isOwner} favorites={favorites} />
   );
 
   if (stats.error) {
     return (
-      <div className="space-y-8">
+      <div className="space-y-6">
         {header}
         <InlineAlert tone="danger">
           Не вдалося завантажити статистику. Спробуйте оновити сторінку.
@@ -108,7 +81,7 @@ export async function ProfileView({
 
   if (all.cards === 0) {
     return (
-      <div className="space-y-8">
+      <div className="space-y-6">
         {header}
         {isOwner ? (
           <EmptyState
@@ -122,7 +95,10 @@ export async function ProfileView({
             }
           />
         ) : (
-          <EmptyState icon={GalleryVerticalEnd} title={`У ${owner.display_name} ще немає карток`} />
+          <EmptyState
+            icon={GalleryVerticalEnd}
+            title={`У ${owner.display_name} ще немає карток`}
+          />
         )}
       </div>
     );
@@ -140,67 +116,95 @@ export async function ProfileView({
   const imagePaths = groupId
     ? albumCoverMap(await listAllAlbums())
     : await (async () => {
-        const [catalogGroups, catalogMembers, catalogAlbums] = await Promise.all([
-          listGroups(),
-          listAllMembers(),
-          listAllAlbums(),
-        ]);
-        return groupImageMap(catalogGroups, catalogMembers, catalogAlbums, stats.rows);
+        const [catalogGroups, catalogMembers, catalogAlbums] =
+          await Promise.all([listGroups(), listAllMembers(), listAllAlbums()]);
+        return groupImageMap(
+          catalogGroups,
+          catalogMembers,
+          catalogAlbums,
+          stats.rows,
+        );
       })();
-  const items = withImages(groupId ? albumItems(stats.rows, groupId) : groupItems(groups), imagePaths);
+  const items = withImages(
+    groupId ? albumItems(stats.rows, groupId) : groupItems(groups),
+    imagePaths,
+  );
   const slices = toSlices(
     bucketSlices(
       items,
-      groupId ? {} : { otherLabel: (k) => `Інші (${k} ${plural(k, GROUP_FORMS)})` },
+      groupId
+        ? {}
+        : { otherLabel: (k) => `Інші (${k} ${plural(k, GROUP_FORMS)})` },
     ),
   );
 
+  const collectionHref = collectionHrefFor(isOwner, owner.username);
+  // Правої колонки немає лише в друга без вітрини: тоді діаграма на всю ширину.
+  const hasShowcase = showcase.error || showcase.items.length > 0 || isOwner;
+
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {header}
 
-      <Panel
-        icon={ChartPie}
-        title={groupId ? "Колекція за альбомами" : "Колекція за групами"}
-      >
-        <div className="space-y-5">
-          <div className="flex flex-wrap gap-x-4 gap-y-1">
-            {groupId && <ArrowLink href={groupHref(groupsBase, groupId)}>Сторінка групи</ArrowLink>}
-            <ArrowLink href={groupsBase}>Усі гурти</ArrowLink>
-            <ArrowLink href={templatesBaseHref(isOwner ? null : owner.username)}>
-              Темплейти
-            </ArrowLink>
-          </div>
-          <GroupSwitcher
-            basePath={basePath}
-            groups={groups}
-            activeGroupId={groupId}
-            totalCards={all.cards}
-          />
-          <StatsBreakdown
-            title={groupName ?? "Усі групи"}
-            headingLevel={3}
-            slices={slices}
-            items={items}
-            total={totals(items)}
-            showGroupColumn={false}
-            unitLabel={groupId ? "альбомами" : "групами"}
-          />
-        </div>
-      </Panel>
-
-      <ShowcaseSection
-        items={showcase.items}
-        error={showcase.error}
-        isOwner={isOwner}
+      <ProfileSummaryStrip
+        recent={recent.items}
+        cards={all.cards}
+        copies={all.copies}
+        groups={groups.length}
+        albums={countAlbums(stats.rows)}
+        collectionHref={collectionHref}
         fromUsername={fromUsername}
       />
+
+      <div
+        className={cn(
+          "grid gap-6",
+          hasShowcase && "xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start",
+        )}
+      >
+        <Panel
+          icon={ChartPie}
+          title={groupId ? "Колекція за альбомами" : "Колекція за групами"}
+        >
+          <div className="space-y-5">
+            {groupId && (
+              <div>
+                <ArrowLink href={groupHref(groupsBase, groupId)}>
+                  Сторінка групи
+                </ArrowLink>
+              </div>
+            )}
+            <GroupSwitcher
+              basePath={basePath}
+              groups={groups}
+              activeGroupId={groupId}
+              totalCards={all.cards}
+            />
+            <StatsBreakdown
+              title={groupName ?? "Усі групи"}
+              headingLevel={3}
+              slices={slices}
+              items={items}
+              total={totals(items)}
+              showGroupColumn={false}
+              unitLabel={groupId ? "альбомами" : "групами"}
+            />
+          </div>
+        </Panel>
+
+        <ShowcaseSection
+          items={showcase.items}
+          error={showcase.error}
+          isOwner={isOwner}
+          fromUsername={fromUsername}
+        />
+      </div>
 
       <Panel
         icon={Clock}
         title="Останні додані"
         action={{
-          href: isOwner ? "/cards" : friendCollectionHref(owner.username),
+          href: collectionHref,
           label: "Уся колекція",
         }}
       >

@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "./cn";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "glass";
 export type ButtonSize = "sm" | "md";
 
 const base =
@@ -17,6 +17,9 @@ const variants: Record<ButtonVariant, string> = {
   secondary:
     "border border-line-strong bg-surface-2 text-fg not-disabled:hover:bg-line not-disabled:active:translate-y-px",
   ghost: "text-muted not-disabled:hover:bg-surface-2 not-disabled:hover:text-fg",
+  /** Лише для банера профілю (токени hero-*). */
+  glass:
+    "border border-hero-line bg-hero-fg/10 text-hero-fg not-disabled:hover:bg-hero-fg/20 not-disabled:active:translate-y-px",
   danger:
     "bg-danger-soft text-danger-ink border border-danger/40 not-disabled:hover:bg-danger not-disabled:hover:text-on-danger not-disabled:active:translate-y-px",
 };

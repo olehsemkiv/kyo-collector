@@ -99,7 +99,7 @@ export type SetFeaturedResult =
   | { ok: true; featured: boolean }
   | { ok: false; message: string };
 
-/** Зірочка: додати/прибрати картку з вітрини (лише «В наявності», до 12 — перевіряє тригер БД). */
+/** Зірочка: додати/прибрати картку з вітрини (лише «В наявності», до 4 — перевіряє тригер БД). */
 export async function setCardFeatured(
   cardId: string,
   featured: boolean,

@@ -5,7 +5,7 @@ import type { CardListItem } from "@/lib/types/card";
 import { ShowcaseEmpty } from "./showcase-empty";
 import { ShowcaseStage } from "./showcase-stage";
 
-/** Вітрина профілю: до 12 карток із зірочкою. Порожню вітрину друга не показуємо. */
+/** Вітрина профілю: до 4 карток із зірочкою. Порожню вітрину друга не показуємо. */
 export function ShowcaseSection({
   items,
   error,

@@ -12,9 +12,9 @@ describe("showcase", () => {
   });
 
   it("SHOWCASE_LIMIT збігається з міграцією", () => {
-    expect(SHOWCASE_LIMIT).toBe(12);
+    expect(SHOWCASE_LIMIT).toBe(4);
     const sql = readFileSync(
-      join(process.cwd(), "supabase/migrations/20261212000000_showcase.sql"),
+      join(process.cwd(), "supabase/migrations/20261216000000_profile_rework.sql"),
       "utf8",
     );
     expect(sql).toMatch(new RegExp(`>= ${SHOWCASE_LIMIT}\\b`));

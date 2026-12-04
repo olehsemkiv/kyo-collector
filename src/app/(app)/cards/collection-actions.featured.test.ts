@@ -79,7 +79,7 @@ describe("setCardFeatured", () => {
     result = { data: null, error: { code: "23514", message: "kyo:featured_limit" } };
     expect(await setCardFeatured(ID, true)).toEqual({
       ok: false,
-      message: "У вітрині вже 12 карток. Спершу приберіть одну",
+      message: "У вітрині вже 4 картки. Спершу приберіть одну",
     });
     expect(revalidatePath).not.toHaveBeenCalled();
   });

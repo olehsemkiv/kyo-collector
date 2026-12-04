@@ -6,91 +6,62 @@ import { showcaseLayout, showcaseTilt } from "./showcase-layout";
 const source = readFileSync(join(process.cwd(), "src/lib/collection/showcase-layout.ts"), "utf8");
 
 describe("showcaseLayout: режим", () => {
-  it("1 -> solo, 2..4 -> row, 5..12 -> grid", () => {
-    expect(showcaseLayout(1).mode).toBe("solo");
-    for (const n of [2, 3, 4]) expect(showcaseLayout(n).mode, String(n)).toBe("row");
-    for (let n = 5; n <= 12; n++) expect(showcaseLayout(n).mode, String(n)).toBe("grid");
-  });
-
-  it("поза межами не падає: 0 -> solo, >12 -> як 12", () => {
+  it("0/1 -> solo, 2 -> pair, 3 -> trio, 4 -> quad", () => {
     expect(showcaseLayout(0).mode).toBe("solo");
-    expect(showcaseLayout(-3).mode).toBe("solo");
-    expect(showcaseLayout(Number.NaN).mode).toBe("solo");
-    expect(showcaseLayout(13)).toEqual(showcaseLayout(12));
-    expect(showcaseLayout(99)).toEqual(showcaseLayout(12));
-  });
-});
-
-describe("showcaseLayout: колонки десктопа", () => {
-  const cols: Record<number, string> = {
-    5: "@3xl:grid-cols-4",
-    6: "@3xl:grid-cols-5",
-    7: "@3xl:grid-cols-5",
-    8: "@3xl:grid-cols-6",
-    9: "@3xl:grid-cols-6",
-    10: "@3xl:grid-cols-5",
-    11: "@3xl:grid-cols-5",
-    12: "@3xl:grid-cols-5",
-  };
-  for (const [n, cls] of Object.entries(cols)) {
-    it(`${n} карток -> ${cls}`, () => {
-      const l = showcaseLayout(Number(n));
-      expect(l.outerClass.split(" ")).toContain(cls);
-      expect(l.outerClass.split(" ")).toContain("@xl:grid-cols-4");
-      expect(l.outerClass).not.toMatch(/@3xl:grid-cols-4 @3xl:grid-cols-4|@xl:grid-cols-4 @xl:grid-cols-4/);
-    });
-  }
-
-  it("головна в сітці займає 2×2 від @xl", () => {
-    const hero = showcaseLayout(9).heroClass;
-    expect(hero).toContain("@xl:col-span-2 @xl:row-span-2");
-    expect(showcaseLayout(9).itemClass).not.toContain("col-span");
-  });
-});
-
-describe("showcaseLayout: телефон", () => {
-  it("grid: на телефоні колонка (головна окремо), від @xl — сітка; обидва <ul> стають contents", () => {
-    const l = showcaseLayout(8);
-    expect(l.outerClass).toContain("flex-col");
-    expect(l.outerClass).toContain("@xl:grid");
-    expect(l.listClass).toBe("contents");
-    expect(l.restListClass).toContain("@xl:contents");
+    expect(showcaseLayout(1).mode).toBe("solo");
+    expect(showcaseLayout(2).mode).toBe("pair");
+    expect(showcaseLayout(3).mode).toBe("trio");
+    expect(showcaseLayout(4).mode).toBe("quad");
   });
 
-  it("стрічка решти: прокрутка зі snap лише на телефоні, запас знизу для ореолу", () => {
-    const { restListClass } = showcaseLayout(8);
-    for (const c of ["overflow-x-auto", "snap-x", "snap-mandatory", "-mx-5", "px-5", "pb-10"]) {
-      expect(restListClass.split(" "), c).toContain(c);
+  it("поза межами затискається: >4 як 4, від'ємні/NaN як 0", () => {
+    for (const v of [-1, -3, Number.NaN, Number.NEGATIVE_INFINITY, 0.9]) {
+      expect(showcaseLayout(v), String(v)).toEqual(showcaseLayout(0));
     }
+    for (const v of [5, 12, 99, Number.POSITIVE_INFINITY]) {
+      expect(showcaseLayout(v), String(v)).toEqual(showcaseLayout(4));
+    }
+    expect(showcaseLayout(4.9)).toEqual(showcaseLayout(4));
   });
 
-  it("solo й row не прокручуються й без другого списку", () => {
-    for (const n of [1, 2, 4]) {
+  it("чиста функція", () => {
+    for (let n = 0; n <= 5; n++) expect(showcaseLayout(n)).toEqual(showcaseLayout(n));
+  });
+});
+
+describe("showcaseLayout: вузька колонка", () => {
+  it("2, 3, 4 карток -> grid-cols-2 у вузькому режимі, ряд від @xl", () => {
+    for (const n of [2, 3, 4]) {
       const l = showcaseLayout(n);
-      expect(l.listClass).not.toContain("overflow-x-auto");
-      expect(l.restListClass).toBe("");
+      expect(l.listClass.split(" "), String(n)).toContain("grid-cols-2");
+      expect(l.listClass.split(" ")).toContain("@xl:flex");
     }
-    expect(showcaseLayout(3).listClass).toContain("flex-wrap");
   });
 
-  it("головна не в стрічці (без snap-start), решта в стрічці зі snap-start", () => {
-    const l = showcaseLayout(6);
-    expect(l.heroClass).not.toContain("snap-start");
-    expect(l.itemClass).toContain("snap-start");
+  it("trio: головна на всю ширину зверху (col-span-2)", () => {
+    expect(showcaseLayout(3).heroClass.split(" ")).toContain("col-span-2");
+    expect(showcaseLayout(3).itemClass).not.toContain("col-span");
+  });
+
+  it("solo без сітки", () => {
+    const l = showcaseLayout(1);
+    expect(`${l.listClass} ${l.heroClass}`).not.toMatch(/grid-cols|col-span/);
   });
 });
 
 describe("showcaseLayout: літерали", () => {
-  it("усі класи колонок присутні у вихідному тексті (Tailwind їх згенерує)", () => {
-    for (const c of ["@3xl:grid-cols-4", "@3xl:grid-cols-5", "@3xl:grid-cols-6", "@xl:grid-cols-4"]) {
-      expect(source).toContain(c);
-    }
-    for (let n = 1; n <= 12; n++) {
+  it("класи колонок присутні у вихідному тексті (Tailwind їх згенерує)", () => {
+    for (let n = 0; n <= 4; n++) {
       const l = showcaseLayout(n);
-      for (const cls of `${l.outerClass} ${l.listClass} ${l.restListClass} ${l.heroClass} ${l.itemClass}`.split(" ")) {
-        if (cls.includes("grid-cols-")) expect(source, cls).toContain(cls);
+      for (const cls of `${l.listClass} ${l.heroClass} ${l.itemClass}`.split(" ")) {
+        if (cls.includes("grid-cols-") || cls.includes("col-span")) expect(source, cls).toContain(cls);
       }
     }
+  });
+
+  it("більше немає режиму grid і стрічки", () => {
+    expect(source).not.toContain("restListClass");
+    expect(source).not.toContain("snap-x");
   });
 });
 

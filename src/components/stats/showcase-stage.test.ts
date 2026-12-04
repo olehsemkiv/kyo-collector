@@ -30,16 +30,16 @@ const render = (n: number, isOwner: boolean, fromUsername?: string) =>
   renderToStaticMarkup(createElement(ShowcaseStage, { items: cards(n), isOwner, fromUsername }));
 
 describe("ShowcaseStage", () => {
-  it("12 карток -> 12 <li>, лише перша data-hero", () => {
-    const html = render(12, true);
-    expect(html.match(/<li[\s>]/g)).toHaveLength(12);
+  it("4 картки -> 4 <li>, лише перша data-hero", () => {
+    const html = render(4, true);
+    expect(html.match(/<li[\s>]/g)).toHaveLength(4);
     expect(html.match(/data-hero/g)).toHaveLength(1);
     expect(html.indexOf("data-hero")).toBeLessThan(html.indexOf("card-1"));
   });
 
   it("власник бачить зірочки, друг — ні (і жодного бейджа «У вітрині»)", () => {
-    expect(render(12, true).match(/data-toggle/g)).toHaveLength(12);
-    const friend = render(12, false, "bob");
+    expect(render(4, true).match(/data-toggle/g)).toHaveLength(4);
+    const friend = render(4, false, "bob");
     expect(friend).not.toContain("data-toggle");
     expect(friend).not.toContain("У вітрині");
   });
@@ -70,16 +70,11 @@ describe("ShowcaseStage", () => {
     expect(html).toContain(">Вітрина</h2>");
   });
 
-  it("5+ карток: головна в окремому <ul>, решта у стрічці другого <ul>; до 4 — один <ul>", () => {
-    const grid = render(8, false);
-    const uls = grid.match(/<ul\b[^>]*>[\s\S]*?<\/ul>/g) ?? [];
-    expect(uls).toHaveLength(2);
-    expect(uls[0]!.match(/<li[\s>]/g)).toHaveLength(1);
-    expect(uls[0]!).toContain("data-hero");
-    expect(uls[1]!.match(/<li[\s>]/g)).toHaveLength(7);
-    expect(uls[1]!).toContain("overflow-x-auto");
-    expect(render(4, false).match(/<ul\b/g)).toHaveLength(1);
-    expect(render(1, false).match(/<ul\b/g)).toHaveLength(1);
+  it("завжди один <ul> з aria-label", () => {
+    for (const n of [1, 2, 3, 4]) {
+      expect(render(n, false).match(/<ul[ >]/g), String(n)).toHaveLength(1);
+    }
+    expect(render(4, false)).not.toContain("overflow-x-auto");
   });
 
   it("<li> статичний, підйом на внутрішньому .stage-lift", () => {
@@ -87,9 +82,9 @@ describe("ShowcaseStage", () => {
     expect(html.match(/class="stage-lift /g)).toHaveLength(2);
   });
 
-  it("лічильник N / 12 лише у власника", () => {
-    expect(render(3, true)).toContain("3 / 12");
-    expect(render(3, false)).not.toContain("/ 12");
+  it("лічильник N / 4 лише у власника", () => {
+    expect(render(3, true)).toContain("3 / 4");
+    expect(render(3, false)).not.toContain("/ 4");
   });
 
   it("нахил --tilt є, головна має holo-idle, решта — ні", () => {
@@ -100,7 +95,7 @@ describe("ShowcaseStage", () => {
   });
 
   it("зірочка не всередині <a>", () => {
-    const html = render(12, true);
+    const html = render(4, true);
     for (const a of html.match(/<a\b[\s\S]*?<\/a>/g) ?? []) expect(a).not.toContain("data-toggle");
   });
 });
@@ -114,6 +109,7 @@ describe("ShowcaseEmpty", () => {
     expect(html).toContain('aria-hidden="true"');
     expect(html).toContain("border-dashed");
     expect(html).toContain("Остання");
+    expect(html).toContain("до 4 карток");
     expect(html).not.toContain("Перша");
     expect(html.replace(/motion-safe:-?rotate-6/g, "")).not.toContain("rotate-6");
   });

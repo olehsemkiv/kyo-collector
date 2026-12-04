@@ -75,7 +75,7 @@ describe("cardErrorMessage: каталог і колекція (етап C)", ()
   it("вітрина: ліміт і не-have", () => {
     expect(
       cardErrorMessage("feature", { code: "23514", message: "kyo:featured_limit" }).message,
-    ).toBe("У вітрині вже 12 карток. Спершу приберіть одну");
+    ).toBe("У вітрині вже 4 картки. Спершу приберіть одну");
     expect(
       cardErrorMessage("feature", { code: "23514", message: "kyo:featured_not_have" }).message,
     ).toBe("У вітрину можна додати лише картку «В наявності»");

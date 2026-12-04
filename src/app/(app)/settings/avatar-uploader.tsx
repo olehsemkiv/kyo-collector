@@ -83,6 +83,7 @@ export function AvatarUploader({ profile }: { profile: Profile }) {
             className="sr-only"
           />
         </label>
+        <p className="text-xs text-muted">Для профілю краще фото від 600 px</p>
         {error && <InlineAlert tone="danger">{error}</InlineAlert>}
       </div>
     </div>

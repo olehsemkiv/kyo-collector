@@ -39,14 +39,14 @@ describe("ShowcaseSection (справжні дочірні компоненти)
   it("власник без карток -> ShowcaseEmpty з посиланням на /cards, без зірочок і сцени-списку", () => {
     const html = render(0, true);
     expect(html).toContain('href="/cards"');
-    expect(html).toContain("0 / 12");
+    expect(html).toContain("0 / 4");
     expect(html).not.toContain("<li");
     expect(html).not.toContain("data-toggle");
   });
   it("друг із картками: без зірочок, усі посилання з ?from=, без лічильника", () => {
     const html = render(3, false, "bob");
     expect(html).not.toContain("data-toggle");
-    expect(html).not.toContain("/ 12");
+    expect(html).not.toContain("/ 4");
     for (let i = 0; i < 3; i++) expect(html).toContain(`href="/cards/c${i}?from=bob"`);
   });
   it("власник: зірочки, посилання без ?from=", () => {

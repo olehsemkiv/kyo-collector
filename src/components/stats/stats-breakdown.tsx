@@ -44,7 +44,7 @@ export function StatsBreakdown({
   return (
     <section className="min-w-0 space-y-4">
       <Heading className="text-base font-semibold text-fg">{title}</Heading>
-      <figure className="m-0 flex flex-col gap-6 sm:flex-row sm:items-start">
+      <figure className="m-0 flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-8">
         <figcaption className="sr-only">
           Розподіл {total.cards} {plural(total.cards, CARD_FORMS_GEN)} за {unitLabel}
         </figcaption>
@@ -55,20 +55,31 @@ export function StatsBreakdown({
           centerCaption={plural(total.cards, CARD_FORMS)}
           describedBy={legendId}
         />
-        <ol id={legendId} className="min-w-0 flex-1 space-y-1.5 text-sm">
+        <ol id={legendId} className="w-full min-w-0 max-w-md flex-1 space-y-3 text-sm">
           {slices.map((s) => (
-            <li key={s.key} className="flex items-baseline gap-2">
-              <span
-                aria-hidden="true"
-                className="inline-block size-2.5 shrink-0 translate-y-px rounded-full"
-                style={{ backgroundColor: s.color }}
-              />
-              <span className="min-w-0 flex-1 break-words text-fg">
-                {s.label}
-                {s.sublabel && <span className="text-xs text-muted"> · {s.sublabel}</span>}
-              </span>
-              <span className="tabular-nums text-fg">{s.cards}</span>
-              <span className="w-10 text-right tabular-nums text-muted">{s.percentLabel}</span>
+            <li key={s.key}>
+              <div className="flex items-baseline gap-2">
+                <span
+                  aria-hidden="true"
+                  className="inline-block size-2.5 shrink-0 translate-y-px rounded-full"
+                  style={{ backgroundColor: s.color }}
+                />
+                <span className="min-w-0 flex-1 truncate font-medium text-fg" title={s.label}>
+                  {s.label}
+                  {s.sublabel && <span className="text-xs font-normal text-muted"> · {s.sublabel}</span>}
+                </span>
+                <span className="font-semibold tabular-nums text-fg">{s.cards}</span>
+                <span className="w-10 text-right text-xs tabular-nums text-muted">{s.percentLabel}</span>
+              </div>
+              <div aria-hidden="true" className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2">
+                <div
+                  className="h-full rounded-full"
+                  style={{
+                    width: `${total.cards > 0 ? Math.max(2, (s.cards / total.cards) * 100) : 0}%`,
+                    backgroundColor: s.color,
+                  }}
+                />
+              </div>
             </li>
           ))}
         </ol>

@@ -7,9 +7,9 @@ import { cn } from "@/components/ui/cn";
 import { SHOWCASE_LIMIT } from "@/lib/collection/showcase";
 
 const SILHOUETTES = [
-  "motion-safe:-rotate-6 w-20 sm:w-24",
-  "w-24 sm:w-32 -translate-y-2",
-  "motion-safe:rotate-6 w-20 sm:w-24",
+  "motion-safe:-rotate-6 w-16 @xl:w-20",
+  "w-[4.5rem] @xl:w-24 -translate-y-2",
+  "motion-safe:rotate-6 w-16 @xl:w-20",
 ] as const;
 
 /** «Порожня сцена» власника: запрошення обрати картки, а не помилка-порожнеча. */
@@ -20,8 +20,8 @@ export function ShowcaseEmpty() {
       aria-labelledby={headingId}
       className="@container stage-bg overflow-hidden rounded-panel"
     >
-      <div className="p-5 @3xl:p-8">
-        <div className="mb-6 flex items-center gap-3">
+      <div className="p-4 @xl:p-6">
+        <div className="mb-4 flex items-center gap-3">
           <IconTile icon={Star} size="sm" />
           <h2 id={headingId} className="text-base font-semibold text-stage-fg">
             Вітрина
@@ -30,10 +30,10 @@ export function ShowcaseEmpty() {
             0 / {SHOWCASE_LIMIT}
           </span>
         </div>
-        <div className="flex flex-col items-center gap-5 py-4 text-center">
+        <div className="flex flex-col items-center gap-4 py-2 text-center">
           <div
             aria-hidden="true"
-            className="flex items-end justify-center gap-4"
+            className="flex items-end justify-center gap-3"
           >
             {SILHOUETTES.map((cls) => (
               <span
@@ -46,7 +46,7 @@ export function ShowcaseEmpty() {
             ))}
           </div>
           <div className="max-w-md space-y-1.5">
-            <h3 className="text-lg font-semibold text-stage-fg">
+            <h3 className="text-base font-semibold text-stage-fg">
               Тут стоятимуть ваші найкращі картки
             </h3>
             <p className="text-sm text-stage-muted">

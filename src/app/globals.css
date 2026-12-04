@@ -81,6 +81,17 @@
   --holo-3: #ff8a7a;
   --holo-shine: rgb(255 255 255 / 0.4);
 
+  /* Банер профілю (етап 18): темний в обох темах, як --photo-* і --holo-*, бо лежить на розмитій обкладинці */
+  --hero-a: #0a1a1a;
+  --hero-b: #1e0f16;
+  --hero-glow: #0f3b38;
+  --hero-scrim: rgb(9 9 12 / 0.78);
+  --hero-scrim-edge: rgb(9 9 12 / 0.35);
+  --hero-fg: #f3f3f6;
+  --hero-muted: #c4c4d0;
+  --hero-line: #3a5552;
+  --hero-focus: #2dd4bf;
+
   /* Тіні: у темній темі глибину дають поверхні й рамки, тож тінь плитки вимкнена */
   --shadow-lift-color: light-dark(rgb(22 22 40 / 0.28), transparent);
   --shadow-pop-color: light-dark(rgb(22 22 40 / 0.3), rgb(0 0 0 / 0.9));
@@ -167,6 +178,10 @@
   --color-stage-line: var(--stage-line);
   --color-stage-ring: var(--stage-ring);
 
+  --color-hero-fg: var(--hero-fg);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-line: var(--hero-line);
+
   --font-sans: var(--font-onest), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-unbounded), var(--font-onest), ui-sans-serif, system-ui, sans-serif;
 
@@ -249,6 +264,18 @@
     radial-gradient(55% 65% at 92% 100%, var(--stage-glow-2), transparent 70%),
     linear-gradient(135deg, var(--stage-a), var(--stage-b));
   border: 1px solid var(--stage-line);
+}
+
+/* Банер профілю (етап 18): градієнт-запас (без обкладинки) і скрим поверх розмитої обкладинки. */
+@utility hero-bg {
+  background-image:
+    radial-gradient(55% 90% at 18% 20%, var(--hero-glow), transparent 70%),
+    linear-gradient(135deg, var(--hero-a), var(--hero-b));
+}
+@utility hero-scrim {
+  background-image:
+    linear-gradient(90deg, var(--hero-scrim-edge), transparent 70%),
+    linear-gradient(var(--hero-scrim), var(--hero-scrim));
 }
 
 /* Ореол під фото: окремий шар, змінює лише opacity. */

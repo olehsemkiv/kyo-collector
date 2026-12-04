@@ -8,8 +8,8 @@ import { ShowcaseCard } from "./showcase-card";
 import { ShowcaseTilt } from "./showcase-tilt";
 
 /**
- * Вітрина-«сцена»: єдине гучне місце профілю. Картки стоять на градієнтній сцені аква + корал,
- * перша (остання позначена зірочкою) — головна, більша за решту.
+ * Компактна вітрина-«сцена» (до 4 карток). Картки стоять на градієнтній сцені аква + корал,
+ * перша (остання позначена зірочкою) — головна, підкреслена голограмою.
  */
 export function ShowcaseStage({
   items,
@@ -32,17 +32,14 @@ export function ShowcaseStage({
       isOwner={isOwner}
     />
   );
-  const split = layout.mode === "grid";
-  const first = split ? items.slice(0, 1) : items;
-  const rest = split ? items.slice(1) : [];
   return (
     <section
       aria-labelledby={headingId}
       className="@container stage-bg overflow-hidden rounded-panel"
     >
-      {/* Падинг — на внутрішньому блоці, бо @container не може стилізувати сам себе; p-5 синхронний із -mx-5 стрічки. */}
-      <div className="p-5 @3xl:p-8">
-        <div className="mb-6 flex items-center gap-3">
+      {/* Падинг — на внутрішньому блоці, бо @container не може стилізувати сам себе. */}
+      <div className="p-4 @xl:p-6">
+        <div className="mb-4 flex items-center gap-3">
           <IconTile icon={Star} size="sm" />
           <h2 id={headingId} className="text-base font-semibold text-stage-fg">
             Вітрина
@@ -53,23 +50,14 @@ export function ShowcaseStage({
             </span>
           )}
         </div>
-        <ShowcaseTilt className={layout.outerClass}>
+        <ShowcaseTilt>
           <ul
             role="list"
             aria-label="Картки у вітрині"
             className={layout.listClass}
           >
-            {first.map((c, i) => card(c, i))}
+            {items.map((c, i) => card(c, i))}
           </ul>
-          {rest.length > 0 && (
-            <ul
-              role="list"
-              aria-label="Решта карток вітрини"
-              className={layout.restListClass}
-            >
-              {rest.map((c, i) => card(c, i + 1))}
-            </ul>
-          )}
         </ShowcaseTilt>
       </div>
     </section>

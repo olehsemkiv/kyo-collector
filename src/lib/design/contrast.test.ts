@@ -114,3 +114,41 @@ describe("progress-fill", () => {
     }
   });
 });
+
+// Банер профілю: токени не залежать від теми (звичайний hex у :root).
+const hero = new Map<string, string>();
+for (const m of css.matchAll(/--(hero-[\w-]+):\s*(#[0-9a-fA-F]{6})\s*;/g)) hero.set(m[1], m[2]);
+
+describe("банер профілю (--hero-*)", () => {
+  const bgs = ["hero-a", "hero-b", "hero-glow"];
+  it("усі токени є", () => {
+    for (const t of ["hero-a", "hero-b", "hero-glow", "hero-fg", "hero-muted", "hero-line", "hero-focus"]) {
+      expect(hero.has(t), t).toBe(true);
+    }
+  });
+  for (const bg of bgs) {
+    it(`--hero-fg і --hero-muted на --${bg} ≥ 4.5`, () => {
+      expect(contrast(hero.get("hero-fg")!, hero.get(bg)!)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(hero.get("hero-muted")!, hero.get(bg)!)).toBeGreaterThanOrEqual(4.5);
+    });
+  }
+  it("--hero-fg і --hero-muted на найгіршому композиті скриму поверх білого ≥ 4.5", () => {
+    const m = css.match(/--hero-scrim:\s*rgb\(\s*(\d+)\s+(\d+)\s+(\d+)\s*\/\s*([\d.]+)\s*\)/);
+    expect(m).toBeTruthy();
+    const alpha = Number(m![4]);
+    const mix = [m![1], m![2], m![3]]
+      .map((c) => Math.round(Number(c) * alpha + 255 * (1 - alpha)))
+      .map((v) => v.toString(16).padStart(2, "0"))
+      .join("");
+    const worst = `#${mix}`;
+    expect(contrast(hero.get("hero-fg")!, worst)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(hero.get("hero-muted")!, worst)).toBeGreaterThanOrEqual(4.5);
+  });
+  it("--hero-line ≥ 1.4 до --hero-a (декоративна межа)", () =>
+    expect(contrast(hero.get("hero-line")!, hero.get("hero-a")!)).toBeGreaterThanOrEqual(1.4));
+  it("фокус на банері ≥ 3 до --hero-a і --hero-b", () => {
+    for (const bg of ["hero-a", "hero-b"]) {
+      expect(contrast(hero.get("hero-focus")!, hero.get(bg)!)).toBeGreaterThanOrEqual(3);
+    }
+  });
+});

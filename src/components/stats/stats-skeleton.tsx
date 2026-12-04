@@ -20,17 +20,24 @@ function PanelSkeleton({ children }: { children: React.ReactNode }) {
 
 export function ProfileSkeleton() {
   return (
-    <div className="space-y-8">
-      <PanelSkeleton>
-        <div className="flex items-center gap-4">
-          <Skeleton className="size-22 rounded-full" />
-          <Skeleton className="h-12 w-56" />
+    <div className="space-y-6">
+      <div className="flex flex-col items-center gap-5 rounded-panel border border-line bg-surface p-5 md:min-h-[296px] md:flex-row md:items-stretch md:gap-8 md:p-8">
+        <Skeleton className="aspect-[5/7] w-33 shrink-0 rounded-tile md:w-40 xl:w-50" />
+        <div className="w-full flex-1 space-y-4">
+          <Skeleton className="h-6 w-40" />
+          <Skeleton className="h-14 w-full max-w-md" />
+          <Skeleton className="h-8 w-72 max-w-full" />
+          <Skeleton className="h-11 w-full max-w-sm" />
         </div>
-      </PanelSkeleton>
-      <PanelSkeleton>
-        <Skeleton className="h-6 w-48" />
-        <ChartSkeleton />
-      </PanelSkeleton>
+      </div>
+      <Skeleton className="h-20 rounded-panel" />
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
+        <PanelSkeleton>
+          <Skeleton className="h-6 w-48" />
+          <ChartSkeleton />
+        </PanelSkeleton>
+        <Skeleton className="h-96 rounded-panel" />
+      </div>
       <PanelSkeleton>
         <Skeleton className="h-6 w-40" />
         <CardGridSkeleton count={12} />

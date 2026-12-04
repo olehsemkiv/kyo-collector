@@ -1,8 +1,8 @@
 export const AVATAR_BUCKET = "avatars";
 
 export const AVATAR_COMPRESSION_OPTIONS = {
-  maxSizeMB: 0.1,
-  maxWidthOrHeight: 256,
+  maxSizeMB: 0.2,
+  maxWidthOrHeight: 640,
   fileType: "image/webp",
   useWebWorker: false,
 };
@@ -76,4 +76,21 @@ export function isRenderableAvatarUrl(
   } catch {
     return false;
   }
+}
+
+/**
+ * URL аватара під потрібний розмір. Google (`lh3.googleusercontent.com/...=s96-c`) віддає будь-який
+ * розмір через суфікс `=s{px}-c`; решта URL (Supabase Storage, сміття) без змін.
+ */
+export function avatarSrcForSize(url: string, px: number): string {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return url;
+  }
+  if (parsed.protocol !== "https:" || parsed.hostname !== "lh3.googleusercontent.com") return url;
+  const size = `=s${Math.max(16, Math.round(px))}-c`;
+  parsed.pathname = `${parsed.pathname.replace(/=s\d+(-c)?$/, "")}${size}`;
+  return parsed.toString();
 }

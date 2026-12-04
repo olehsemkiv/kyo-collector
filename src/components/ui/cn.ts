@@ -44,6 +44,9 @@ const COLOR_TOKENS = [
   "stage-muted",
   "stage-line",
   "stage-ring",
+  "hero-fg",
+  "hero-muted",
+  "hero-line",
 ];
 
 const twMerge = extendTailwindMerge({
