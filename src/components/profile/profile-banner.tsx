@@ -35,7 +35,6 @@ export function ProfileBanner({
   const coverSrc =
     cover && supabaseUrl && isCatalogPath(cover) ? catalogPublicUrl(supabaseUrl, cover) : null;
   const username = isOwner ? null : owner.username;
-  const since = new Date(owner.created_at).getUTCFullYear();
 
   const actions: { href: string; label: string; icon: typeof UsersRound; variant: ButtonVariant }[] = [
     { href: collectionHrefFor(isOwner, owner.username), label: "Колекція", icon: GalleryVerticalEnd, variant: "primary" },
@@ -69,7 +68,6 @@ export function ProfileBanner({
           <div className="min-w-0 space-y-3">
             <div className="flex flex-wrap justify-center gap-2 md:justify-start">
               <span className={CHIP}>@{owner.username}</span>
-              <span className={CHIP}>З нами з {since}</span>
             </div>
             <h1
               id={h1Id}

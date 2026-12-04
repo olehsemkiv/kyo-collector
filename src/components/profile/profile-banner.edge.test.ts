@@ -157,7 +157,7 @@ describe("ProfileBanner: безпека й посилання", () => {
     expect(render(false)).not.toContain('aria-label="Додати картку"');
   });
 
-  it("рік «З нами з» береться в UTC (31 грудня)", () => {
-    expect(render(true, none, { ...base, created_at: "2025-12-31T23:30:00Z" })).toContain("З нами з 2025");
+  it("чипа «З нами з» немає (прибрано на прохання користувача)", () => {
+    expect(render(true)).not.toContain("З нами з");
   });
 });

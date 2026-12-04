@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { useState } from "react";
 import { CardImage } from "@/components/card-image";
 import { Button, buttonClasses } from "@/components/ui/button";
@@ -14,6 +15,12 @@ import { CardPicker } from "./card-picker";
 
 /** Кнопка-іконка 36x36 (стрілки, «×»). */
 const ICON = buttonClasses({ variant: "secondary", size: "sm", className: "size-9 px-0" });
+
+/** Компактні кнопки під карткою (в один ряд): стрілки — акцент, «×» — небезпечна дія. */
+const CARD_BTN =
+  "grid h-7 min-w-0 flex-1 place-items-center rounded-control transition-colors focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-35";
+const CARD_MOVE = cn(CARD_BTN, "bg-accent-soft text-accent-ink not-disabled:hover:bg-accent not-disabled:hover:text-on-accent");
+const CARD_REMOVE = cn(CARD_BTN, "bg-danger-soft text-danger-ink hover:bg-danger hover:text-on-danger");
 
 export function SectionEditor({
   section,
@@ -122,32 +129,32 @@ export function SectionEditor({
               <CardImage path={c.image_path} alt="" sizes="96px" />
               <p className="line-clamp-2 text-[11px] leading-tight text-fg">{c.caption}</p>
               <p className="truncate text-[11px] text-muted">{c.member_name ?? "Уся група"}</p>
-              <div className="flex flex-wrap gap-1">
+              <div className="flex gap-1">
                 <button
                   type="button"
-                  className={ICON}
+                  className={CARD_MOVE}
                   disabled={i === 0}
                   onClick={() => onMoveCard(c.id, -1)}
                   aria-label={`Посунути «${c.caption}» ліворуч`}
                 >
-                  ←
+                  <ChevronLeft aria-hidden="true" className="size-4" strokeWidth={2.5} />
                 </button>
                 <button
                   type="button"
-                  className={ICON}
+                  className={CARD_MOVE}
                   disabled={i === section.cards.length - 1}
                   onClick={() => onMoveCard(c.id, 1)}
                   aria-label={`Посунути «${c.caption}» праворуч`}
                 >
-                  →
+                  <ChevronRight aria-hidden="true" className="size-4" strokeWidth={2.5} />
                 </button>
                 <button
                   type="button"
-                  className={ICON}
+                  className={CARD_REMOVE}
                   onClick={() => onRemoveCard(c.id)}
                   aria-label={`Прибрати «${c.caption}» з розділу`}
                 >
-                  ×
+                  <X aria-hidden="true" className="size-4" strokeWidth={2.5} />
                 </button>
               </div>
             </li>

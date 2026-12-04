@@ -31,12 +31,11 @@ const render = (isOwner: boolean, favorites = none) =>
   renderToStaticMarkup(createElement(ProfileBanner, { owner, isOwner, favorites }));
 
 describe("ProfileBanner", () => {
-  it("один h1 з ім'ям, чипи, рік", () => {
+  it("один h1 з ім'ям, чип username", () => {
     const html = render(true);
     expect(html.match(/<h1\b/g)).toHaveLength(1);
     expect(html).toContain(">Богдан</h1>");
     expect(html).toContain("@bo b");
-    expect(html).toContain("З нами з 2026");
   });
 
   it("власник: /cards, /groups, /templates, Редагувати й Додати", () => {
