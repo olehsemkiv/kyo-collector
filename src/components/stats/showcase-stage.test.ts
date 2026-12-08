@@ -20,7 +20,7 @@ function card(i: number): CardListItem {
     created_at: "2026-01-01",
     status: "have",
     group: { id: "g", name: "Група", kind: "group" },
-    member: { id: "m", name: `Учасниця ${i}` },
+    members: [{ id: "m", name: `Учасниця ${i}` }],
     album_title: `Альбом ${i}`,
     featured: true,
   };

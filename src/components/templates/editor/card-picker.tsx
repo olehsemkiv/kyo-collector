@@ -167,7 +167,7 @@ export function CardPicker({
                     {r.caption}
                   </span>
                   <span className="block truncate text-[11px] text-muted">
-                    {r.member_name ?? r.group_name}
+                    {r.member_names ?? r.group_name}
                   </span>
                   {other !== undefined && (
                     <span className="block text-[11px] leading-tight text-warning-ink">

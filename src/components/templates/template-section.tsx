@@ -54,7 +54,7 @@ export function TemplateSection({
       {cards.length === 0 ? (
         <p className="text-sm text-muted">У розділі немає карток</p>
       ) : (
-        <CardGrid>
+        <CardGrid density="dense">
           {cards.map((c) => (
             <li key={c.card_id} className="min-w-0">
               <TemplateCardTile item={c} fromUsername={fromUsername} showMember={member} />

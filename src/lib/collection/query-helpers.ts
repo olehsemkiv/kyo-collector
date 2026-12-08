@@ -4,7 +4,7 @@ export type SortColumn =
   | "created_at"
   | "caption"
   | "group_name"
-  | "member_name"
+  | "member_names"
   | "quantity"
   | "id";
 
@@ -34,7 +34,7 @@ export function sortSpec(sort: "new" | "old" | "caption" | "group" | "qty"): Sor
     case "group":
       return [
         { column: "group_name", ascending: true },
-        { column: "member_name", ascending: true, nullsFirst: true },
+        { column: "member_names", ascending: true, nullsFirst: true },
         { column: "caption", ascending: true },
         { column: "id", ascending: true },
       ];
@@ -70,7 +70,9 @@ export function pluralCards(n: number): string {
 }
 
 export type ScopeOp =
-  | { op: "in"; column: "group_id" | "member_id" | "album_id"; values: string[] }
+  | { op: "in"; column: "group_id" | "album_id"; values: string[] }
+  /** Перетин масивів (`member_ids && {…}`): картка з будь-якою з учасниць, юніти включно. */
+  | { op: "ov"; column: "member_ids"; values: string[] }
   | { op: "or"; expr: string };
 
 /**
@@ -91,7 +93,7 @@ export function scopeFilters(
   ops.push({ op: "in", column: "group_id", values: groups });
   const chosen = new Set(groups);
 
-  const refine = (ids: string[], owner: ReadonlyMap<string, string>, column: "member_id" | "album_id") => {
+  const refine = (ids: string[], owner: ReadonlyMap<string, string>, column: "member_ids" | "album_id") => {
     const valid: string[] = [];
     const refined = new Set<string>();
     for (const id of uniqueUuids(ids)) {
@@ -102,10 +104,17 @@ export function scopeFilters(
     }
     if (valid.length === 0) return;
     const free = groups.filter((g) => !refined.has(g));
-    if (free.length === 0) ops.push({ op: "in", column, values: valid });
-    else ops.push({ op: "or", expr: `${column}.in.(${valid.join(",")}),group_id.in.(${free.join(",")})` });
+    if (column === "member_ids") {
+      // Значення масиву містить коми й фігурні дужки: у or-виразі беремо в лапки (PostgREST).
+      if (free.length === 0) ops.push({ op: "ov", column, values: valid });
+      else ops.push({ op: "or", expr: `member_ids.ov."{${valid.join(",")}}",group_id.in.(${free.join(",")})` });
+    } else if (free.length === 0) {
+      ops.push({ op: "in", column, values: valid });
+    } else {
+      ops.push({ op: "or", expr: `${column}.in.(${valid.join(",")}),group_id.in.(${free.join(",")})` });
+    }
   };
-  refine(f.memberIds, memberGroup, "member_id");
+  refine(f.memberIds, memberGroup, "member_ids");
   refine(f.albumIds, albumGroup, "album_id");
   return ops;
 }

@@ -17,7 +17,7 @@ const card = (i: number): CardListItem => ({
   created_at: "2026-01-01",
   status: "have",
   group: { id: "g", name: "G", kind: "group" },
-  member: null,
+  members: [],
   album_title: null,
 });
 const cards = (n: number) => Array.from({ length: n }, (_, i) => card(i));

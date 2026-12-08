@@ -14,6 +14,9 @@ export const CARD_TILE_SIZES = "(min-width:1280px) 14vw, (min-width:768px) 18vw,
 const DENSITY = {
   full: "grid-cols-2 gap-3 @sm:grid-cols-3 @xl:grid-cols-4 @2xl:grid-cols-5 @5xl:grid-cols-6 @5xl:gap-4",
   aside: "grid-cols-2 gap-3 @sm:grid-cols-3 @xl:grid-cols-4 @2xl:grid-cols-5 @3xl:grid-cols-6 @3xl:gap-4",
+  /** Темплейт (фідбек №3 п. 1): дрібніші плитки, до 9 у ряд на широкому контейнері (~1152px+). */
+  dense:
+    "grid-cols-3 gap-2 @xl:grid-cols-4 @2xl:grid-cols-5 @3xl:grid-cols-6 @4xl:grid-cols-7 @5xl:grid-cols-8 @6xl:grid-cols-9 @3xl:gap-3",
 } as const;
 
 export type CardGridDensity = keyof typeof DENSITY;

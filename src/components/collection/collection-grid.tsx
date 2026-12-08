@@ -12,7 +12,7 @@ export function CollectionGrid({
 }: {
   items: CardListItem[];
   fromUsername?: string;
-  /** Лише в каталозі: мої статуси карток (немає запису — кнопка «Додати в колекцію»). */
+  /** Лише в каталозі: мої статуси карток (немає запису — кнопка «+» на фото). */
   myStatuses?: Map<string, CollectionStatus>;
   /** Зірочка вітрини на плитках (моя колекція — кнопка, чужа — значок). */
   feature?: "toggle" | "badge";

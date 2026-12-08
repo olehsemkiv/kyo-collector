@@ -27,6 +27,9 @@ export type CollectionItem = {
   updated_at: string;
 };
 
+/** Учасниця картки (id + ім'я). */
+export type CardMember = { id: string; name: string };
+
 export type CardListItem = {
   id: string;
   caption: string;
@@ -36,7 +39,8 @@ export type CardListItem = {
   /** Статус запису колекції (у колекції — власника колекції). */
   status: CollectionStatus | null;
   group: { id: string; name: string; kind: GroupKind };
-  member: { id: string; name: string } | null;
+  /** Учасниці за алфавітом: [] — уся група, 1 — одна учасниця, 2+ — юніт-картка. */
+  members: CardMember[];
   album_title: string | null;
   /** Картка у вітрині власника колекції (у каталозі — відсутнє). */
   featured?: boolean;
@@ -44,7 +48,8 @@ export type CardListItem = {
 
 export type CardDetail = CardRow & {
   group: { id: string; name: string; kind: GroupKind };
-  member: { id: string; name: string } | null;
+  /** Учасниці за алфавітом: [] — уся група, 1 — одна, 2+ — юніт-картка. */
+  members: CardMember[];
   album: {
     id: string;
     title: string;

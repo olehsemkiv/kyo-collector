@@ -16,11 +16,17 @@ import { CardPicker } from "./card-picker";
 /** Кнопка-іконка 36x36 (стрілки, «×»). */
 const ICON = buttonClasses({ variant: "secondary", size: "sm", className: "size-9 px-0" });
 
-/** Компактні кнопки під карткою (в один ряд): стрілки — акцент, «×» — небезпечна дія. */
+/** Стрілки під карткою (по центру); «×» — кружечок у правому верхньому куті фото. */
 const CARD_BTN =
-  "grid h-7 min-w-0 flex-1 place-items-center rounded-control transition-colors focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-35";
-const CARD_MOVE = cn(CARD_BTN, "bg-accent-soft text-accent-ink not-disabled:hover:bg-accent not-disabled:hover:text-on-accent");
-const CARD_REMOVE = cn(CARD_BTN, "bg-danger-soft text-danger-ink hover:bg-danger hover:text-on-danger");
+  "grid place-items-center transition-colors focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-35";
+const CARD_MOVE = cn(
+  CARD_BTN,
+  "h-7 w-8 rounded-control bg-accent-soft text-accent-ink not-disabled:hover:bg-accent not-disabled:hover:text-on-accent",
+);
+const CARD_REMOVE = cn(
+  CARD_BTN,
+  "absolute right-1 top-1 size-6 rounded-full bg-danger text-on-danger shadow-sm ring-2 ring-surface hover:bg-danger-ink",
+);
 
 export function SectionEditor({
   section,
@@ -126,10 +132,23 @@ export function SectionEditor({
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-3">
           {section.cards.map((c, i) => (
             <li key={c.id} className="space-y-1">
-              <CardImage path={c.image_path} alt="" sizes="96px" />
-              <p className="line-clamp-2 text-[11px] leading-tight text-fg">{c.caption}</p>
-              <p className="truncate text-[11px] text-muted">{c.member_name ?? "Уся група"}</p>
-              <div className="flex gap-1">
+              <div className="relative">
+                <CardImage path={c.image_path} alt="" sizes="96px" />
+                <button
+                  type="button"
+                  className={CARD_REMOVE}
+                  onClick={() => onRemoveCard(c.id)}
+                  aria-label={`Прибрати «${c.caption}» з розділу`}
+                  title="Прибрати з розділу"
+                >
+                  <X aria-hidden="true" className="size-3.5" strokeWidth={2.75} />
+                </button>
+              </div>
+              <p className="truncate text-[11px] leading-tight text-fg" title={c.caption}>
+                {c.caption}
+              </p>
+              <p className="truncate text-[11px] text-muted">{c.member_names ?? "Уся група"}</p>
+              <div className="flex justify-center gap-1">
                 <button
                   type="button"
                   className={CARD_MOVE}
@@ -147,14 +166,6 @@ export function SectionEditor({
                   aria-label={`Посунути «${c.caption}» праворуч`}
                 >
                   <ChevronRight aria-hidden="true" className="size-4" strokeWidth={2.5} />
-                </button>
-                <button
-                  type="button"
-                  className={CARD_REMOVE}
-                  onClick={() => onRemoveCard(c.id)}
-                  aria-label={`Прибрати «${c.caption}» з розділу`}
-                >
-                  <X aria-hidden="true" className="size-4" strokeWidth={2.5} />
                 </button>
               </div>
             </li>

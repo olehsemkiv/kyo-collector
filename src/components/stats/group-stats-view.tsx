@@ -92,11 +92,20 @@ export async function GroupStatsView({
   );
   const memberAll = withImages(memberItems(members.rows), memberPhotoMap(catalog?.members ?? []));
   const albumSlices = toSlices(bucketSlices(albumAll));
-  const memberSlices = toSlices(
+  // Юніт-картка рахується кожній своїй учасниці: сума по учасницях може перевищувати реальну кількість
+  // карток гурту. Центр діаграми й відсотки беруться від реальної кількості (total.cards).
+  const memberSlicesRaw = toSlices(
     bucketSlices(memberAll, {
       otherLabel: (k) => `Інші (${k} ${plural(k, MEMBER_FORMS)})`,
     }),
+    undefined,
+    total.cards,
   );
+  // «Інші (k)» сумує появи учасниць (юніт — по разу кожній): число не може перевищувати реальні картки.
+  const memberSlices = memberSlicesRaw.map((s) =>
+    s.kind === "other" ? { ...s, cards: Math.min(s.cards, total.cards), copies: Math.min(s.copies, total.copies) } : s,
+  );
+  const hasUnits = totals(memberAll).cards > total.cards;
   const cardsText = `${total.cards} ${plural(total.cards, CARD_FORMS)}`;
   const copiesText =
     total.copies !== total.cards ? ` (${total.copies} ${plural(total.copies, COPY_FORMS)})` : "";
@@ -134,10 +143,16 @@ export async function GroupStatsView({
               title="За учасницями"
               slices={memberSlices}
               items={memberAll}
-              total={totals(memberAll)}
+              total={total}
+              percentBase={total.cards}
               showGroupColumn={false}
               unitLabel="учасницями"
             />
+            {hasUnits && (
+              <p className="mt-3 text-xs text-muted">
+                Юніт-картки враховано кожній учасниці, тож відсотки в сумі можуть бути понад 100%.
+              </p>
+            )}
           </Panel>
         )}
       </div>

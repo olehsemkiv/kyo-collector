@@ -22,8 +22,8 @@ const card = (id: string, caption = id, member: string | null = null): PickedCar
   id,
   caption,
   image_path: "p",
-  member_id: member,
-  member_name: member,
+  member_ids: member ? [member] : [],
+  member_names: member,
 });
 const many = (n: number, p = "c") => Array.from({ length: n }, (_, i) => card(`${p}${i}`));
 const keys = () => {

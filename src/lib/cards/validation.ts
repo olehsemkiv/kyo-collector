@@ -8,11 +8,16 @@ import {
 import { isOwnCardPath } from "./storage";
 
 export const MAX_TAGS_PER_CARD = 20;
+export const UNIT_MIN = 2;
+export const UNIT_MAX = 20;
 
 export type CardRawInput = {
   caption: string;
   groupId: string;
   memberId: string;
+  /** Галочка «Юніт-картка»: тоді діє `memberIds`, а `memberId` ігнорується. */
+  isUnit: boolean;
+  memberIds: string[];
   albumId: string;
   imagePath: string;
   tagIds: string[];
@@ -22,6 +27,8 @@ export type CardInput = {
   caption: string;
   groupId: string;
   memberId: string | null;
+  /** Учасниці юніт-картки (2..20); порожній, якщо картка не юніт. */
+  memberIds: string[];
   albumId: string | null;
   imagePath: string;
   tagIds: string[];
@@ -31,6 +38,7 @@ export type CardField =
   | "caption"
   | "groupId"
   | "memberId"
+  | "memberIds"
   | "albumId"
   | "tagIds"
   | "image";
@@ -51,7 +59,13 @@ export function validateCardInput(raw: CardRawInput, userId: string): CardValida
   if (!isUuid(raw.groupId)) errors.groupId = "Оберіть групу";
 
   let memberId: string | null = null;
-  if (raw.memberId !== "") {
+  let memberIds: string[] = [];
+  if (raw.isUnit) {
+    memberIds = [...new Set(raw.memberIds)];
+    if (memberIds.some((m) => !isUuid(m))) errors.memberIds = "Некоректна учасниця";
+    else if (memberIds.length < UNIT_MIN) errors.memberIds = `Оберіть щонайменше ${UNIT_MIN} учасниці`;
+    else if (memberIds.length > UNIT_MAX) errors.memberIds = `Не більше ${UNIT_MAX} учасниць`;
+  } else if (raw.memberId !== "") {
     if (isUuid(raw.memberId)) memberId = raw.memberId;
     else errors.memberId = "Некоректна учасниця";
   }
@@ -78,6 +92,7 @@ export function validateCardInput(raw: CardRawInput, userId: string): CardValida
       caption,
       groupId: raw.groupId,
       memberId,
+      memberIds,
       albumId,
       imagePath: raw.imagePath,
       tagIds,
@@ -92,6 +107,8 @@ export function cardRawFromFormData(formData: FormData, imagePath?: string): Car
     caption: s("caption"),
     groupId: s("groupId"),
     memberId: s("memberId"),
+    isUnit: s("isUnit") === "1",
+    memberIds: formData.getAll("memberIds").map(String),
     albumId: s("albumId"),
     imagePath: imagePath ?? s("imagePath"),
     tagIds: formData.getAll("tagIds").map(String),

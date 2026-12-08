@@ -36,7 +36,7 @@ export async function AddCardContent() {
   }
 
   return (
-    <div className="max-w-2xl">
+    <div className="max-w-[70rem]">
       <CardForm
         mode="create"
         userId={user.id}

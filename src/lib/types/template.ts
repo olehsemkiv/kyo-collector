@@ -44,6 +44,10 @@ export type TemplateItem = {
   group_kind: GroupKind;
   member_id: string | null;
   member_name: string | null;
+  /** Учасниці за алфавітом (юніт — 2+); [] — уся група. */
+  member_ids: string[];
+  /** «Yeji, Yuna»; null — уся група. */
+  member_names: string | null;
   album_id: string | null;
   album_title: string | null;
   status: CollectionStatus | null;

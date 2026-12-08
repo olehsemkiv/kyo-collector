@@ -26,7 +26,7 @@ function card(
     created_at: "2026-01-01",
     status: o.status ?? "have",
     group: { id: uid(900), name: "G", kind: "group" },
-    member: o.member ? { id: `m-${o.member}`, name: o.member } : null,
+    members: o.member ? [{ id: `m-${o.member}`, name: o.member }] : [],
     album_title: o.title ?? null,
     album_id: o.album ?? null,
   };

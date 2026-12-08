@@ -79,6 +79,16 @@ export function largestRemainderPercents(values: number[]): number[] {
   return floors;
 }
 
+/**
+ * Відсотки «від бази»: кожне значення незалежно, round(v * 100 / base), не більше 100.
+ * Сума може перевищувати 100 (юніт-картка рахується кожній учасниці). base <= 0 -> нулі.
+ */
+export function percentsOfBase(values: number[], base: number): number[] {
+  return values.map((v) =>
+    base > 0 && Number.isFinite(v) && v > 0 ? Math.min(100, Math.round((v * 100) / base)) : 0,
+  );
+}
+
 export function percentLabel(value: number, percent: number): string {
   return value > 0 && percent === 0 ? "<1%" : `${percent}%`;
 }
@@ -143,8 +153,13 @@ export function bucketSlices(
 export function toSlices(
   items: StatItem[],
   palette: readonly string[] = CHART_COLORS,
+  /** Якщо задано — відсотки від цієї бази (сума може бути > 100), інакше частка від суми. */
+  percentBase?: number,
 ): Slice[] {
-  const percents = largestRemainderPercents(items.map((i) => i.cards));
+  const percents =
+    percentBase === undefined
+      ? largestRemainderPercents(items.map((i) => i.cards))
+      : percentsOfBase(items.map((i) => i.cards), percentBase);
   let rank = 0;
   return items.map((item, idx) => {
     let color: string;

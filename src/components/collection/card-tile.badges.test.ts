@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/app/(app)/cards/collection-actions", () => ({
   setCardFeatured: vi.fn(),
   addToCollection: vi.fn(),
@@ -21,7 +22,7 @@ const card = (over: Partial<CardListItem> = {}): CardListItem => ({
   created_at: "2026-01-01",
   status: "have",
   group: { id: "g", name: "G", kind: "group" },
-  member: null,
+  members: [],
   album_title: null,
   ...over,
 });
@@ -48,18 +49,24 @@ describe("CardTile: бейджі на фото", () => {
     expect(html).not.toContain("<button");
   });
 
-  it("каталог: shipping -> «В дорозі»; без запису -> кнопка додавання, без бейджа", () => {
+  it("каталог: shipping -> «В дорозі»; без запису -> кнопка «+», без бейджа", () => {
     expect(tile({ card: card(), catalogAction: { myStatus: "shipping" } })).toContain("В дорозі");
     const none = tile({ card: card(), catalogAction: { myStatus: null } });
     expect(none).toContain("<button");
+    expect(none).toContain('aria-haspopup="menu"');
+    expect(none).toContain('aria-label="Додати «Cap» в колекцію"');
     expect(none.slice(0, none.indexOf("</a>"))).not.toMatch(/У колекції|В дорозі/);
   });
 
-  it("каталог: AddToCollection поза <a>; вкладених інтерактивних немає", () => {
+  it("каталог: «+» і меню поза <a>; вкладених інтерактивних немає", () => {
     const html = tile({ card: card(), catalogAction: { myStatus: null } });
     const a = html.slice(html.indexOf("<a "), html.indexOf("</a>"));
     expect(a).not.toContain("<button");
+    expect(a).not.toContain("popover");
+    expect(a).not.toContain('role="menu"');
     expect(html.indexOf("</a>")).toBeLessThan(html.indexOf("<button"));
+    expect(html.indexOf("</a>")).toBeLessThan(html.indexOf("popover"));
+    expect(html).toContain('data-quick-add-scope=""');
     const withStar = tile({ card: card(), feature: "toggle" });
     const a2 = withStar.slice(withStar.indexOf("<a "), withStar.indexOf("</a>"));
     expect(a2.slice(1)).not.toMatch(/<button|<a /);
@@ -85,10 +92,12 @@ describe("CardTile: бейджі на фото", () => {
     expect(html).not.toMatch(/\blift\b(?!-)/);
   });
 
-  it("каталог: компактне додавання з коротким підписом і повним aria-label", () => {
+  it("каталог: «+» без нативного select і кнопки «Додати»", () => {
     const html = tile({ card: card(), catalogAction: { myStatus: null } });
-    expect(html).toContain(">Додати<");
+    expect(html).not.toContain(">Додати<");
+    expect(html).not.toContain("<select");
     expect(html).toContain('aria-label="Додати «Cap» в колекцію"');
+    expect(html).toContain('aria-expanded="false"');
     expect(html).not.toMatch(/zinc|red-/);
   });
 
@@ -121,6 +130,6 @@ describe("CollectionGrid", () => {
     );
     expect(html.match(/<li/g)).toHaveLength(2);
     expect(html).toContain("У колекції");
-    expect(html.match(/<button/g)).toHaveLength(1);
+    expect(html.match(/aria-haspopup="menu"/g)).toHaveLength(1);
   });
 });

@@ -142,13 +142,13 @@ describe("PostgREST: group/member/album не можуть інʼєктувати
       new Map([[M, G]]),
       new Map([[A, G2]]),
     );
-    for (const op of ops) qb = op.op === "in" ? qb.in(op.column, op.values) : qb.or(op.expr);
+    for (const op of ops) qb = op.op === "in" ? qb.in(op.column, op.values) : op.op === "ov" ? qb.overlaps(op.column, op.values) : qb.or(op.expr);
     await qb;
     const url = seen!;
     expect([...new Set(url.searchParams.keys())].sort()).toEqual(["group_id", "or", "owner_id", "select"]);
     expect(url.searchParams.get("group_id")).toBe(`in.(${G},${G2})`);
     expect(url.searchParams.getAll("or")).toEqual([
-      `(member_id.in.(${M}),group_id.in.(${G2}))`,
+      `(member_ids.ov."{${M}}",group_id.in.(${G2}))`,
       `(album_id.in.(${A}),group_id.in.(${G}))`,
     ]);
   });

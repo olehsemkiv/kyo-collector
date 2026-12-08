@@ -1,4 +1,5 @@
 import { compareAlbumsByRelease } from "@/lib/catalog/album-date";
+import { memberLabel } from "@/lib/catalog/display";
 import { isUuid } from "@/lib/catalog/validation";
 import type { RawSearchParams } from "@/lib/collection/params";
 import type { GroupCard } from "@/lib/types/card";
@@ -44,7 +45,7 @@ export function sanitizeGroupPageParams(
 
 /** null — усі; інакше лише картки учасниці (без «Уся група»). */
 export function filterByMember(cards: GroupCard[], memberId: string | null): GroupCard[] {
-  return memberId ? cards.filter((c) => c.member?.id === memberId) : cards;
+  return memberId ? cards.filter((c) => c.members.some((m) => m.id === memberId)) : cards;
 }
 
 /** Рахує лише have і shipping (wishlist ніде не враховується). */
@@ -58,10 +59,10 @@ export function countStatuses(cards: GroupCard[]): { have: number; shipping: num
   return { have, shipping };
 }
 
-/** Учасниця (uk; без учасниці — в кінці) -> підпис (uk) -> id. */
+/** Підпис учасниць (одна, юніт «Yeji, Yuna»; uk; уся група — в кінці) -> підпис (uk) -> id. */
 export function compareCardsInAlbum(a: GroupCard, b: GroupCard): number {
-  const am = a.member?.name ?? null;
-  const bm = b.member?.name ?? null;
+  const am = memberLabel(a.members);
+  const bm = memberLabel(b.members);
   if (am !== bm) {
     if (am === null) return 1;
     if (bm === null) return -1;
@@ -159,7 +160,7 @@ export function buildAlbumPanel(
 
 export type MemberChip = { id: string; name: string; photo_path: string | null; have: number };
 
-/** Чипи учасниць: лише ті, що є в картках; за іменем (uk). Картки «Уся група» чипа не дають. */
+/** Чипи учасниць: лише ті, що є в картках; за іменем (uk). Юніт-картка дає +1 кожній своїй учасниці. Картки «Уся група» чипа не дають. */
 export function buildMemberChips(
   cards: GroupCard[],
   members: { id: string; photo_path: string | null }[],
@@ -167,12 +168,12 @@ export function buildMemberChips(
   const photos = new Map(members.map((m) => [m.id, m.photo_path]));
   const chips = new Map<string, MemberChip>();
   for (const c of cards) {
-    if (!c.member) continue;
-    const chip =
-      chips.get(c.member.id) ??
-      { id: c.member.id, name: c.member.name, photo_path: photos.get(c.member.id) ?? null, have: 0 };
-    if (c.status === "have") chip.have++;
-    chips.set(c.member.id, chip);
+    for (const m of c.members) {
+      const chip =
+        chips.get(m.id) ?? { id: m.id, name: m.name, photo_path: photos.get(m.id) ?? null, have: 0 };
+      if (c.status === "have") chip.have++;
+      chips.set(m.id, chip);
+    }
   }
   return [...chips.values()].sort(
     (a, b) => a.name.localeCompare(b.name, "uk") || (a.id < b.id ? -1 : 1),

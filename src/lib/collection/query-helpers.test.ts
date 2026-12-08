@@ -33,7 +33,7 @@ describe("sortSpec", () => {
     expect(sortSpec("caption").map((k) => k.column)).toEqual(["caption", "created_at", "id"]);
     expect(sortSpec("group")).toEqual([
       { column: "group_name", ascending: true },
-      { column: "member_name", ascending: true, nullsFirst: true },
+      { column: "member_names", ascending: true, nullsFirst: true },
       { column: "caption", ascending: true },
       { column: "id", ascending: true },
     ]);

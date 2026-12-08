@@ -62,4 +62,21 @@ describe("placePopover", () => {
     expect(a.bottom).toBe(800 - (700 - 4));
     expect(b.bottom).toBe(a.bottom);
   });
+
+  it("align end: правий край панелі збігається з правим краєм тригера", () => {
+    const p = placePopover(trig(500, 100, 44), VP, 120, 176, "end");
+    expect(p.width).toBe(176);
+    expect(p.left + p.width).toBe(544);
+  });
+
+  it("align end: притискається до лівого й правого країв", () => {
+    const l = placePopover(trig(0, 100, 44), VP, 120, 176, "end");
+    expect(l.left).toBe(8);
+    const r = placePopover(trig(990, 100, 44), VP, 120, 176, "end");
+    expect(r.left + r.width).toBe(1000 - 8);
+  });
+
+  it("без align поведінка як раніше (лівий край)", () => {
+    expect(placePopover(trig(100, 100, 44), VP, 120, 176).left).toBe(100);
+  });
 });

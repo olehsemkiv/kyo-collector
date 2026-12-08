@@ -24,6 +24,8 @@ const item = (
   group_id: "g",
   group_name: "G",
   group_kind: "group",
+  member_ids: member_id ? [member_id] : [],
+  member_names: null,
   member_id,
   member_name: null,
   album_id: null,
@@ -92,9 +94,10 @@ describe("buildTemplateView", () => {
 
 describe("showsMemberLine", () => {
   it("кілька учасниць", () => {
-    expect(showsMemberLine([{ member_id: "1" }, { member_id: "1" }])).toBe(false);
-    expect(showsMemberLine([{ member_id: null }, { member_id: "1" }])).toBe(false);
-    expect(showsMemberLine([{ member_id: "1" }, { member_id: "2" }])).toBe(true);
+    expect(showsMemberLine([{ member_ids: ["1"] }, { member_ids: ["1"] }])).toBe(false);
+    expect(showsMemberLine([{ member_ids: [] }, { member_ids: ["1"] }])).toBe(false);
+    expect(showsMemberLine([{ member_ids: ["1"] }, { member_ids: ["2"] }])).toBe(true);
+    expect(showsMemberLine([{ member_ids: ["1", "2"] }])).toBe(true); // юніт
   });
 });
 

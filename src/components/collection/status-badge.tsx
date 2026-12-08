@@ -9,10 +9,18 @@ const TONES: Record<CollectionStatus, BadgeTone> = {
   wishlist: "wishlist",
 };
 
-const ICONS: Record<CollectionStatus, LucideIcon> = {
+/** Іконки статусів (бейджі, меню «+»). */
+export const STATUS_ICONS: Record<CollectionStatus, LucideIcon> = {
   have: Check,
   shipping: Truck,
   wishlist: Heart,
+};
+
+/** Колір іконки/тексту статусу на поверхні (`-ink`, контраст перевірено). */
+export const STATUS_INK: Record<CollectionStatus, string> = {
+  have: "text-have-ink",
+  shipping: "text-shipping-ink",
+  wishlist: "text-wishlist-ink",
 };
 
 /** На плитках «В наявності» не показуємо (шум); `always` — для сторінки картки. */
@@ -27,7 +35,7 @@ export function StatusBadge({
 }) {
   if (!status || (status === "have" && !always)) return null;
   return (
-    <Badge tone={TONES[status]} icon={ICONS[status]} className={className}>
+    <Badge tone={TONES[status]} icon={STATUS_ICONS[status]} className={className}>
       {STATUS_LABELS[status]}
     </Badge>
   );
@@ -45,7 +53,7 @@ export function StatusPhotoBadge({
   className?: string;
 }) {
   return (
-    <PhotoBadge tone={status} icon={ICONS[status]} className={className}>
+    <PhotoBadge tone={status} icon={STATUS_ICONS[status]} className={className}>
       {/* Вузька плитка (< 9.5rem): лише іконка, щоб не налазити на зірочку вітрини; текст лишається для скрінрідера. */}
       <span className="sr-only @[9.5rem]:not-sr-only">{label ?? STATUS_LABELS[status]}</span>
     </PhotoBadge>

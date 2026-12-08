@@ -15,6 +15,8 @@ function raw(over: Partial<NewCardRawInput> = {}): NewCardRawInput {
     caption: "Title",
     groupId: G,
     memberId: "",
+    isUnit: false,
+    memberIds: [],
     albumId: "",
     addStatus: "have",
     quantity: "1",

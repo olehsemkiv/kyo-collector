@@ -85,9 +85,9 @@ export function buildTemplateView(
   return { sections: views, progress: progressOf(have, shipping, total) };
 }
 
-/** Рядок учасниці під фото показуємо, лише якщо в розділі більше однієї учасниці. */
-export function showsMemberLine(cards: { member_id: string | null }[]): boolean {
-  return new Set(cards.map((c) => c.member_id).filter((m) => m !== null)).size > 1;
+/** Рядок учасниці під фото показуємо, лише якщо в розділі більше однієї учасниці (юніт-картка це вже гарантує). */
+export function showsMemberLine(cards: { member_ids: string[] }[]): boolean {
+  return new Set(cards.flatMap((c) => c.member_ids)).size > 1;
 }
 
 export function parseTemplateViewParams(raw: { show?: string | string[] }): { show: TemplateShow } {

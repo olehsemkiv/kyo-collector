@@ -22,6 +22,8 @@ const item = (over: Partial<TemplateItem> = {}): TemplateItem => ({
   group_kind: "group",
   member_id: "m",
   member_name: "Mina",
+  member_ids: ["m"],
+  member_names: "Mina",
   album_id: null,
   album_title: null,
   status: null,
@@ -73,7 +75,7 @@ describe("TemplateCardTile", () => {
   it("рядок учасниці лише за showMember і наявності імені", () => {
     expect(tile({ item: item(), showMember: true })).toContain("Mina");
     expect(tile({ item: item(), showMember: false })).not.toContain("Mina");
-    expect(tile({ item: item({ member_name: null }), showMember: true })).not.toContain("text-muted");
+    expect(tile({ item: item({ member_name: null, member_names: null }), showMember: true })).not.toContain("text-muted");
   });
 });
 

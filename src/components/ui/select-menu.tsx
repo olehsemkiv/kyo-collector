@@ -57,6 +57,10 @@ type Props = {
   defaultOpen?: boolean;
   /** Триває перехід, ініційований цим полем (приглушення). */
   busy?: boolean;
+  /** Поле з помилкою валідації (`aria-invalid` на тригері). */
+  invalid?: boolean;
+  /** `id` елемента з текстом помилки (`aria-describedby` на тригері). */
+  describedBy?: string;
 };
 
 /**
@@ -82,6 +86,8 @@ export function SelectMenu({
   onCommit,
   defaultOpen = false,
   busy = false,
+  invalid = false,
+  describedBy,
 }: Props) {
   const listboxId = `${id}-listbox`;
   const panelId = `${id}-panel`;
@@ -304,6 +310,8 @@ export function SelectMenu({
         aria-expanded={open}
         aria-controls={listboxId}
         aria-labelledby={`${labelId} ${id}`}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         disabled={disabled}
         onClick={onTriggerClick}
         onKeyDown={onTriggerKeyDown}

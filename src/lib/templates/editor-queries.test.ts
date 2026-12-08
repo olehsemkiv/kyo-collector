@@ -6,7 +6,7 @@ let pages: { data: unknown[] | null; error: unknown }[];
 
 function chain() {
   const b: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "not", "order", "range", "limit", "ilike"]) {
+  for (const m of ["select", "eq", "not", "order", "range", "limit", "ilike", "contains"]) {
     b[m] = (...a: unknown[]) => {
       calls.push([m, ...a]);
       return b;
@@ -30,8 +30,8 @@ const row = (id: string) => ({
   id,
   caption: id,
   image_path: "p",
-  member_id: null,
-  member_name: null,
+  member_ids: [] as string[],
+  member_names: null,
   group_id: "g",
   group_name: "G",
   album_id: "a",
@@ -59,7 +59,8 @@ describe("searchCatalogCards", () => {
     calls = [];
     await searchCatalogCards({ groupId: "g", memberId: "m", albumId: "a", q: " x " });
     expect(calls).toContainEqual(["eq", "group_id", "g"]);
-    expect(calls).toContainEqual(["eq", "member_id", "m"]);
+    // Учасниця: і її одиночні картки, і юніти з нею.
+    expect(calls).toContainEqual(["contains", "member_ids", ["m"]]);
     expect(calls).toContainEqual(["eq", "album_id", "a"]);
     expect(calls.find((c) => c[0] === "ilike")![2]).toBe("%x%");
     expect(calls).toContainEqual(["limit", 60]);
@@ -108,6 +109,6 @@ describe("fetchAlbumCards / fetchGroupAlbumCards", () => {
 
 describe("toPicked", () => {
   it("лишає лише поля PickedCard", () => {
-    expect(Object.keys(toPicked(row("1"))).sort()).toEqual(["caption", "id", "image_path", "member_id", "member_name"]);
+    expect(Object.keys(toPicked(row("1"))).sort()).toEqual(["caption", "id", "image_path", "member_ids", "member_names"]);
   });
 });

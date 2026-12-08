@@ -8,15 +8,15 @@ export type CatalogRow = {
   id: string;
   caption: string;
   image_path: string;
-  member_id: string | null;
-  member_name: string | null;
+  member_ids: string[];
+  member_names: string | null;
   group_id: string;
   group_name: string;
   album_id: string | null;
   album_title: string | null;
 };
 
-const COLUMNS = "id, caption, image_path, member_id, member_name, group_id, group_name, album_id, album_title";
+const COLUMNS = "id, caption, image_path, member_ids, member_names, group_id, group_name, album_id, album_title";
 const PAGE = 1000; // max-rows Supabase
 
 export function toPicked(r: CatalogRow): PickedCard {
@@ -24,8 +24,8 @@ export function toPicked(r: CatalogRow): PickedCard {
     id: r.id,
     caption: r.caption,
     image_path: r.image_path,
-    member_id: r.member_id,
-    member_name: r.member_name,
+    member_ids: r.member_ids ?? [],
+    member_names: r.member_names,
   };
 }
 
@@ -71,7 +71,7 @@ export async function searchCatalogCards(f: {
   const supabase = createClient();
   let query = supabase.from("catalog_cards").select(COLUMNS);
   if (f.groupId) query = query.eq("group_id", f.groupId);
-  if (f.memberId) query = query.eq("member_id", f.memberId);
+  if (f.memberId) query = query.contains("member_ids", [f.memberId]);
   if (f.albumId) query = query.eq("album_id", f.albumId);
   const q = f.q.trim();
   if (q) query = query.ilike("caption", captionPattern(q));

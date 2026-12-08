@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useId, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { CardImage } from "@/components/card-image";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { ChoiceChip } from "@/components/ui/choice-chip";
 import { Button } from "@/components/ui/button";
 import { hintClasses, inputClasses, labelClasses, selectClasses } from "@/components/ui/form-controls";
+import { SelectMenu, type SelectOption } from "@/components/ui/select-menu";
 import type { Album, Group, Member, Tag } from "@/lib/types/catalog";
 import type { CardDetail } from "@/lib/types/card";
 import {
@@ -16,6 +17,7 @@ import {
 } from "@/lib/cards/storage";
 import { compareAlbumsByRelease } from "@/lib/catalog/album-date";
 import {
+  UNIT_MAX,
   cardRawFromFormData,
   newCardRawFromFormData,
   validateCardInput,
@@ -24,7 +26,17 @@ import {
 import { STATUS_LABELS, type CollectionStatus } from "@/lib/collection/status";
 import { createCard, updateCard, type CardFormState } from "./actions";
 import { PhotoPicker, type PickedPhoto } from "./photo-picker";
-import { SimilarCards } from "../add/similar-cards";
+import { orderCatalogMatches } from "@/lib/catalog/similar";
+import { cardSubtitle, memberLabel } from "@/lib/catalog/display";
+import {
+  allUnitIds,
+  memberIdOnDisable,
+  pruneUnitIds,
+  unitHint,
+  unitIdsOnEnable,
+} from "@/lib/cards/unit-members";
+import { CATALOG_MATCHES_ID, CatalogMatchesPanel } from "../add/catalog-matches-panel";
+import { useCatalogMatches } from "../add/use-catalog-matches";
 
 const inputClass = inputClasses;
 const selectClass = selectClasses;
@@ -57,6 +69,11 @@ export function CardForm({
   const [caption, setCaption] = useState(initial?.caption ?? "");
   const [groupId, setGroupId] = useState(initial?.group_id ?? "");
   const [memberId, setMemberId] = useState(initial?.member_id ?? "");
+  // «Юніт-картка» (2+ учасниць одного гурту): тоді замість одиночної учасниці діє мультиселект.
+  const [isUnit, setIsUnit] = useState((initial?.members.length ?? 0) >= 2);
+  const [unitIds, setUnitIds] = useState<string[]>(
+    (initial?.members.length ?? 0) >= 2 ? initial!.members.map((m) => m.id) : [],
+  );
   const [albumId, setAlbumId] = useState(initial?.album_id ?? "");
   const [tagIds, setTagIds] = useState<Set<string>>(
     () => new Set(initial?.tags.map((t) => t.id) ?? []),
@@ -146,9 +163,35 @@ export function CardForm({
   const isSolo = groups.find((g) => g.id === groupId)?.kind === "solo";
   // Соло: учасниця одна, її підставляємо автоматично (на сервері те саме гарантує тригер).
   const soloMemberId = isSolo ? (groupMembers[0]?.id ?? "") : "";
+  const unitOptions: SelectOption[] = groupMembers.map((m) => ({
+    value: m.id,
+    label: m.name,
+    thumb: { path: m.photo_path, shape: "round" },
+  }));
   const sortedTags = [...tags].sort(
     (a, b) => Number(b.is_system) - Number(a.is_system) || a.name.localeCompare(b.name, "uk"),
   );
+
+  // Панель «Уже є в каталозі» (лише create): запит живе тут, бо кількість збігів потрібна й підказці біля кнопки.
+  const matches = useCatalogMatches({
+    userId,
+    groupId: mode === "create" ? groupId : "",
+    memberIds: isSolo ? (soloMemberId ? [soloMemberId] : []) : isUnit ? pruneUnitIds(unitIds, groupMembers) : memberId ? [memberId] : [],
+    albumId,
+  });
+  const ordered = useMemo(() => orderCatalogMatches(matches.rows, caption), [matches.rows, caption]);
+  const matchesSummary = (() => {
+    const g = groups.find((x) => x.id === groupId);
+    if (!g) return "";
+    return cardSubtitle({
+      groupName: g.name,
+      memberName: isUnit
+        ? memberLabel(groupMembers.filter((m) => unitIds.includes(m.id)))
+        : groupMembers.find((m) => m.id === memberId)?.name,
+      albumTitle: groupAlbums.find((a) => a.id === albumId)?.title,
+      groupKind: g.kind,
+    });
+  })();
 
   function toggleTag(id: string) {
     setTagIds((prev) => {
@@ -159,8 +202,8 @@ export function CardForm({
     });
   }
 
-  return (
-    <div className="space-y-5">
+  const main = (
+    <div className="min-w-0 space-y-5">
       <form id={formId} ref={formRef} action={formAction} className="space-y-5">
         {mode === "edit" && initial && <input type="hidden" name="id" value={initial.id} />}
 
@@ -216,6 +259,8 @@ export function CardForm({
               onChange={(e) => {
                 setGroupId(e.target.value);
                 setMemberId("");
+                setIsUnit(false);
+                setUnitIds([]);
                 setAlbumId("");
               }}
               required
@@ -242,27 +287,85 @@ export function CardForm({
             </div>
           ) : (
           <div>
-            <label htmlFor={`${uid}-member`} className={labelClass}>
-              Учасниця
+            <label id={`${uid}-member-label`} htmlFor={`${uid}-member`} className={labelClass}>
+              {isUnit ? "Учасниці" : "Учасниця"}
             </label>
-            <select
-              id={`${uid}-member`}
-              name="memberId"
-              value={memberId}
-              onChange={(e) => setMemberId(e.target.value)}
-              disabled={!groupId}
-              className={selectClass}
-              {...a11y("memberId")}
-            >
-              <option value="">— вся група —</option>
-              {groupMembers.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
+            {isUnit ? (
+              <SelectMenu
+                id={`${uid}-member`}
+                name="memberIds"
+                labelId={`${uid}-member-label`}
+                label="Учасниці"
+                multiple
+                options={unitOptions}
+                value={pruneUnitIds(unitIds, groupMembers)}
+                placeholder="Оберіть учасниць"
+                searchPlaceholder="Пошук учасниці…"
+                disabled={!groupId}
+                invalid={Boolean(err("memberIds"))}
+                describedBy={err("memberIds") ? eid("memberIds") : undefined}
+                onCommit={setUnitIds}
+              />
+            ) : (
+              <select
+                id={`${uid}-member`}
+                name="memberId"
+                value={memberId}
+                onChange={(e) => setMemberId(e.target.value)}
+                disabled={!groupId}
+                className={selectClass}
+                {...a11y("memberId")}
+              >
+                <option value="">— вся група —</option>
+                {groupMembers.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            )}
             {!groupId && <p className={hintClasses}>Спершу оберіть групу</p>}
+            {groupId && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+                <label className="flex items-center gap-2 text-sm text-fg">
+                  <input
+                    type="checkbox"
+                    name="isUnit"
+                    value="1"
+                    checked={isUnit}
+                    onChange={(e) => {
+                      if (e.target.checked) {
+                        setUnitIds(unitIdsOnEnable(memberId));
+                        setMemberId("");
+                      } else {
+                        setMemberId(memberIdOnDisable(pruneUnitIds(unitIds, groupMembers)));
+                        setUnitIds([]);
+                      }
+                      setIsUnit(e.target.checked);
+                    }}
+                    className="size-4 shrink-0 rounded accent-accent focus-visible:focus-ring"
+                  />
+                  Юніт-картка
+                </label>
+                {isUnit && (
+                  <Button
+                    variant="ghost"
+                    onClick={() => setUnitIds(allUnitIds(groupMembers))}
+                    disabled={groupMembers.length === 0}
+                  >
+                    Усі учасниці
+                  </Button>
+                )}
+              </div>
+            )}
+            {isUnit && groupMembers.length > UNIT_MAX && (
+              <p className={hintClasses}>«Усі учасниці» обирає перші {UNIT_MAX} зі списку</p>
+            )}
+            {isUnit && (
+              <p className={hintClasses}>{unitHint(pruneUnitIds(unitIds, groupMembers).length)}</p>
+            )}
             {fieldError("memberId")}
+            {fieldError("memberIds")}
           </div>
           )}
           <div>
@@ -388,16 +491,6 @@ export function CardForm({
         )}
       </form>
 
-      {mode === "create" && (
-        <SimilarCards
-          userId={userId}
-          groupId={groupId}
-          memberId={isSolo ? soloMemberId : memberId}
-          albumId={albumId}
-          caption={caption}
-        />
-      )}
-
       <div className="flex items-center gap-2">
         <Button type="submit" form={formId} disabled={pending}>
           {pending ? "Збереження…" : mode === "create" ? "Додати картку" : "Зберегти"}
@@ -408,6 +501,24 @@ export function CardForm({
           </Button>
         )}
       </div>
+
+      {/* Під кнопкою сабміту: поява підказки не зсуває кнопку під пальцем. */}
+      {mode === "create" && matches.state === "ready" && ordered.likely.length > 0 && (
+        <InlineAlert tone="warning" className="xl:hidden">
+          Схожа картка вже є в каталозі.{" "}
+          <a href={`#${CATALOG_MATCHES_ID}`} className="font-medium underline">
+            Переглянути
+          </a>
+        </InlineAlert>
+      )}
+    </div>
+  );
+
+  if (mode === "edit") return main;
+  return (
+    <div className="grid gap-6 xl:grid-cols-[minmax(0,42rem)_minmax(20rem,26rem)] xl:items-start">
+      {main}
+      <CatalogMatchesPanel matches={matches} ordered={ordered} summary={matchesSummary} />
     </div>
   );
 }

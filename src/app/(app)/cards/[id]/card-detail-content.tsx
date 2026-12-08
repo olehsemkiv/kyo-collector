@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/dal";
+import { isUnit, memberLabel } from "@/lib/catalog/display";
 import { isUuid } from "@/lib/catalog/validation";
 import {
   listAllAlbums,
@@ -86,8 +87,8 @@ export async function CardDetailContent({
           </dd>
           {!isSoloMember && (
             <>
-              <dt className="text-muted">Учасниця</dt>
-              <dd className="text-fg">{card.member?.name ?? "— вся група —"}</dd>
+              <dt className="text-muted">{isUnit(card.members) ? "Учасниці" : "Учасниця"}</dt>
+              <dd className="text-fg">{memberLabel(card.members) ?? "— вся група —"}</dd>
             </>
           )}
           <dt className="text-muted">Альбом</dt>

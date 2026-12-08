@@ -63,8 +63,8 @@ export function TemplateCardTile({
         )}
       </div>
       <p className="line-clamp-2 px-0.5 text-xs leading-tight text-fg">{item.caption}</p>
-      {showMember && item.member_name && (
-        <p className="truncate px-0.5 text-xs leading-tight text-muted">{item.member_name}</p>
+      {showMember && item.member_names && (
+        <p className="truncate px-0.5 text-xs leading-tight text-muted">{item.member_names}</p>
       )}
     </Link>
   );

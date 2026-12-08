@@ -126,7 +126,7 @@ export async function GroupBinderView({
   );
   const parsed = parseGroupPageParams(rawParams);
   const { memberId, albumId } = sanitizeGroupPageParams(parsed, {
-    memberIds: new Set(all.flatMap((c) => (c.member ? [c.member.id] : []))),
+    memberIds: new Set(all.flatMap((c) => c.members.map((m) => m.id))),
     albumIds: new Set(all.flatMap((c) => (c.album_id ? [c.album_id] : []))),
     hasNoAlbum: all.some((c) => !c.album_id),
     isSolo,

@@ -262,3 +262,28 @@ describe("plural", () => {
     expect(plural(75, COPY_FORMS)).toBe("копій");
   });
 });
+
+import { percentsOfBase } from "./slices";
+
+describe("percentsOfBase (юніт-картки: відсоток від реальної кількості карток)", () => {
+  it("сума може перевищувати 100", () => {
+    // 10 карток, одна юніт-картка Yuna+Yeji: Yuna на 6, Yeji на 5 -> 60% і 50%
+    expect(percentsOfBase([6, 5], 10)).toEqual([60, 50]);
+    expect(percentsOfBase([8, 7], 10).reduce((a, b) => a + b, 0)).toBeGreaterThan(100);
+  });
+  it("не більше 100, нуль/некоректна база -> нулі", () => {
+    expect(percentsOfBase([12], 10)).toEqual([100]);
+    expect(percentsOfBase([3], 0)).toEqual([0]);
+    expect(percentsOfBase([0, -1, Number.NaN], 5)).toEqual([0, 0, 0]);
+  });
+  it("toSlices з percentBase: «<1%» для малих", () => {
+    const items = [
+      { key: "a", label: "A", cards: 6, copies: 6, kind: "item" as const },
+      { key: "b", label: "B", cards: 1, copies: 1, kind: "item" as const },
+    ];
+    const s = toSlices(items, undefined, 1000);
+    expect(s.map((x) => x.percentLabel)).toEqual(["1%", "<1%"]);
+    const t = toSlices(items, undefined, 10);
+    expect(t.map((x) => x.percent)).toEqual([60, 10]);
+  });
+});

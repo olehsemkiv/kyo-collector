@@ -71,3 +71,25 @@ describe("StatsBreakdown мініатюри", () => {
     expect(ol).not.toContain("<svg");
   });
 });
+
+describe("StatsBreakdown з percentBase (юніт-картки)", () => {
+  it("відсотки в таблиці й легенді — від реальної кількості карток, центр = total", () => {
+    const members = [it_("y", "Yuna", 6), it_("e", "Yeji", 5)];
+    const html = renderToStaticMarkup(
+      h(StatsBreakdown, {
+        title: "T",
+        slices: toSlices(members, undefined, 10),
+        items: members,
+        total: { cards: 10, copies: 10 },
+        percentBase: 10,
+        showGroupColumn: false,
+        unitLabel: "учасницями",
+      }),
+    );
+    expect(html).toContain("60%");
+    expect(html).toContain("50%");
+    expect(html).toContain("width:60%");
+    expect(html).toContain("width:50%");
+    expect(html).toContain("10 карток");
+  });
+});

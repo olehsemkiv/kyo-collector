@@ -1,11 +1,13 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { sortMembers } from "@/lib/catalog/display";
 import type { CardDetail } from "@/lib/types/card";
 
-type DetailRow = Omit<CardDetail, "member" | "album" | "tags" | "created_by"> & {
+type DetailRow = Omit<CardDetail, "members" | "album" | "tags" | "created_by"> & {
   owner_id: string;
   card_tags: { tag: { id: string; name: string } | null }[];
+  card_members: { member: { id: string; name: string } | null }[];
 };
 
 export const getCard = cache(async (id: string): Promise<CardDetail | null> => {
@@ -16,7 +18,8 @@ export const getCard = cache(async (id: string): Promise<CardDetail | null> => {
       "id, owner_id, group_id, member_id, album_id, caption, image_path, created_at, updated_at, " +
         "group:groups(id, name, kind), " +
         "author:profiles!cards_owner_fkey(id, username, display_name, avatar_url), " +
-        "card_tags(tag:tags(id, name))",
+        "card_tags(tag:tags(id, name)), " +
+        "card_members(member:members(id, name))",
     )
     .eq("id", id)
     .maybeSingle<DetailRow>();
@@ -45,11 +48,15 @@ export const getCard = cache(async (id: string): Promise<CardDetail | null> => {
       : Promise.resolve({ data: null }),
   ]);
 
-  const { card_tags, owner_id, ...rest } = data;
+  const { card_tags, card_members, owner_id, ...rest } = data;
+  const unit = card_members
+    .map((cm) => cm.member)
+    .filter((m): m is { id: string; name: string } => !!m);
+  const members = sortMembers([...(memberRes.data ? [memberRes.data] : []), ...unit]);
   const tags = card_tags
     .map((ct) => ct.tag)
     .filter((t): t is { id: string; name: string } => !!t)
     .sort((a, b) => a.name.localeCompare(b.name, "uk"));
 
-  return { ...rest, created_by: owner_id, member: memberRes.data, album: albumRes.data, tags };
+  return { ...rest, created_by: owner_id, members, album: albumRes.data, tags };
 });

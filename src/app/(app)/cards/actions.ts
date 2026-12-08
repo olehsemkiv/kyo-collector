@@ -50,6 +50,8 @@ function cardParams(d: CardInput) {
     p_caption: d.caption,
     p_image_path: d.imagePath,
     p_tag_ids: d.tagIds,
+    // Завжди передаємо (навіть []), інакше PostgREST обере стару сигнатуру RPC без p_member_ids.
+    p_member_ids: d.memberIds,
   };
 }
 

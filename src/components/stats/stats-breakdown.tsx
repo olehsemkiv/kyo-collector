@@ -6,6 +6,7 @@ import {
   CARD_FORMS_GEN,
   largestRemainderPercents,
   percentLabel,
+  percentsOfBase,
   plural,
   sortStatItems,
   type Slice,
@@ -20,6 +21,7 @@ export function StatsBreakdown({
   showGroupColumn,
   unitLabel,
   headingLevel = 2,
+  percentBase,
 }: {
   title: string;
   slices: Slice[];
@@ -29,11 +31,21 @@ export function StatsBreakdown({
   unitLabel: "альбомами" | "учасницями" | "групами";
   /** Рівень заголовка: 3, коли розбивка лежить усередині панелі з власним h2. */
   headingLevel?: 2 | 3;
+  /**
+   * База відсотків у таблиці й смужках (типово — сума карток розбивки). Для «За учасницями» це реальна
+   * кількість карток: юніт-картка рахується кожній учасниці, тож сума відсотків може бути > 100.
+   * Підпис діаграми й центр завжди беруть `total`.
+   */
+  percentBase?: number;
 }) {
   const thumbShape = unitLabel === "учасницями" ? "round" : "square";
   const Heading = `h${headingLevel}` as const;
   const sorted = sortStatItems(items.filter((i) => i.cards > 0));
-  const percents = largestRemainderPercents(sorted.map((i) => i.cards));
+  const percents =
+    percentBase === undefined
+      ? largestRemainderPercents(sorted.map((i) => i.cards))
+      : percentsOfBase(sorted.map((i) => i.cards), percentBase);
+  const barBase = percentBase ?? total.cards;
   const showCopies = total.copies !== total.cards;
   const legendId = `legend-${useId()}`;
   const noun =
@@ -75,7 +87,7 @@ export function StatsBreakdown({
                 <div
                   className="h-full rounded-full"
                   style={{
-                    width: `${total.cards > 0 ? Math.max(2, (s.cards / total.cards) * 100) : 0}%`,
+                    width: `${barBase > 0 ? Math.min(100, Math.max(2, (s.cards / barBase) * 100)) : 0}%`,
                     backgroundColor: s.color,
                   }}
                 />

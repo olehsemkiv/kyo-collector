@@ -42,6 +42,7 @@ const row = (over: Record<string, unknown> = {}) => ({
   group_kind: "group",
   member_id: "m1",
   member_name: "M",
+  members: [{ id: "m1", name: "M" }],
   album_title: "Alb",
   featured_at: "2026-02-01T00:00:00Z",
   ...over,
@@ -71,7 +72,7 @@ describe("listShowcaseCards", () => {
   });
 
   it("мапить рядки в CardListItem з featured=true", async () => {
-    result = { data: [row(), row({ id: "c2", member_id: null, member_name: null, quantity: null })], error: null };
+    result = { data: [row(), row({ id: "c2", member_id: null, member_name: null, members: [], quantity: null })], error: null };
     const { items, error } = await listShowcaseCards("o");
     expect(error).toBe(false);
     expect(items).toHaveLength(2);
@@ -81,9 +82,9 @@ describe("listShowcaseCards", () => {
       status: "have",
       featured: true,
       group: { id: "g1", name: "G", kind: "group" },
-      member: { id: "m1", name: "M" },
+      members: [{ id: "m1", name: "M" }],
     });
-    expect(items[1].member).toBeNull();
+    expect(items[1].members).toEqual([]);
     expect(items[1].quantity).toBe(1);
   });
 

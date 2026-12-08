@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { CardImage } from "@/components/card-image";
-import { cardSubtitle } from "@/lib/catalog/display";
+import { cardSubtitle, memberLabel } from "@/lib/catalog/display";
 import type { CardListItem } from "@/lib/types/card";
 import type { CollectionStatus } from "@/lib/collection/status";
 import { canFeature } from "@/lib/collection/showcase";
 import { cardHref } from "@/lib/friends/links";
-import { AddToCollection } from "./add-to-collection";
 import { FeatureToggle } from "./feature-toggle";
 import { FeaturedBadge } from "./featured-badge";
+import { QuickAdd } from "./quick-add";
+import { QUICK_ADD_SCOPE_PROPS } from "./quick-add-scope";
 import { PhotoBadge } from "@/components/ui/photo-badge";
 import { StatusPhotoBadge } from "./status-badge";
 
@@ -22,7 +23,7 @@ export function CardTile({
   sizes: string;
   /** Колекція друга: сторінка картки покаже «← До колекції …». */
   fromUsername?: string;
-  /** Режим каталогу: під плиткою мій статус або «Додати в колекцію» (поза посиланням). */
+  /** Режим каталогу: мій статус на фото або кругла «+» (меню статусів) у правому куті фото, поза посиланням. */
   catalogAction?: { myStatus: CollectionStatus | null };
   /** Зірочка вітрини: `toggle` — моя колекція (кнопка), `badge` — чужа (неклікабельна ★). */
   feature?: "toggle" | "badge";
@@ -33,7 +34,7 @@ export function CardTile({
   const showStatus = photoStatus && (catalogAction || photoStatus !== "have");
   const subtitle = cardSubtitle({
     groupName: card.group.name,
-    memberName: card.member?.name,
+    memberName: memberLabel(card.members),
     albumTitle: card.album_title,
     groupKind: card.group.kind,
   });
@@ -67,7 +68,10 @@ export function CardTile({
   );
   // Плитка: панель із рамкою; кнопка зірочки/дія каталогу лежать поза <Link>, позиція — відносно панелі.
   const panel = (children: React.ReactNode) => (
-    <div className="relative flex h-full flex-col gap-2 @container rounded-tile border border-line bg-surface p-2 lift-link">
+    <div
+      {...QUICK_ADD_SCOPE_PROPS}
+      className="relative flex h-full flex-col gap-2 @container rounded-tile border border-line bg-surface p-2 lift-link"
+    >
       {children}
     </div>
   );
@@ -91,7 +95,7 @@ export function CardTile({
   return panel(
     <>
       {link}
-      {!catalogAction.myStatus && <AddToCollection cardId={card.id} caption={card.caption} compact />}
+      {!catalogAction.myStatus && <QuickAdd cardId={card.id} caption={card.caption} />}
     </>,
   );
 }

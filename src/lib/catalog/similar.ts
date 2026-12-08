@@ -1,6 +1,7 @@
-/** Пошук «схожих» карток каталогу для м'якого попередження про дублікати. Чисті функції. */
+/** Пошук «схожих» карток каталогу для панелі «Уже є в каталозі». Чисті функції. */
 
-export const MAX_SIMILAR = 8;
+/** Мінімальна схожість назв, щоб картка потрапила в «Ймовірно, це та сама картка». */
+export const SIMILAR_THRESHOLD = 0.3;
 
 /** NFKC, нижній регістр, `.`/`-`/`_` та пробіли згортаються в один пробіл. */
 export function normalizeCaption(s: string): string {
@@ -33,30 +34,34 @@ export function captionSimilarity(a: string, b: string): number {
 
 type Candidate = { caption: string; created_at: string };
 
+const byDate = (a: Candidate, b: Candidate) =>
+  a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0;
+
 /**
- * `exact` — нормалізований підпис збігається; `similar` — решта, спершу найсхожіші
- * (порожній підпис — за датою, нові першими). Разом не більше MAX_SIMILAR.
+ * Упорядковує картки каталогу для панелі «Уже є в каталозі». `likely` — точні збіги назви (нові першими),
+ * далі ті, у кого схожість >= SIMILAR_THRESHOLD (найсхожіші першими); `rest` — решта за датою (нові першими).
+ * Без назви `likely` порожній. Нічого не відкидає. Не мутує вхід, порядок стабільний.
  */
-export function rankSimilarCards<T extends Candidate>(
+export function orderCatalogMatches<T extends Candidate>(
   candidates: T[],
   caption: string,
-): { exact: T[]; similar: T[] } {
+): { likely: T[]; rest: T[] } {
   const target = normalizeCaption(caption);
-  const byDate = (a: T, b: T) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : 0);
-  if (target === "") {
-    return { exact: [], similar: [...candidates].sort(byDate).slice(0, MAX_SIMILAR) };
-  }
+  if (target === "") return { likely: [], rest: [...candidates].sort(byDate) };
   const exact: T[] = [];
-  const rest: { c: T; score: number }[] = [];
+  const similar: { c: T; score: number }[] = [];
+  const rest: T[] = [];
   for (const c of candidates) {
-    if (normalizeCaption(c.caption) === target) exact.push(c);
-    else rest.push({ c, score: captionSimilarity(c.caption, caption) });
+    if (normalizeCaption(c.caption) === target) {
+      exact.push(c);
+      continue;
+    }
+    const score = captionSimilarity(c.caption, caption);
+    if (score >= SIMILAR_THRESHOLD) similar.push({ c, score });
+    else rest.push(c);
   }
-  rest.sort((x, y) => y.score - x.score || byDate(x.c, y.c));
   exact.sort(byDate);
-  const exactCut = exact.slice(0, MAX_SIMILAR);
-  return {
-    exact: exactCut,
-    similar: rest.slice(0, MAX_SIMILAR - exactCut.length).map((r) => r.c),
-  };
+  similar.sort((x, y) => y.score - x.score || byDate(x.c, y.c));
+  rest.sort(byDate);
+  return { likely: [...exact, ...similar.map((r) => r.c)], rest };
 }

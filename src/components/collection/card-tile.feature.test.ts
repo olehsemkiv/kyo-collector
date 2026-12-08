@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("@/app/(app)/cards/collection-actions", () => ({
   setCardFeatured: vi.fn(),
   addToCollection: vi.fn(),
@@ -19,7 +20,7 @@ const card = (over: Partial<CardListItem> = {}): CardListItem => ({
   created_at: "2026-01-01",
   status: "have",
   group: { id: "g", name: "G", kind: "group" },
-  member: null,
+  members: [],
   album_title: null,
   ...over,
 });

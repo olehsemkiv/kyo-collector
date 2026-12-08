@@ -28,7 +28,7 @@ async function url(f: ReturnType<typeof F>, tagIds: string[] = [], q?: string): 
     }) as typeof fetch,
   });
   let qb = client.from("catalog_cards").select("id");
-  for (const op of scopeFilters(f, mg, ag)) qb = op.op === "in" ? qb.in(op.column, op.values) : qb.or(op.expr);
+  for (const op of scopeFilters(f, mg, ag)) qb = op.op === "in" ? qb.in(op.column, op.values) : op.op === "ov" ? qb.overlaps(op.column, op.values) : qb.or(op.expr);
   if (tagIds.length) qb = qb.overlaps("tag_ids", tagIds);
   if (q) qb = qb.ilike("caption", captionPattern(q));
   await qb;
@@ -123,27 +123,27 @@ describe("scopeFilters: точні параметри PostgREST", () => {
   });
   it("гурти + учасниця одного гурту (IVE+Gaeul, без ITZY у групах): in(member_id), без or", async () => {
     const x = await url(F({ groupIds: [IVE], memberIds: [GAEUL, REI] }));
-    expect(x.searchParams.get("member_id")).toBe(`in.(${GAEUL},${REI})`);
+    expect(x.searchParams.get("member_ids")).toBe(`ov.{${GAEUL},${REI}}`);
     expect(x.searchParams.has("or")).toBe(false);
   });
   it("кілька учасниць одного з двох гуртів -> один or", async () => {
     const x = await url(F({ groupIds: [IVE, ITZY], memberIds: [GAEUL, REI] }));
-    expect(x.searchParams.getAll("or")).toEqual([`(member_id.in.(${GAEUL},${REI}),group_id.in.(${ITZY}))`]);
+    expect(x.searchParams.getAll("or")).toEqual([`(member_ids.ov."{${GAEUL},${REI}}",group_id.in.(${ITZY}))`]);
   });
   it("учасниці двох гуртів -> member_id=in без or", async () => {
     const x = await url(F({ groupIds: [IVE, ITZY], memberIds: [GAEUL, YEJI] }));
-    expect(x.searchParams.get("member_id")).toBe(`in.(${GAEUL},${YEJI})`);
+    expect(x.searchParams.get("member_ids")).toBe(`ov.{${GAEUL},${YEJI}}`);
     expect(x.searchParams.has("or")).toBe(false);
   });
   it("учасниця + альбом одного гурту (один гурт) -> два in", async () => {
     const x = await url(F({ groupIds: [IVE], memberIds: [GAEUL], albumIds: [A_IVE] }));
-    expect(x.searchParams.get("member_id")).toBe(`in.(${GAEUL})`);
+    expect(x.searchParams.get("member_ids")).toBe(`ov.{${GAEUL}}`);
     expect(x.searchParams.get("album_id")).toBe(`in.(${A_IVE})`);
   });
   it("учасниця IVE + альбом ITZY при двох гуртах -> два or, кожен з іншим «вільним» гуртом", async () => {
     const x = await url(F({ groupIds: [IVE, ITZY], memberIds: [GAEUL], albumIds: [A_ITZY] }));
     expect(x.searchParams.getAll("or")).toEqual([
-      `(member_id.in.(${GAEUL}),group_id.in.(${ITZY}))`,
+      `(member_ids.ov."{${GAEUL}}",group_id.in.(${ITZY}))`,
       `(album_id.in.(${A_ITZY}),group_id.in.(${IVE}))`,
     ]);
   });
@@ -162,7 +162,7 @@ describe("scopeFilters: точні параметри PostgREST", () => {
     ]);
     const x = await url(F({ groupIds: [IVE, ...evil], memberIds: [...evil, GAEUL] }));
     expect(x.searchParams.get("group_id")).toBe(`in.(${IVE})`);
-    expect(x.searchParams.get("member_id")).toBe(`in.(${GAEUL})`);
+    expect(x.searchParams.get("member_ids")).toBe(`ov.{${GAEUL}}`);
     expect(x.searchParams.has("or")).toBe(false);
   });
 });

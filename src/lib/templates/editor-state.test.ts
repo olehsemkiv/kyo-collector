@@ -25,8 +25,8 @@ const card = (id: string, caption = id, member: string | null = null): PickedCar
   id,
   caption,
   image_path: "p",
-  member_id: member,
-  member_name: member,
+  member_ids: member ? [member] : [],
+  member_names: member,
 });
 const gen = () => {
   let n = 0;

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { CardImage } from "@/components/card-image";
 import { FeatureToggle } from "@/components/collection/feature-toggle";
 import { cn } from "@/components/ui/cn";
-import { cardSubtitle } from "@/lib/catalog/display";
+import { cardSubtitle, memberLabel } from "@/lib/catalog/display";
 import {
   SHOWCASE_HERO_SIZES,
   SHOWCASE_ITEM_SIZES,
@@ -32,7 +32,7 @@ export function ShowcaseCard({
   const hero = index === 0;
   const subtitle = cardSubtitle({
     groupName: card.group.name,
-    memberName: card.member?.name,
+    memberName: memberLabel(card.members),
     albumTitle: card.album_title,
     groupKind: card.group.kind,
   });

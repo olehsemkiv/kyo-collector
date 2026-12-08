@@ -15,6 +15,7 @@ const GAP = 4;
 /**
  * Позиція поповера (`position: fixed`) відносно тригера. Відкривається вниз; вгору, лише якщо
  * знизу бракує місця, а вгорі його більше. Притискається до країв вікна з відступом 8px.
+ * `align` — до якого краю тригера вирівняна панель (типово лівий).
  * `panelHeight` — природна висота панелі; `maxHeight` ніколи не перевищує доступне місце.
  */
 export function placePopover(
@@ -22,10 +23,13 @@ export function placePopover(
   viewport: { width: number; height: number },
   panelHeight: number,
   minWidth: number,
+  align: "start" | "end" = "start",
 ): Placement {
   const maxWidth = Math.max(0, viewport.width - 2 * MARGIN);
   const width = Math.min(Math.max(trigger.width, minWidth), maxWidth);
-  const left = Math.min(Math.max(trigger.left, MARGIN), Math.max(MARGIN, viewport.width - MARGIN - width));
+  // `end`: правий край панелі збігається з правим краєм тригера (кнопка «+» у правому куті плитки).
+  const desiredLeft = align === "end" ? trigger.right - width : trigger.left;
+  const left = Math.min(Math.max(desiredLeft, MARGIN), Math.max(MARGIN, viewport.width - MARGIN - width));
 
   const below = Math.max(0, viewport.height - trigger.bottom - GAP - MARGIN);
   const above = Math.max(0, trigger.top - GAP - MARGIN);

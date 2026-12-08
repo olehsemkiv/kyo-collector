@@ -8,8 +8,10 @@ export type PickedCard = {
   id: string;
   caption: string;
   image_path: string;
-  member_id: string | null;
-  member_name: string | null;
+  /** Учасниці за алфавітом (юніт — 2+); [] — уся група. */
+  member_ids: string[];
+  /** «Yeji, Yuna»; null — уся група. */
+  member_names: string | null;
 };
 
 export type EditorSection = {
@@ -165,10 +167,10 @@ export function addCards(
   };
 }
 
-/** Учасниця (uk; «Уся група» без учасниці — в кінці) -> підпис (uk) -> id. */
+/** Підпис учасниць (uk; «Уся група» без учасниць — в кінці) -> підпис (uk) -> id. */
 export function compareCardsForTemplate(a: PickedCard, b: PickedCard): number {
-  const am = a.member_name;
-  const bm = b.member_name;
+  const am = a.member_names;
+  const bm = b.member_names;
   if (am !== bm) {
     if (am === null) return 1;
     if (bm === null) return -1;
@@ -309,8 +311,8 @@ export function initialFromDetail(
           id: it.card_id,
           caption: it.caption,
           image_path: it.image_path,
-          member_id: it.member_id,
-          member_name: it.member_name,
+          member_ids: it.member_ids ?? [],
+          member_names: it.member_names,
         })),
     }));
   return { title: detail.title, description: detail.description ?? "", sections };

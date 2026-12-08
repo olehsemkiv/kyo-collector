@@ -4,6 +4,7 @@ import type { CardListItem, GroupCard } from "@/lib/types/card";
 import type { GroupKind } from "@/lib/types/catalog";
 import { COLLECTION_PAGE_SIZE, type CollectionFilters, type OwnerMaps } from "./params";
 import { compareAlbumsByRelease } from "@/lib/catalog/album-date";
+import { parseMembers } from "./members";
 import { captionPattern, pageRange, scopeFilters, sortSpec } from "./query-helpers";
 import { SHOWCASE_LIMIT } from "./showcase";
 import { COUNTED_STATUSES, OWNED_STATUSES, statusFilterValues, type CollectionStatus, type StatusFilter } from "./status";
@@ -21,15 +22,17 @@ type CollectionRow = {
   group_kind: GroupKind;
   member_id: string | null;
   member_name: string | null;
+  /** jsonb [{id, name}] за алфавітом (view); [] — уся група. */
+  members?: unknown;
   album_title: string | null;
   album_id?: string | null;
   featured_at?: string | null;
 };
 
 const COLUMNS =
-  "id, caption, image_path, quantity, created_at, status, group_id, group_name, group_kind, member_id, member_name, album_title, featured_at";
+  "id, caption, image_path, quantity, created_at, status, group_id, group_name, group_kind, member_id, member_name, member_ids, members, member_names, album_title, featured_at";
 const CATALOG_COLUMNS =
-  "id, caption, image_path, created_at, group_id, group_name, group_kind, member_id, member_name, album_title";
+  "id, caption, image_path, created_at, group_id, group_name, group_kind, member_id, member_name, member_ids, members, member_names, album_title";
 
 /** Де шукаємо: колекція власника (view collection_cards) чи увесь каталог (catalog_cards). */
 export type ListScope = { kind: "collection"; ownerId: string } | { kind: "catalog" };
@@ -49,7 +52,9 @@ function applyFilters<T extends { eq: any; in: any; or: any; overlaps: any; ilik
   }
   // Кожен .or() — окремий параметр or=, PostgREST поєднує їх через AND.
   for (const op of scopeFilters(f, maps.memberGroup, maps.albumGroup)) {
-    q = op.op === "in" ? q.in(op.column, op.values) : q.or(op.expr);
+    if (op.op === "in") q = q.in(op.column, op.values);
+    else if (op.op === "ov") q = q.overlaps(op.column, op.values);
+    else q = q.or(op.expr);
   }
   if (f.tagIds.length > 0) q = q.overlaps("tag_ids", f.tagIds);
   if (f.q) q = q.ilike("caption", captionPattern(f.q));
@@ -66,7 +71,7 @@ function toCardListItem(r: CollectionRow): CardListItem {
     created_at: r.created_at,
     status: r.status ?? null,
     group: { id: r.group_id, name: r.group_name, kind: r.group_kind },
-    member: r.member_id && r.member_name ? { id: r.member_id, name: r.member_name } : null,
+    members: parseMembers(r.members),
     album_title: r.album_title,
     featured: r.featured_at != null,
   };
@@ -99,7 +104,7 @@ export async function listCatalog(
 
 async function listPage(scope: ListScope, f: CollectionFilters, maps: OwnerMaps): Promise<CollectionPage> {
   const table = scope.kind === "collection" ? "collection_cards" : "catalog_cards";
-  const columns = scope.kind === "collection" ? COLUMNS : CATALOG_COLUMNS;
+  const columns: string = scope.kind === "collection" ? COLUMNS : CATALOG_COLUMNS;
   const supabase = await createClient();
   let query = applyFilters(supabase.from(table).select(columns, { count: "exact" }), scope, f, maps);
   for (const k of sortSpec(f.sort)) {
