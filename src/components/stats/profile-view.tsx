@@ -37,7 +37,8 @@ import {
   toSlices,
   totals,
 } from "@/lib/stats/slices";
-import { albumCoverMap, groupImageMap, withImages } from "@/lib/stats/thumbs";
+import { assignSliceColors } from "@/lib/stats/cover-colors";
+import { albumColorMap, albumCoverMap, groupImageMap, withImages } from "@/lib/stats/thumbs";
 import type { Profile } from "@/lib/types/profile";
 import { ShowcaseSection } from "./showcase-section";
 import { GroupSwitcher } from "./group-switcher";
@@ -113,8 +114,9 @@ export async function ProfileView({
   // «Усі групи» — розподіл за групами; вибрана група — за її альбомами.
   // Каталог потрібен лише для мініатюр: обкладинки альбомів — на вкладці гурту;
   // зображення груп (фото соло-учасниці / обкладинка альбому) — на «Усі групи».
+  const groupAlbums = groupId ? await listAllAlbums() : [];
   const imagePaths = groupId
-    ? albumCoverMap(await listAllAlbums())
+    ? albumCoverMap(groupAlbums)
     : await (async () => {
         const [catalogGroups, catalogMembers, catalogAlbums] =
           await Promise.all([listGroups(), listAllMembers(), listAllAlbums()]);
@@ -129,13 +131,18 @@ export async function ProfileView({
     groupId ? albumItems(stats.rows, groupId) : groupItems(groups),
     imagePaths,
   );
+  const buckets = bucketSlices(
+    items,
+    groupId
+      ? {}
+      : { otherLabel: (k) => `Інші (${k} ${plural(k, GROUP_FORMS)})` },
+  );
+  // Діаграма альбомів вибраного гурту: кольори з обкладинок; «Усі групи» — палітра.
   const slices = toSlices(
-    bucketSlices(
-      items,
-      groupId
-        ? {}
-        : { otherLabel: (k) => `Інші (${k} ${plural(k, GROUP_FORMS)})` },
-    ),
+    buckets,
+    undefined,
+    undefined,
+    groupId ? assignSliceColors(buckets, albumColorMap(groupAlbums)) : undefined,
   );
 
   const collectionHref = collectionHrefFor(isOwner, owner.username);

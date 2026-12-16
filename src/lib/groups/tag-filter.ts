@@ -55,3 +55,33 @@ export function buildTagChips(
     )
     .map((r) => r.chip);
 }
+
+/** Скільки не-основних тегів з найбільшою кількістю карток показуємо одразу. */
+export const VISIBLE_TAG_LIMIT = 6;
+
+/**
+ * Розділяє чипи на видимі й сховані («Ще N тегів»). Видимі: основні (`systemIds`), вибрані та
+ * `limit` найчастіших за `have` (за рівних — порядок вхідного списку). Порядок усередині обох списків
+ * — як у `chips`. Вибраний тег ніколи не ховається. Не мутує вхід.
+ */
+export function splitTagChips(
+  chips: readonly TagChip[],
+  tagIds: readonly string[],
+  systemIds: ReadonlySet<string>,
+  limit: number = VISIBLE_TAG_LIMIT,
+): { visible: TagChip[]; hidden: TagChip[] } {
+  const selected = new Set(tagIds);
+  const others = chips
+    .map((c, i) => ({ c, i }))
+    .filter(({ c }) => !systemIds.has(c.id) && !selected.has(c.id))
+    .sort((a, b) => b.c.have - a.c.have || a.i - b.i)
+    .slice(0, Math.max(0, limit));
+  const top = new Set(others.map(({ c }) => c.id));
+  const visible: TagChip[] = [];
+  const hidden: TagChip[] = [];
+  for (const c of chips) {
+    if (systemIds.has(c.id) || selected.has(c.id) || top.has(c.id)) visible.push(c);
+    else hidden.push(c);
+  }
+  return { visible, hidden };
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown, Layers, Search } from "lucide-react";
 import { CatalogImage } from "@/components/catalog-image";
 import { Button } from "./button";
 import { cn } from "./cn";
@@ -61,6 +61,8 @@ type Props = {
   invalid?: boolean;
   /** `id` елемента з текстом помилки (`aria-describedby` на тригері). */
   describedBy?: string;
+  /** Мульти: не більше стільки вибраних; на ліміті невибрані опції вимкнені. */
+  maxSelected?: number;
 };
 
 /**
@@ -88,6 +90,7 @@ export function SelectMenu({
   busy = false,
   invalid = false,
   describedBy,
+  maxSelected,
 }: Props) {
   const listboxId = `${id}-listbox`;
   const panelId = `${id}-panel`;
@@ -239,7 +242,9 @@ export function SelectMenu({
     const option = flat[index];
     if (!option) return;
     if (multiple) {
-      setDraft(toggleValue(draftRef.current, option.value));
+      const cur = draftRef.current;
+      if (maxSelected !== undefined && !cur.includes(option.value) && cur.length >= maxSelected) return;
+      setDraft(toggleValue(cur, option.value));
     } else {
       setDraft([option.value]);
       closeMenu();
@@ -295,6 +300,7 @@ export function SelectMenu({
   }
 
   const count = draft.length;
+  const limitReached = multiple && maxSelected !== undefined && count >= maxSelected;
 
   return (
     <div>
@@ -385,6 +391,7 @@ export function SelectMenu({
                 entry={item.entry}
                 selected={draft.includes(item.entry.option.value)}
                 active={item.entry.index === activeIndex}
+                disabled={limitReached && !draft.includes(item.entry.option.value)}
                 multiple={multiple}
                 onChoose={choose}
                 onHover={setActive}
@@ -406,6 +413,7 @@ export function SelectMenu({
                       entry={entry}
                       selected={draft.includes(entry.option.value)}
                       active={entry.index === activeIndex}
+                      disabled={limitReached && !draft.includes(entry.option.value)}
                       multiple={multiple}
                       onChoose={choose}
                       onHover={setActive}
@@ -430,6 +438,8 @@ export function SelectMenu({
           <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-line px-1 pt-2">
             <p aria-live="polite" className="text-xs text-muted">
               Вибрано: {count}
+              {maxSelected !== undefined ? ` з ${maxSelected}` : ""}
+              {limitReached ? " — ліміт" : ""}
             </p>
             <div className="flex gap-2">
               <Button type="button" variant="ghost" size="sm" onClick={() => setDraft([])}>
@@ -451,6 +461,7 @@ function OptionRow({
   entry,
   selected,
   active,
+  disabled = false,
   multiple,
   onChoose,
   onHover,
@@ -459,6 +470,7 @@ function OptionRow({
   entry: { option: SelectOption; index: number };
   selected: boolean;
   active: boolean;
+  disabled?: boolean;
   multiple: boolean;
   onChoose: (index: number) => void;
   onHover: (index: number) => void;
@@ -469,6 +481,7 @@ function OptionRow({
       id={optionId}
       role="option"
       aria-selected={selected}
+      aria-disabled={disabled || undefined}
       data-active={active ? "" : undefined}
       // не забираємо фокус у поля пошуку / списку
       onMouseDown={(e) => e.preventDefault()}
@@ -478,6 +491,7 @@ function OptionRow({
       }}
       className={cn(
         "flex cursor-pointer items-center gap-2.5 rounded-control px-2.5 py-1.5 text-sm text-fg data-active:bg-surface-2",
+        disabled && "cursor-not-allowed opacity-50",
         !multiple && selected && "text-accent-ink",
       )}
     >
@@ -492,7 +506,15 @@ function OptionRow({
           {selected && <Check size={12} strokeWidth={2.5} />}
         </span>
       )}
-      {option.thumb && (
+      {option.icon === "other" && (
+        <span
+          aria-hidden="true"
+          className="flex size-6 shrink-0 items-center justify-center rounded-photo bg-surface-2 text-muted"
+        >
+          <Layers size={14} strokeWidth={1.75} />
+        </span>
+      )}
+      {!option.icon && option.thumb && (
         <CatalogImage
           path={option.thumb.path}
           alt=""

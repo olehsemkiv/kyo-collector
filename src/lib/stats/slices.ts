@@ -156,6 +156,8 @@ export function toSlices(
   palette: readonly string[] = CHART_COLORS,
   /** Якщо задано — відсотки від цієї бази (сума може бути > 100), інакше частка від суми. */
   percentBase?: number,
+  /** Кольори шматків за ключем (з обкладинок альбомів, `assignSliceColors`); решта — з палітри. */
+  colorOverrides?: ReadonlyMap<string, string>,
 ): Slice[] {
   const percents =
     percentBase === undefined
@@ -166,7 +168,10 @@ export function toSlices(
     let color: string;
     if (item.kind === "none") color = COLOR_NONE;
     else if (item.kind === "other") color = COLOR_OTHER;
-    else color = palette[rank++ % palette.length];
+    else {
+      const fallback = palette[rank++ % palette.length];
+      color = colorOverrides?.get(item.key) ?? fallback;
+    }
     return {
       ...item,
       percent: percents[idx],

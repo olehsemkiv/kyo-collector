@@ -287,3 +287,23 @@ describe("percentsOfBase (юніт-картки: відсоток від реа�
     expect(t.map((x) => x.percent)).toEqual([60, 10]);
   });
 });
+
+describe("toSlices: colorOverrides", () => {
+  const items = [
+    { key: "a", label: "A", cards: 3, copies: 3, kind: "item" as const },
+    { key: "b", label: "B", cards: 2, copies: 2, kind: "item" as const },
+    { key: "other", label: "Решта", cards: 1, copies: 1, kind: "other" as const },
+    { key: "none", label: "Інше", cards: 1, copies: 1, kind: "none" as const },
+  ];
+  it("колір з мапи для item; відсутній у мапі — з палітри; other/none не змінюються", () => {
+    const base = toSlices(items);
+    const s = toSlices(items, undefined, undefined, new Map([["a", "#123456"]]));
+    expect(s[0].color).toBe("#123456");
+    expect(s[1].color).toBe(base[1].color);
+    expect(s[2].color).toBe(base[2].color);
+    expect(s[3].color).toBe(base[3].color);
+  });
+  it("без мапи — як раніше", () => {
+    expect(toSlices(items, undefined, undefined, undefined)).toEqual(toSlices(items));
+  });
+});

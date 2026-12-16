@@ -1,5 +1,6 @@
+import { NO_ALBUM_LABEL } from "@/lib/catalog/display";
 import { albumYearLabel, compareAlbumsByRelease } from "@/lib/catalog/album-date";
-import { pickGroupImage } from "@/lib/groups/my-groups";
+import { groupImagePath } from "@/lib/groups/group-image";
 import { albumCoverMap, memberPhotoMap } from "@/lib/stats/thumbs";
 import type { Album, Group, GroupKind, Member } from "@/lib/types/catalog";
 
@@ -12,6 +13,8 @@ export type AlbumOption = {
   description: string;
   groupId: string;
   imagePath: string | null;
+  /** `none` — «Інше» (картки без альбому); `value` = `none:<groupId>`. */
+  kind?: "none";
 };
 
 export type FilterOptions = {
@@ -28,8 +31,7 @@ type FacetsInput = {
 
 /**
  * Опції фільтрів з фасетів + кешованих каталожних списків (шляхи до зображень).
- * Зображення гурту — як на плитках «Мої гурти» (`pickGroupImage`); у колекції власні альбоми
- * (ті, що є у фасетах) мають пріоритет, у каталозі — найновіша обкладинка.
+ * Зображення гурту — єдине правило сайту (`groupImagePath`): фото гурту або найновіший альбом.
  * Учасниць соло-виконавців не повертаємо: їх покриває вибір самого виконавця.
  */
 export function buildFilterOptions(input: {
@@ -37,14 +39,11 @@ export function buildFilterOptions(input: {
   groups: Group[];
   members: Member[];
   albums: Album[];
-  scope: "collection" | "catalog";
 }): FilterOptions {
-  const { facets, groups, members, albums, scope } = input;
+  const { facets, groups, members, albums } = input;
   const kindOf = new Map(groups.map((g) => [g.id, g.kind]));
   const photos = memberPhotoMap(members);
   const covers = albumCoverMap(albums);
-  const owned: ReadonlySet<string> =
-    scope === "collection" ? new Set(facets.albums.map((a) => a.id)) : new Set<string>();
 
   return {
     groups: facets.groups.map((f) => {
@@ -53,7 +52,7 @@ export function buildFilterOptions(input: {
         value: f.id,
         label: f.name,
         kind: g?.kind ?? "group",
-        imagePath: g ? pickGroupImage(g, members, albums, owned) : null,
+        imagePath: g ? groupImagePath(g, members, albums) : null,
       };
     }),
     members: [...facets.members]
@@ -65,12 +64,26 @@ export function buildFilterOptions(input: {
         groupId: m.group_id,
         imagePath: photos.get(m.id) ?? null,
       })),
-    albums: [...facets.albums].sort(compareAlbumsByRelease).map((a) => ({
-      value: a.id,
-      label: a.title,
-      description: albumYearLabel(a),
-      groupId: a.group_id,
-      imagePath: covers.get(a.id) ?? null,
-    })),
+    albums: noneOptions(facets.groups).concat(
+      [...facets.albums].sort(compareAlbumsByRelease).map((a) => ({
+        value: a.id,
+        label: a.title,
+        description: albumYearLabel(a),
+        groupId: a.group_id,
+        imagePath: covers.get(a.id) ?? null,
+      })),
+    ),
   };
+}
+
+/** «Інше» першою в секції кожного гурту (без фасети: показуємо завжди; порожній результат — звичайний порожній стан). */
+function noneOptions(groups: { id: string }[]): AlbumOption[] {
+  return groups.map((g) => ({
+    value: `none:${g.id}`,
+    label: NO_ALBUM_LABEL,
+    description: "без альбому",
+    groupId: g.id,
+    imagePath: null,
+    kind: "none" as const,
+  }));
 }

@@ -47,3 +47,15 @@ describe("isCardFormDirty", () => {
     expect(isCardFormDirty(init, snap({ caption: "B", groupId: "g", tagIds: ["t"] }))).toBe(true);
   });
 });
+
+describe("isCardFormDirty: селекти й теги", () => {
+  it("зміна гурту — брудна, повернення до початкового — чиста", () => {
+    const initial = snap({ groupId: "g1" });
+    expect(isCardFormDirty(initial, snap({ groupId: "g2" }))).toBe(true);
+    expect(isCardFormDirty(initial, snap({ groupId: "g1" }))).toBe(false);
+  });
+  it("тег із «Інших» робить форму брудною, зняття — чистою", () => {
+    expect(isCardFormDirty(snap({ tagIds: ["sys"] }), snap({ tagIds: ["sys", "other"] }))).toBe(true);
+    expect(isCardFormDirty(snap({ tagIds: ["sys"] }), snap({ tagIds: ["sys"] }))).toBe(false);
+  });
+});

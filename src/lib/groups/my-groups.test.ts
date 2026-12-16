@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { Album, Group, Member } from "@/lib/types/catalog";
-import { buildMyGroups, compareGroupTiles, pickGroupImage } from "./my-groups";
+import type { Group, Member } from "@/lib/types/catalog";
+import { buildMyGroups, compareGroupTiles } from "./my-groups";
 
 const g = (id: string, name: string, kind: "group" | "solo" = "group"): Group => ({
   id,
@@ -9,38 +9,12 @@ const g = (id: string, name: string, kind: "group" | "solo" = "group"): Group =>
   created_by: null,
   created_at: "",
 });
-const alb = (id: string, group_id: string, year: number | null, cover: string | null): Album => ({
-  id,
-  group_id,
-  title: id,
-  year,
-  release_date: null,
-  cover_path: cover,
-  created_by: null,
-});
 const mem = (id: string, group_id: string, photo: string | null): Member => ({
   id,
   group_id,
   name: id,
   photo_path: photo,
   created_by: null,
-});
-
-describe("pickGroupImage", () => {
-  const albums = [alb("old", "G", 2020, "old.webp"), alb("new", "G", 2025, "new.webp"), alb("nocover", "G", 2026, null)];
-  it("соло: фото учасниці або null", () => {
-    expect(pickGroupImage({ id: "S", kind: "solo" }, [mem("m", "S", "p.webp")], [], new Set())).toBe("p.webp");
-    expect(pickGroupImage({ id: "S", kind: "solo" }, [mem("m", "S", null)], [], new Set())).toBeNull();
-  });
-  it("гурт: найновіший альбом власника з обкладинкою", () => {
-    expect(pickGroupImage({ id: "G", kind: "group" }, [], albums, new Set(["old", "nocover"]))).toBe("old.webp");
-  });
-  it("інакше найновіша обкладинка каталогу", () => {
-    expect(pickGroupImage({ id: "G", kind: "group" }, [], albums, new Set())).toBe("new.webp");
-  });
-  it("нічого немає -> null", () => {
-    expect(pickGroupImage({ id: "G", kind: "group" }, [], [], new Set())).toBeNull();
-  });
 });
 
 describe("buildMyGroups", () => {

@@ -18,6 +18,7 @@ export const PAGE_TITLES = {
   catalogTemplates: "Каталог темплейтів",
   add: "Додати картку",
   addCatalog: "Гурти й альбоми",
+  addTags: "Теги",
   settings: "Налаштування",
   notFound: "Не знайдено",
 } as const;

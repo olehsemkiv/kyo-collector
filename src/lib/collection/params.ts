@@ -8,6 +8,8 @@ export type CollectionFilters = {
   groupIds: string[];
   memberIds: string[];
   albumIds: string[];
+  /** Гурти, у яких вибрано «Інше» (картки без альбому); у URL — `album=none:<groupId>`. */
+  noAlbumGroupIds: string[];
   tagIds: string[];
   q: string | null;
   dup: boolean;
@@ -62,6 +64,31 @@ export function parseUuidList(v: string | string[] | undefined, max: number): st
   return out;
 }
 
+const NO_ALBUM_PREFIX = "none:";
+
+/**
+ * Параметр `album`: звичайні uuid альбомів і токени `none:<groupId>` («Інше» гурту).
+ * Ліміт `max` спільний для обох.
+ */
+export function parseAlbumParam(
+  v: string | string[] | undefined,
+  max: number,
+): { albumIds: string[]; noAlbumGroupIds: string[] } {
+  const albumIds: string[] = [];
+  const noAlbumGroupIds: string[] = [];
+  for (const t of all(v)) {
+    if (typeof t !== "string") continue;
+    if (albumIds.length + noAlbumGroupIds.length >= max) break;
+    if (t.toLowerCase().startsWith(NO_ALBUM_PREFIX)) {
+      const g = t.slice(NO_ALBUM_PREFIX.length);
+      if (isUuid(g) && !noAlbumGroupIds.includes(g.toLowerCase())) noAlbumGroupIds.push(g.toLowerCase());
+    } else if (isUuid(t) && !albumIds.includes(t.toLowerCase())) {
+      albumIds.push(t.toLowerCase());
+    }
+  }
+  return { albumIds, noAlbumGroupIds };
+}
+
 /** `catalog`: статуси, дублікати й сортування за кількістю не діють (їх ігноруємо). */
 export function parseCollectionParams(
   raw: RawSearchParams,
@@ -70,7 +97,10 @@ export function parseCollectionParams(
   const catalog = opts.mode === "catalog";
   const groupIds = parseUuidList(raw.group, MAX_ID_FILTERS);
   const memberIds = groupIds.length > 0 ? parseUuidList(raw.member, MAX_ID_FILTERS) : [];
-  const albumIds = groupIds.length > 0 ? parseUuidList(raw.album, MAX_ID_FILTERS) : [];
+  const albumParam =
+    groupIds.length > 0 ? parseAlbumParam(raw.album, MAX_ID_FILTERS) : { albumIds: [], noAlbumGroupIds: [] };
+  const albumIds = albumParam.albumIds;
+  const noAlbumGroupIds = albumParam.noAlbumGroupIds.filter((g) => groupIds.includes(g));
   const tagIds = parseUuidList(raw.tag, MAX_TAG_FILTERS);
 
   let q: string | null = null;
@@ -100,7 +130,7 @@ export function parseCollectionParams(
     if (n >= 1 && n <= MAX_PAGE) page = n;
   }
 
-  return { groupIds, memberIds, albumIds, tagIds, q, dup: !catalog && first(raw.dup) === "1", status, sort, page };
+  return { groupIds, memberIds, albumIds, noAlbumGroupIds, tagIds, q, dup: !catalog && first(raw.dup) === "1", status, sort, page };
 }
 
 /**
@@ -131,6 +161,7 @@ export function sanitizeCollectionFilters(
       return chosen.has(g) && !solo?.has(g);
     }),
     albumIds: f.albumIds.filter((a) => chosen.has(albumGroup.get(a) ?? "")),
+    noAlbumGroupIds: f.noAlbumGroupIds.filter((g) => chosen.has(g)),
     tagIds: f.tagIds.filter((t) => known.tagIds.has(t)),
   };
 }
@@ -146,12 +177,13 @@ export function withoutGroups(
 ): CollectionFilters {
   const removed = new Set(removedGroupIds);
   const groupIds = f.groupIds.filter((g) => !removed.has(g));
-  if (groupIds.length === 0) return { ...f, groupIds, memberIds: [], albumIds: [], page: 1 };
+  if (groupIds.length === 0) return { ...f, groupIds, memberIds: [], albumIds: [], noAlbumGroupIds: [], page: 1 };
   return {
     ...f,
     groupIds,
     memberIds: f.memberIds.filter((m) => !removed.has(owner.memberGroup.get(m) ?? "")),
     albumIds: f.albumIds.filter((a) => !removed.has(owner.albumGroup.get(a) ?? "")),
+    noAlbumGroupIds: f.noAlbumGroupIds.filter((g) => !removed.has(g)),
     page: 1,
   };
 }
@@ -176,6 +208,7 @@ export function buildCollectionHref(
   if (next.groupIds.length > 0) {
     for (const m of [...next.memberIds].sort()) p.append("member", m);
     for (const a of [...next.albumIds].sort()) p.append("album", a);
+    for (const g of [...next.noAlbumGroupIds].sort()) p.append("album", `${NO_ALBUM_PREFIX}${g}`);
   }
   for (const t of [...next.tagIds].sort()) p.append("tag", t);
   if (next.q) p.append("q", next.q);
@@ -192,6 +225,7 @@ export function hasActiveFilters(f: CollectionFilters): boolean {
     f.groupIds.length > 0 ||
     f.memberIds.length > 0 ||
     f.albumIds.length > 0 ||
+    f.noAlbumGroupIds.length > 0 ||
     f.tagIds.length > 0 ||
     f.q ||
     f.dup
@@ -234,7 +268,8 @@ export function collectionGroupHref(
     ...parseCollectionParams({}),
     groupIds: [groupId],
     memberIds: opts.memberId ? [opts.memberId] : [],
-    albumIds: opts.albumId ? [opts.albumId] : [],
+    albumIds: opts.albumId && opts.albumId !== "none" ? [opts.albumId] : [],
+    noAlbumGroupIds: opts.albumId === "none" ? [groupId] : [],
     tagIds: opts.tagIds ? [...opts.tagIds] : [],
     ...(opts.status ? { status: opts.status } : {}),
   });

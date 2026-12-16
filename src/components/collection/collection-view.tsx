@@ -84,7 +84,6 @@ export async function CollectionView({
     groups: allGroups,
     members: allMembers,
     albums: allAlbums,
-    scope: catalog ? "catalog" : "collection",
   });
   const { items, total, outOfRange } = page;
   const active = hasActiveFilters(filters);

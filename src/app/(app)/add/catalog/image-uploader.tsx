@@ -13,6 +13,7 @@ import {
   MAX_CATALOG_UPLOAD_BYTES,
   catalogObjectPath,
 } from "@/lib/catalog/images";
+import { extractCoverColor } from "@/lib/catalog/cover-color-browser";
 import { removeCatalogImage, setCatalogImage } from "./actions";
 
 const buttonClass = buttonClasses({
@@ -21,22 +22,29 @@ const buttonClass = buttonClasses({
   className: "cursor-pointer has-[:focus-visible]:focus-ring",
 });
 
-/** Додає / замінює / прибирає обкладинку альбому або фото учасниці (лише для автора запису). */
+/** Додає / замінює / прибирає обкладинку альбому, фото учасниці або фото гурту (лише для автора запису). */
 export function ImageUploader({
   kind,
   id,
   userId,
   currentPath,
   label,
+  onBusyChange,
 }: {
-  kind: "album" | "member";
+  kind: "album" | "member" | "group";
   id: string;
   userId: string;
   currentPath: string | null;
   /** Назва запису для aria-label кнопок. */
   label: string;
+  /** Повідомляє батька про початок/кінець обробки й завантаження (модалка не закривається під час аплоаду). */
+  onBusyChange?: (busy: boolean) => void;
 }) {
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusyState] = useState(false);
+  const setBusy = (v: boolean) => {
+    setBusyState(v);
+    onBusyChange?.(v);
+  };
   const [error, setError] = useState<string | null>(null);
 
   async function onChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -75,7 +83,9 @@ export function ImageUploader({
         });
       if (uploadError) throw uploadError;
 
-      const result = await setCatalogImage({ kind, id, path });
+      // Колір шматка діаграми — лише для обкладинок альбомів; помилка обчислення не блокує завантаження.
+      const color = kind === "album" ? await extractCoverColor(blob) : null;
+      const result = await setCatalogImage({ kind, id, path, color });
       if (result.status === "error") {
         // Дія повернула помилку (запис не змінено): прибираємо щойно завантажений файл.
         await supabase.storage.from(CATALOG_BUCKET).remove([path]);

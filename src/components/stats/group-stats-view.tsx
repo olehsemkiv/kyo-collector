@@ -20,7 +20,8 @@ import {
   toSlices,
   totals,
 } from "@/lib/stats/slices";
-import { albumCoverMap, memberPhotoMap, withImages } from "@/lib/stats/thumbs";
+import { assignSliceColors } from "@/lib/stats/cover-colors";
+import { albumColorMap, albumCoverMap, memberPhotoMap, withImages } from "@/lib/stats/thumbs";
 import { StatsBreakdown } from "./stats-breakdown";
 
 export async function GroupStatsView({
@@ -91,7 +92,14 @@ export async function GroupStatsView({
     albumCoverMap(catalog?.albums ?? []),
   );
   const memberAll = withImages(memberItems(members.rows), memberPhotoMap(catalog?.members ?? []));
-  const albumSlices = toSlices(bucketSlices(albumAll));
+  // Колір шматка альбому — з його обкладинки (скоригований під контраст); без неї — палітра.
+  const albumBuckets = bucketSlices(albumAll);
+  const albumSlices = toSlices(
+    albumBuckets,
+    undefined,
+    undefined,
+    assignSliceColors(albumBuckets, albumColorMap(catalog?.albums ?? [])),
+  );
   // Юніт-картка рахується кожній своїй учасниці: сума по учасницях може перевищувати реальну кількість
   // карток гурту. Центр діаграми й відсотки беруться від реальної кількості (total.cards).
   const memberSlicesRaw = toSlices(

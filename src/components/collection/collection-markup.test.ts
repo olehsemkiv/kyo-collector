@@ -48,9 +48,12 @@ describe("CollectionFilters (розмітка)", () => {
   it("поля мають name; теги — checkbox name=tag з peer sr-only; label пов'язані", () => {
     const m = render(base({ groupIds: [G], tagIds: [T2], dup: true, q: "abc" }));
     for (const n of ["q", "group", "status"]) expect(m).toContain(`name="${n}"`);
-    expect(m.match(/type="checkbox"[^>]*name="tag"|name="tag"[^>]*type="checkbox"/g)).toHaveLength(2);
-    expect(m).toMatch(/<input[^>]*value="55555555[^>]*checked|<input[^>]*checked[^>]*value="55555555/);
-    expect(m.match(/class="peer sr-only"/g)).toHaveLength(2);
+    // лише системний тег — чипом; решта — у полі «Інші теги…» (hidden name=tag для вибраних)
+    expect(m.match(/type="checkbox"[^>]*name="tag"|name="tag"[^>]*type="checkbox"/g)).toHaveLength(1);
+    expect(m).toMatch(/<input type="hidden" name="tag" value="55555555/);
+    expect(m.match(/class="peer sr-only"/g)).toHaveLength(1);
+    expect(trigger(m, "f-tag-more")).toContain('role="combobox"');
+    expect(m).toMatch(/id="f-tag-more"[^>]*>(<span[^>]*>)?Мій/);
     expect(m).toContain('name="dup"');
     for (const id of ["f-q", "f-group", "f-member", "f-album", "f-sort", "f-dup"]) expect(m).toContain(`id="${id}"`);
     for (const id of ["f-q", "f-group", "f-member", "f-album", "f-sort"]) expect(m).toContain(`for="${id}"`);
@@ -85,9 +88,11 @@ describe("CollectionFilters (розмітка)", () => {
     }
     expect(aside.split(" ")).not.toContain("sticky");
   });
-  it("системні теги першими; hidden status зберігає таб", () => {
+  it("системні теги — чипами, решта — у полі; hidden status зберігає таб", () => {
     const m = render(base({ status: "wishlist" }));
-    expect(m.indexOf("Івент")).toBeLessThan(m.indexOf("Мій"));
+    expect(m).toContain("Івент");
+    expect(m).toContain("Інші теги…");
+    expect(m).not.toContain(`type="hidden" name="tag"`);
     expect(m).toMatch(/type="hidden"[^>]*name="status"[^>]*value="wishlist"/);
   });
   it("у режимі каталогу немає dup і сортування qty", () => {

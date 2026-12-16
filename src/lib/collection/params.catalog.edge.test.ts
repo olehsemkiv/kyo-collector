@@ -43,7 +43,7 @@ describe("parseCollectionParams catalog (граничні)", () => {
   });
   it("порожні params = дефолти", () => {
     expect(parseCollectionParams({}, cat)).toEqual({
-      groupIds: [], memberIds: [], albumIds: [], tagIds: [], q: null,
+      groupIds: [], memberIds: [], albumIds: [], noAlbumGroupIds: [], tagIds: [], q: null,
       dup: false, status: "owned", sort: "new", page: 1,
     });
   });

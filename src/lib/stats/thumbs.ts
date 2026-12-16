@@ -1,4 +1,4 @@
-import { pickGroupImage } from "@/lib/groups/my-groups";
+import { groupImagePath } from "@/lib/groups/group-image";
 import type { Album, Group, Member } from "@/lib/types/catalog";
 import type { AlbumStatRow, StatItem } from "./slices";
 
@@ -14,6 +14,13 @@ export function albumCoverMap(albums: Pick<Album, "id" | "cover_path">[]): Map<s
   return new Map(albums.map((a) => [a.id, a.cover_path ?? null]));
 }
 
+/** Сирі кольори обкладинок (`albums.cover_color`) за id альбому; для `assignSliceColors`. */
+export function albumColorMap(
+  albums: Pick<Album, "id" | "cover_color">[],
+): Map<string, string | null> {
+  return new Map(albums.map((a) => [a.id, a.cover_color ?? null]));
+}
+
 export function memberPhotoMap(
   members: Pick<Member, "id" | "photo_path">[],
 ): Map<string, string | null> {
@@ -21,24 +28,19 @@ export function memberPhotoMap(
 }
 
 /**
- * Зображення груп із рядків статистики: так само, як на плитках «Мої гурти»
- * (`pickGroupImage`; власні альбоми — з `album_id` рядків).
+ * Зображення груп із рядків статистики: те саме правило, що й скрізь (`groupImagePath`:
+ * фото гурту, інакше найновіший альбом). Лише групи, що є в рядках.
  */
 export function groupImageMap(
-  groups: Pick<Group, "id" | "kind">[],
+  groups: Pick<Group, "id" | "kind" | "photo_path">[],
   members: Pick<Member, "group_id" | "photo_path">[],
   albums: Album[],
-  rows: Pick<AlbumStatRow, "group_id" | "album_id">[],
+  rows: Pick<AlbumStatRow, "group_id">[],
 ): Map<string, string | null> {
-  const owned = new Set<string>();
-  const present = new Set<string>();
-  for (const r of rows) {
-    present.add(r.group_id);
-    if (r.album_id) owned.add(r.album_id);
-  }
+  const present = new Set(rows.map((r) => r.group_id));
   const map = new Map<string, string | null>();
   for (const g of groups) {
-    if (present.has(g.id)) map.set(g.id, pickGroupImage(g, members, albums, owned));
+    if (present.has(g.id)) map.set(g.id, groupImagePath(g, members, albums));
   }
   return map;
 }

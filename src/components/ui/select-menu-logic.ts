@@ -6,6 +6,8 @@ export type SelectOption = {
   /** Додатковий текст (рік альбому): шукається й показується справа. */
   description?: string;
   thumb?: { path: string | null; shape: "square" | "round" };
+  /** Значок замість мініатюри (напр. «Інше» — картки без альбому). Має пріоритет над `thumb`. */
+  icon?: "other";
   /** `id` секції (гурту), якщо список розбито на секції. */
   section?: string;
 };

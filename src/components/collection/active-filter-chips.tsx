@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Chip } from "@/components/ui/chip";
+import { NO_ALBUM_LABEL } from "@/lib/catalog/display";
 import type { FilterOptions } from "@/lib/collection/filter-options";
 import {
   buildCollectionHref,
@@ -54,6 +55,15 @@ export function ActiveFilterChips({
       key: `album-${id}`,
       label: `Альбом: ${album.label}`,
       href: href({ albumIds: filters.albumIds.filter((a) => a !== id) }),
+    });
+  }
+  for (const gid of filters.noAlbumGroupIds) {
+    const group = options.groups.find((g) => g.value === gid);
+    chips.push({
+      key: `album-none-${gid}`,
+      label:
+        filters.groupIds.length >= 2 && group ? `Альбом: ${NO_ALBUM_LABEL} · ${group.label}` : `Альбом: ${NO_ALBUM_LABEL}`,
+      href: href({ noAlbumGroupIds: filters.noAlbumGroupIds.filter((g) => g !== gid) }),
     });
   }
   for (const id of filters.tagIds) {

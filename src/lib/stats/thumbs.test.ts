@@ -71,17 +71,25 @@ describe("groupImageMap", () => {
   const albums = [alb("old", "G", 2020, "old.webp"), alb("new", "G", 2025, "new.webp")];
   it("соло — фото учасниці", () => {
     const m = groupImageMap([g("S", "solo")], [mem("m", "S", "p.webp")], [], [
-      { group_id: "S", album_id: null },
+      { group_id: "S" },
     ]);
     expect(m.get("S")).toBe("p.webp");
   });
-  it("гурт — власний альбом з обкладинкою пріоритетніший за новіший з каталогу", () => {
-    const m = groupImageMap([g("G")], [], albums, [{ group_id: "G", album_id: "old" }]);
-    expect(m.get("G")).toBe("old.webp");
+  it("гурт — найновіший альбом з обкладинкою (власні альбоми пріоритету не мають)", () => {
+    const dated = [
+      { ...alb("old", "G", 2020, "old.webp"), release_date: "2020-01-01" },
+      { ...alb("new", "G", 2025, "new.webp"), release_date: "2025-01-01" },
+    ];
+    const m = groupImageMap([g("G")], [], dated, [{ group_id: "G" }]);
+    expect(m.get("G")).toBe("new.webp");
+  });
+  it("власне фото гурту має пріоритет над обкладинкою", () => {
+    const m = groupImageMap([{ ...g("G"), photo_path: "grp.webp" }], [], albums, [{ group_id: "G" }]);
+    expect(m.get("G")).toBe("grp.webp");
   });
   it("без обкладинок — null; групи без рядків не потрапляють у карту", () => {
     const m = groupImageMap([g("G"), g("H")], [], [alb("n", "G", 1, null)], [
-      { group_id: "G", album_id: "n" },
+      { group_id: "G" },
     ]);
     expect(m.get("G")).toBeNull();
     expect(m.has("H")).toBe(false);

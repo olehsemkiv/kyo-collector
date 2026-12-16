@@ -28,7 +28,7 @@ export async function AddCardContent() {
         description="Без групи картку не можна створити."
         action={
           <Link href="/add/catalog" className={buttonClasses({ variant: "secondary" })}>
-            Вкладка «Гурти, учасниці, альбоми, теги»
+            Вкладка «Гурти, учасниці, альбоми»
           </Link>
         }
       />

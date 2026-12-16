@@ -1,13 +1,14 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { groupImagePath } from "@/lib/groups/group-image";
 import type { Album, Group, GroupKind, Member, Tag } from "@/lib/types/catalog";
 
 export const listGroups = cache(async (): Promise<Group[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("groups")
-    .select("id, name, kind, created_by, created_at")
+    .select("id, name, kind, photo_path, created_by, created_at")
     .order("name")
     .returns<Group[]>();
   if (error) console.error("listGroups failed", error);
@@ -37,7 +38,7 @@ export const getGroupWithChildren = cache(
     const [groupRes, membersRes, albumsRes] = await Promise.all([
       supabase
         .from("groups")
-        .select("id, name, kind, created_by, created_at")
+        .select("id, name, kind, photo_path, created_by, created_at")
         .eq("id", groupId)
         .maybeSingle<Group>(),
       supabase
@@ -48,7 +49,7 @@ export const getGroupWithChildren = cache(
         .returns<Member[]>(),
       supabase
         .from("albums")
-        .select("id, group_id, title, year, release_date, cover_path, created_by")
+        .select("id, group_id, title, year, release_date, cover_path, cover_color, created_by, created_at")
         .eq("group_id", groupId)
         .order("year", { ascending: false, nullsFirst: false })
         .order("release_date", { ascending: false, nullsFirst: false })
@@ -82,7 +83,7 @@ export const listAllAlbums = cache(async (): Promise<Album[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("albums")
-    .select("id, group_id, title, year, release_date, cover_path, created_by")
+    .select("id, group_id, title, year, release_date, cover_path, cover_color, created_by, created_at")
     .order("year", { ascending: false, nullsFirst: false })
     .order("release_date", { ascending: false, nullsFirst: false })
     .order("title")
@@ -95,8 +96,8 @@ export type GroupBasic = {
   id: string;
   name: string;
   kind: GroupKind;
-  /** Фото єдиної учасниці соло-виконавця (для гурту завжди null). */
-  solo_photo_path: string | null;
+  /** Фото в шапці: соло — фото учасниці; гурт — власне фото, інакше найновіша обкладинка (`groupImagePath`). */
+  image_path: string | null;
 };
 
 export const getGroupBasic = cache(
@@ -104,20 +105,28 @@ export const getGroupBasic = cache(
     const supabase = await createClient();
     const { data: row, error } = await supabase
       .from("groups")
-      .select("id, name, kind, members(photo_path)")
+      .select(
+        "id, name, kind, photo_path, members(group_id, photo_path), albums(id, group_id, cover_path, release_date, created_at)",
+      )
       .eq("id", groupId)
       .maybeSingle<{
         id: string;
         name: string;
         kind: GroupKind;
-        members: { photo_path: string | null }[];
+        photo_path: string | null;
+        members: { group_id: string; photo_path: string | null }[];
+        albums: Pick<Album, "id" | "group_id" | "cover_path" | "release_date" | "created_at">[];
       }>();
     const data: GroupBasic | null = row
       ? {
           id: row.id,
           name: row.name,
           kind: row.kind,
-          solo_photo_path: row.kind === "solo" ? (row.members[0]?.photo_path ?? null) : null,
+          image_path: groupImagePath(
+            { id: row.id, kind: row.kind, photo_path: row.photo_path },
+            row.members,
+            row.albums,
+          ),
         }
       : null;
     if (error) {

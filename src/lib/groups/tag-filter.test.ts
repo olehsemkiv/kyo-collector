@@ -87,3 +87,29 @@ describe("учасниця + тег + «Інше»", () => {
     expect(buildAlbumPanel(all, f, meta).map((p) => [p.key, p.have])).toEqual([["none", 1], [AL, 1]]);
   });
 });
+
+import { splitTagChips } from "./tag-filter";
+
+describe("splitTagChips", () => {
+  const chip = (id: string, have: number) => ({ id, name: id, have, dimmed: false });
+  const chips = [chip("sys", 0), chip("a", 1), chip("b", 9), chip("c", 5), chip("d", 5), chip("e", 2)];
+  const sys = new Set(["sys"]);
+
+  it("видимі: основні + топ-N за have (рівні — за порядком); решта прихована; порядок збережено", () => {
+    const { visible, hidden } = splitTagChips(chips, [], sys, 2);
+    expect(visible.map((c) => c.id)).toEqual(["sys", "b", "c"]);
+    expect(hidden.map((c) => c.id)).toEqual(["a", "d", "e"]);
+  });
+  it("вибраний прихований тег піднімається у видимі й не займає місце в топі", () => {
+    const { visible, hidden } = splitTagChips(chips, ["e"], sys, 2);
+    expect(visible.map((c) => c.id)).toEqual(["sys", "b", "c", "e"]);
+    expect(hidden.map((c) => c.id)).toEqual(["a", "d"]);
+  });
+  it("ліміт 0 і великий ліміт; не мутує вхід", () => {
+    expect(splitTagChips(chips, [], sys, 0).visible.map((c) => c.id)).toEqual(["sys"]);
+    expect(splitTagChips(chips, [], sys, 99).hidden).toEqual([]);
+    const copy = [...chips];
+    splitTagChips(chips, [], sys, 1);
+    expect(chips).toEqual(copy);
+  });
+});

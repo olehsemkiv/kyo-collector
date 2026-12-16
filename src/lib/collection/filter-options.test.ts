@@ -25,7 +25,7 @@ const album = (id: string, title: string, year: number | null, cover: string | n
   group_id: IVE,
   title,
   year,
-  release_date: null,
+  release_date: year ? `${year}-01-01` : null,
   cover_path: cover,
   created_by: null,
 });
@@ -50,23 +50,26 @@ const facets = {
     { id: A3, title: "Empathy", group_id: IVE, year: null, release_date: null },
   ],
 };
-const build = (scope: "collection" | "catalog" = "collection") =>
-  buildFilterOptions({ facets, groups, members, albums, scope });
+const build = () => buildFilterOptions({ facets, groups, members, albums });
 
 describe("buildFilterOptions", () => {
   it("зображення гурту: соло -> фото учасниці, гурт -> найновіша обкладинка", () => {
-    const o = build("catalog");
+    const o = build();
     expect(o.groups.find((g) => g.value === SOLO)).toMatchObject({ kind: "solo", imagePath: "m/solo.webp" });
     expect(o.groups.find((g) => g.value === IVE)).toMatchObject({ kind: "group", imagePath: "a/revive.webp" });
   });
 
-  it("у колекції власний альбом має пріоритет", () => {
+  it("зображення гурту не залежить від того, які альбоми є у фасетах; власне фото гурту — пріоритет", () => {
     const only = { ...facets, albums: [facets.albums[0]] };
-    const o = buildFilterOptions({ facets: only, groups, members, albums, scope: "collection" });
-    expect(o.groups.find((g) => g.value === IVE)?.imagePath).toBe("a/eleven.webp");
-    // у каталозі ті самі фасети не дають пріоритету
-    const c = buildFilterOptions({ facets: only, groups, members, albums, scope: "catalog" });
-    expect(c.groups.find((g) => g.value === IVE)?.imagePath).toBe("a/revive.webp");
+    const o = buildFilterOptions({ facets: only, groups, members, albums });
+    expect(o.groups.find((g) => g.value === IVE)?.imagePath).toBe("a/revive.webp");
+    const withPhoto = buildFilterOptions({
+      facets,
+      groups: groups.map((g) => (g.id === IVE ? { ...g, photo_path: "g/ive.webp" } : g)),
+      members,
+      albums,
+    });
+    expect(withPhoto.groups.find((g) => g.value === IVE)?.imagePath).toBe("g/ive.webp");
   });
 
   it("учасниць соло-груп виключено, решта за іменем (uk)", () => {
@@ -83,10 +86,20 @@ describe("buildFilterOptions", () => {
 
   it("альбоми: рік у description (порожньо без року), порядок — за релізом, обкладинки", () => {
     const o = build();
-    expect(o.albums.map((a) => a.label)).toEqual(["Revive+", "Eleven", "Empathy"]);
-    expect(o.albums.map((a) => a.description)).toEqual(["2024", "2021", ""]);
-    expect(o.albums.map((a) => a.imagePath)).toEqual(["a/revive.webp", "a/eleven.webp", null]);
-    expect(o.albums.every((a) => a.groupId === IVE)).toBe(true);
+    const real = o.albums.filter((a) => a.kind !== "none" && a.groupId === IVE);
+    expect(real.map((a) => a.label)).toEqual(["Revive+", "Eleven", "Empathy"]);
+    expect(real.map((a) => a.description)).toEqual(["2024", "2021", ""]);
+    expect(real.map((a) => a.imagePath)).toEqual(["a/revive.webp", "a/eleven.webp", null]);
+  });
+
+  it("«Інше» — перша опція кожного гурту, value none:<gid>", () => {
+    const o = build();
+    expect(o.albums.filter((a) => a.kind === "none")).toEqual([
+      { value: `none:${IVE}`, label: "Інше", description: "без альбому", groupId: IVE, imagePath: null, kind: "none" },
+      { value: `none:${SOLO}`, label: "Інше", description: "без альбому", groupId: SOLO, imagePath: null, kind: "none" },
+    ]);
+    const ive = o.albums.filter((a) => a.groupId === IVE);
+    expect(ive[0].kind).toBe("none");
   });
 
   it("гурт без запису в каталозі -> kind group, без зображення", () => {
@@ -95,7 +108,6 @@ describe("buildFilterOptions", () => {
       groups: [],
       members: [],
       albums: [],
-      scope: "catalog",
     });
     expect(o.groups).toEqual([{ value: IVE, label: "IVE", kind: "group", imagePath: null }]);
   });

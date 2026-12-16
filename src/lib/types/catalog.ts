@@ -4,6 +4,8 @@ export type Group = {
   id: string;
   name: string;
   kind: GroupKind;
+  /** Фото гурту (ставить автор); для соло не використовується — там фото учасниці. */
+  photo_path?: string | null;
   created_by: string | null;
   created_at: string;
 };
@@ -24,7 +26,11 @@ export type Album = {
   /** ISO YYYY-MM-DD; впливає лише на сортування, в інтерфейсі показуємо рік. */
   release_date: string | null;
   cover_path: string | null;
+  /** Домінантний колір обкладинки `#rrggbb` (для діаграми), якщо пораховано. */
+  cover_color?: string | null;
   created_by: string | null;
+  /** Для порядку «найновіший альбом» при однакових датах релізу. */
+  created_at?: string;
 };
 
 export type Tag = {

@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { Search } from "lucide-react";
 import { cn } from "@/components/ui/cn";
-import { ChoiceChip } from "@/components/ui/choice-chip";
+import { TagPicker } from "@/components/ui/tag-picker";
 import { Button } from "@/components/ui/button";
 import { inputClasses } from "@/components/ui/form-controls";
 import { SelectMenu, type SelectOption, type SelectSection } from "@/components/ui/select-menu";
+import { splitTags } from "@/lib/catalog/tag-split";
 import type { FilterOptions } from "@/lib/collection/filter-options";
 import {
   MAX_Q_LENGTH,
@@ -58,6 +59,7 @@ export function CollectionFilters({ formKey, ...props }: Props & { formKey: stri
     filters.groupIds.length +
     filters.memberIds.length +
     filters.albumIds.length +
+    filters.noAlbumGroupIds.length +
     filters.tagIds.length +
     (filters.q ? 1 : 0) +
     (filters.dup ? 1 : 0);
@@ -145,11 +147,16 @@ function FilterForm({
   }
 
   /** Замінює значення поля й застосовує фільтри (replace). Зняті гурти забирають із собою учасниць і альбоми. */
-  function commitField(field: "group" | "member" | "album" | "sort", values: string[], focusId: string) {
+  function commitField(field: "group" | "member" | "album" | "sort" | "tag", values: string[], focusId: string) {
     const form = formRef.current;
     if (!form) return;
     const fd = new FormData(form);
+    // Теги — дві частини одного поля: відмічені основні чипи лишаються, замінюється лише «решта».
+    const primaryIds = new Set(splitTags(tags).primary.map((t) => t.id));
+    const keptPrimary =
+      field === "tag" ? fd.getAll("tag").filter((v): v is string => typeof v === "string" && primaryIds.has(v)) : [];
     fd.delete(field);
+    for (const v of keptPrimary) fd.append(field, v);
     for (const v of values) fd.append(field, v);
     if (field === "group") {
       const keep = new Set(values);
@@ -193,7 +200,9 @@ function FilterForm({
       description: a.description || undefined,
       section: a.groupId,
       thumb: { path: a.imagePath, shape: "square" },
+      ...(a.kind === "none" ? { icon: "other" as const } : {}),
     }));
+  const albumValue = [...filters.albumIds, ...filters.noAlbumGroupIds.map((g) => `none:${g}`)];
   const noGroup = filters.groupIds.length === 0;
   const onlySolo = chosenGroups.length > 0 && chosenGroups.every((g) => g.kind === "solo");
   const memberDisabledText = noGroup
@@ -204,8 +213,6 @@ function FilterForm({
   const sortSelectOptions: SelectOption[] = (mode === "catalog" ? SORT_OPTIONS_CATALOG : SORT_OPTIONS).map(
     (o) => ({ value: o.value, label: o.label }),
   );
-
-  const sortedTags = [...tags].sort((a, b) => Number(b.is_system) - Number(a.is_system));
 
   return (
       <form
@@ -298,7 +305,7 @@ function FilterForm({
             multiple
             options={albumSelectOptions}
             sections={sections}
-            value={filters.albumIds}
+            value={albumValue}
             placeholder="Усі альбоми"
             searchPlaceholder="Пошук альбому…"
             disabled={albumSelectOptions.length === 0}
@@ -308,21 +315,17 @@ function FilterForm({
           />
         </div>
 
-        {sortedTags.length > 0 && (
+        {tags.length > 0 && (
           <fieldset>
             <legend className={LABEL}>Теги (будь-який із вибраних)</legend>
-            <div className="flex flex-wrap gap-1.5">
-              {sortedTags.map((t) => (
-                <ChoiceChip
-                  key={t.id}
-                  label={t.name}
-                  id={`f-tag-${t.id}`}
-                  name="tag"
-                  value={t.id}
-                  defaultChecked={filters.tagIds.includes(t.id)}
-                />
-              ))}
-            </div>
+            <TagPicker
+              idPrefix="f-tag"
+              name="tag"
+              tags={tags}
+              selected={filters.tagIds}
+              busy={isPending}
+              onCommitRest={(v) => commitField("tag", v, "f-tag-more")}
+            />
           </fieldset>
         )}
 

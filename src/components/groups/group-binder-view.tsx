@@ -157,7 +157,7 @@ export async function GroupBinderView({
 
   const collectionHref = collectionGroupHref(collectionBase, group.id, {
     memberId,
-    albumId: albumId && albumId !== "none" ? albumId : null,
+    albumId,
     tagIds,
   });
 
@@ -211,6 +211,7 @@ export async function GroupBinderView({
           />
           <TagChips
             chips={tagChips}
+            systemIds={new Set(tags.filter((t) => t.is_system).map((t) => t.id))}
             basePath={basePath}
             groupId={group.id}
             memberId={memberId}

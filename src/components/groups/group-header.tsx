@@ -19,7 +19,7 @@ export function GroupHeader({
   counts,
   switcher,
 }: {
-  group: { id: string; name: string; kind: "group" | "solo"; solo_photo_path: string | null };
+  group: { id: string; name: string; kind: "group" | "solo"; image_path: string | null };
   owner: Pick<Profile, "username" | "display_name" | "avatar_url">;
   isOwner: boolean;
   basePath: string;
@@ -30,7 +30,7 @@ export function GroupHeader({
 }) {
   const what = group.kind === "solo" ? "цього виконавця" : "цього гурту";
   const who = isOwner ? "У вас" : `У ${owner.display_name}`;
-  const hasPhoto = group.kind === "solo" && group.solo_photo_path;
+  const hasPhoto = Boolean(group.image_path);
   return (
     <header>
       {switcher.length > 1 && (
@@ -53,7 +53,7 @@ export function GroupHeader({
         leading={
           hasPhoto ? (
             <CatalogImage
-              path={group.solo_photo_path}
+              path={group.image_path}
               alt={group.name}
               sizes="48px"
               className="size-12 rounded-tile!"

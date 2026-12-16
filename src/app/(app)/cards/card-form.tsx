@@ -4,13 +4,13 @@ import { useActionState, useEffect, useId, useMemo, useRef, useState } from "rea
 import { createClient } from "@/lib/supabase/client";
 import { CardImage } from "@/components/card-image";
 import { InlineAlert } from "@/components/ui/inline-alert";
-import { ChoiceChip } from "@/components/ui/choice-chip";
+import { TagPicker } from "@/components/ui/tag-picker";
 import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useUnsavedChanges } from "@/components/navigation/unsaved-changes";
 import { cardFormSnapshot, isCardFormDirty } from "@/lib/cards/form-dirty";
 import { STATUS_ICONS } from "@/components/collection/status-badge";
-import { hintClasses, inputClasses, labelClasses, selectClasses } from "@/components/ui/form-controls";
+import { hintClasses, inputClasses, labelClasses } from "@/components/ui/form-controls";
 import { SelectMenu, type SelectOption } from "@/components/ui/select-menu";
 import type { Album, Group, Member, Tag } from "@/lib/types/catalog";
 import type { CardDetail } from "@/lib/types/card";
@@ -19,9 +19,11 @@ import {
   CARD_CACHE_CONTROL,
   cardObjectPath,
 } from "@/lib/cards/storage";
-import { compareAlbumsByRelease } from "@/lib/catalog/album-date";
+import { albumYearLabel, compareAlbumsByRelease } from "@/lib/catalog/album-date";
+import { groupImagePath } from "@/lib/groups/group-image";
 import { NO_ALBUM_LABEL } from "@/lib/catalog/display";
 import {
+  MAX_TAGS_PER_CARD,
   UNIT_MAX,
   cardRawFromFormData,
   newCardRawFromFormData,
@@ -44,7 +46,6 @@ import { CATALOG_MATCHES_ID, CatalogMatchesPanel } from "../add/catalog-matches-
 import { useCatalogMatches } from "../add/use-catalog-matches";
 
 const inputClass = inputClasses;
-const selectClass = selectClasses;
 const labelClass = labelClasses;
 const initialState: CardFormState = { status: "idle" };
 
@@ -177,7 +178,12 @@ export function CardForm({
       ?.focus();
   }, [state]);
 
-  const errors = state.status === "error" ? (state.errors ?? {}) : {};
+  // Миттєва клієнтська перевірка гурту перед сабмітом (без запуску дії); скидається вибором гурту.
+  const [groupMissing, setGroupMissing] = useState(false);
+  const errors: Record<string, string> = {
+    ...(state.status === "error" ? (state.errors ?? {}) : {}),
+    ...(groupMissing && !groupId ? { groupId: "Оберіть групу" } : {}),
+  };
   const err = (key: string) => errors[key];
   const eid = (key: string) => `${uid}-${key}-err`;
   const a11y = (key: string) =>
@@ -203,10 +209,25 @@ export function CardForm({
     label: m.name,
     thumb: { path: m.photo_path, shape: "round" },
   }));
-  const sortedTags = [...tags].sort(
-    (a, b) => Number(b.is_system) - Number(a.is_system) || a.name.localeCompare(b.name, "uk"),
-  );
-
+  const groupOptions: SelectOption[] = groups.map((g) => ({
+    value: g.id,
+    label: g.name,
+    description: g.kind === "solo" ? "соло" : undefined,
+    thumb: { path: groupImagePath(g, members, albums), shape: "square" },
+  }));
+  const memberOptions: SelectOption[] = [
+    { value: "", label: "Уся група" },
+    ...unitOptions,
+  ];
+  const albumOptions: SelectOption[] = [
+    { value: "", label: NO_ALBUM_LABEL, description: "без альбому", icon: "other" },
+    ...groupAlbums.map((a) => ({
+      value: a.id,
+      label: a.title,
+      description: albumYearLabel(a) || undefined,
+      thumb: { path: a.cover_path, shape: "square" as const },
+    })),
+  ];
   // Панель «Уже є в каталозі» (лише create): запит живе тут, бо кількість збігів потрібна й підказці біля кнопки.
   const matches = useCatalogMatches({
     userId,
@@ -228,18 +249,20 @@ export function CardForm({
     });
   })();
 
-  function toggleTag(id: string) {
-    setTagIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
   const main = (
     <div className="min-w-0 space-y-5">
-      <form id={formId} ref={formRef} action={formAction} className="space-y-5">
+      <form
+        id={formId}
+        ref={formRef}
+        action={formAction}
+        onSubmit={(e) => {
+          if (groupId) return;
+          e.preventDefault();
+          setGroupMissing(true);
+          document.getElementById(`${uid}-group`)?.focus();
+        }}
+        className="space-y-5"
+      >
         {mode === "edit" && initial && <input type="hidden" name="id" value={initial.id} />}
 
         <div className="space-y-2">
@@ -284,32 +307,32 @@ export function CardForm({
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div>
-            <label htmlFor={`${uid}-group`} className={labelClass}>
+            <label id={`${uid}-group-label`} htmlFor={`${uid}-group`} className={labelClass}>
               Гурт / виконавець
             </label>
-            <select
+            <SelectMenu
               id={`${uid}-group`}
               name="groupId"
-              value={groupId}
-              onChange={(e) => {
-                setGroupId(e.target.value);
+              labelId={`${uid}-group-label`}
+              label="Гурт / виконавець"
+              multiple={false}
+              options={groupOptions}
+              value={groupId ? [groupId] : []}
+              placeholder="Оберіть гурт або виконавця"
+              searchPlaceholder="Пошук гурту…"
+              invalid={Boolean(err("groupId"))}
+              describedBy={err("groupId") ? eid("groupId") : undefined}
+              onCommit={([v]) => {
+                const next = v ?? "";
+                if (next === groupId) return;
+                setGroupId(next);
+                setGroupMissing(false);
                 setMemberId("");
                 setIsUnit(false);
                 setUnitIds([]);
                 setAlbumId("");
               }}
-              required
-              className={selectClass}
-              {...a11y("groupId")}
-            >
-              <option value="">Оберіть гурт або виконавця</option>
-              {groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                  {g.kind === "solo" ? " (соло)" : ""}
-                </option>
-              ))}
-            </select>
+            />
             {fieldError("groupId")}
           </div>
           {isSolo ? (
@@ -342,24 +365,23 @@ export function CardForm({
                 onCommit={setUnitIds}
               />
             ) : (
-              <select
+              <SelectMenu
                 id={`${uid}-member`}
                 name="memberId"
-                value={memberId}
-                onChange={(e) => setMemberId(e.target.value)}
+                labelId={`${uid}-member-label`}
+                label="Учасниця"
+                multiple={false}
+                options={memberOptions}
+                value={[memberId]}
+                placeholder="Уся група"
+                searchPlaceholder="Пошук учасниці…"
                 disabled={!groupId}
-                className={selectClass}
-                {...a11y("memberId")}
-              >
-                <option value="">— вся група —</option>
-                {groupMembers.map((m) => (
-                  <option key={m.id} value={m.id}>
-                    {m.name}
-                  </option>
-                ))}
-              </select>
+                disabledText="Спершу оберіть групу"
+                invalid={Boolean(err("memberId"))}
+                describedBy={err("memberId") ? eid("memberId") : undefined}
+                onCommit={([v]) => setMemberId(v ?? "")}
+              />
             )}
-            {!groupId && <p className={hintClasses}>Спершу оберіть групу</p>}
             {groupId && (
               <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <label className="flex items-center gap-2 text-sm text-fg">
@@ -404,36 +426,27 @@ export function CardForm({
           </div>
           )}
           <div>
-            <label htmlFor={`${uid}-album`} className={labelClass}>
+            <label id={`${uid}-album-label`} htmlFor={`${uid}-album`} className={labelClass}>
               Альбом
             </label>
-            <select
+            <SelectMenu
               id={`${uid}-album`}
               name="albumId"
-              value={albumId}
-              onChange={(e) => setAlbumId(e.target.value)}
+              labelId={`${uid}-album-label`}
+              label="Альбом"
+              multiple={false}
+              options={albumOptions}
+              value={[albumId]}
+              placeholder={NO_ALBUM_LABEL}
+              searchPlaceholder="Пошук альбому…"
               disabled={!groupId}
-              className={selectClass}
-              {...a11y("albumId")}
-            >
-              <option value="">{NO_ALBUM_LABEL}</option>
-              {groupAlbums.length > 0 && (
-                <optgroup label="Альбоми">
-                  {groupAlbums.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.title}
-                      {a.year != null ? ` (${a.year})` : ""}
-                    </option>
-                  ))}
-                </optgroup>
-              )}
-            </select>
-            {!groupId ? (
-              <p className={hintClasses}>Спершу оберіть групу</p>
-            ) : (
-              !albumId && (
-                <p className={hintClasses}>Не з альбому (концерти, журнали, мерч) — розподіляйте тегами</p>
-              )
+              disabledText="Спершу оберіть групу"
+              invalid={Boolean(err("albumId"))}
+              describedBy={err("albumId") ? eid("albumId") : undefined}
+              onCommit={([v]) => setAlbumId(v ?? "")}
+            />
+            {groupId && !albumId && (
+              <p className={hintClasses}>Не з альбому (концерти, журнали, мерч) — розподіляйте тегами</p>
             )}
             {fieldError("albumId")}
           </div>
@@ -443,20 +456,18 @@ export function CardForm({
           {...(err("tagIds") ? { "aria-describedby": eid("tagIds") } : {})}
         >
           <legend className={labelClass}>Теги</legend>
-          {sortedTags.length === 0 ? (
-            <p className="mt-1 text-sm text-muted">Тегів ще немає (їх можна додати у вкладці «Додати» → «Гурти, учасниці, альбоми, теги»)</p>
+          {tags.length === 0 ? (
+            <p className="mt-1 text-sm text-muted">Тегів ще немає (їх можна додати у вкладці «Додати» → «Теги»)</p>
           ) : (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {sortedTags.map((t) => (
-                <ChoiceChip
-                  key={t.id}
-                  label={t.name}
-                  name="tagIds"
-                  value={t.id}
-                  checked={tagIds.has(t.id)}
-                  onChange={() => toggleTag(t.id)}
-                />
-              ))}
+            <div className="mt-2">
+              <TagPicker
+                idPrefix={`${uid}-tag`}
+                name="tagIds"
+                tags={tags}
+                selected={[...tagIds]}
+                onChange={(ids) => setTagIds(new Set(ids))}
+                max={MAX_TAGS_PER_CARD}
+              />
             </div>
           )}
           {fieldError("tagIds")}

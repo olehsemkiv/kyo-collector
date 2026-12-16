@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useId } from "react";
 import { Button } from "@/components/ui/button";
+import { ModalDialog } from "@/components/ui/modal-dialog";
 
 /** Власний діалог підтвердження (замість window.confirm, який вішає автоматизацію). */
 export function ConfirmDialog({
@@ -25,27 +26,18 @@ export function ConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  const ref = useRef<HTMLDialogElement>(null);
   const uid = useId();
   const titleId = `${uid}-title`;
   const messageId = `${uid}-message`;
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) d.showModal();
-    if (!open && d.open) d.close();
-  }, [open]);
 
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby={titleId}
-      aria-describedby={messageId}
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!busy) onCancel();
-      }}
-      className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-panel border border-line bg-surface p-5 text-fg shadow-pop backdrop:bg-overlay"
+    <ModalDialog
+      open={open}
+      onClose={onCancel}
+      titleId={titleId}
+      descriptionId={messageId}
+      busy={busy}
+      size="sm"
     >
       <h2 id={titleId} className="text-base font-semibold text-fg">
         {title}
@@ -61,6 +53,6 @@ export function ConfirmDialog({
           {busy ? "Зачекайте…" : confirmLabel}
         </Button>
       </div>
-    </dialog>
+    </ModalDialog>
   );
 }

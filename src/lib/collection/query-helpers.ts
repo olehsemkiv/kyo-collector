@@ -83,7 +83,7 @@ export type ScopeOp =
  * жодного користувацького тексту.
  */
 export function scopeFilters(
-  f: { groupIds: string[]; memberIds: string[]; albumIds: string[] },
+  f: { groupIds: string[]; memberIds: string[]; albumIds: string[]; noAlbumGroupIds?: string[] },
   memberGroup: ReadonlyMap<string, string>,
   albumGroup: ReadonlyMap<string, string>,
 ): ScopeOp[] {
@@ -115,8 +115,34 @@ export function scopeFilters(
     }
   };
   refine(f.memberIds, memberGroup, "member_ids");
-  refine(f.albumIds, albumGroup, "album_id");
+  refineAlbums(f.albumIds, f.noAlbumGroupIds ?? []);
   return ops;
+
+  /** Альбоми й «Інше» (картки без альбому) уточнюють лише СВІЙ гурт; решта гуртів не звужується. */
+  function refineAlbums(albumIds: string[], noAlbumIds: string[]) {
+    const valid: string[] = [];
+    const refined = new Set<string>();
+    for (const id of uniqueUuids(albumIds)) {
+      const g = albumGroup.get(id);
+      if (g === undefined || !isUuid(g) || !chosen.has(g.toLowerCase())) continue;
+      valid.push(id);
+      refined.add(g.toLowerCase());
+    }
+    const none = uniqueUuids(noAlbumIds).filter((g) => chosen.has(g));
+    for (const g of none) refined.add(g);
+    if (valid.length === 0 && none.length === 0) return;
+    const free = groups.filter((g) => !refined.has(g));
+    if (none.length === 0) {
+      if (free.length === 0) ops.push({ op: "in", column: "album_id", values: valid });
+      else ops.push({ op: "or", expr: `album_id.in.(${valid.join(",")}),group_id.in.(${free.join(",")})` });
+      return;
+    }
+    const parts: string[] = [];
+    if (valid.length > 0) parts.push(`album_id.in.(${valid.join(",")})`);
+    parts.push(`and(group_id.in.(${none.join(",")}),album_id.is.null)`);
+    if (free.length > 0) parts.push(`group_id.in.(${free.join(",")})`);
+    ops.push({ op: "or", expr: parts.join(",") });
+  }
 }
 
 function uniqueUuids(ids: string[]): string[] {

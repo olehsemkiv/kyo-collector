@@ -81,7 +81,7 @@ describe("клієнт не пише year в albums", () => {
     expect(src).not.toMatch(/\byear\b/);
   });
   it("форми не мають поля «Рік» і syncYearFromDate", () => {
-    for (const f of ["item-row.tsx", "create-form.tsx"]) {
+    for (const f of ["item-edit-dialog.tsx", "create-form.tsx"]) {
       const src = readFileSync(join(process.cwd(), "src/app/(app)/add/catalog", f), "utf8");
       expect(src).not.toContain('name="year"');
       expect(src).not.toContain("syncYearFromDate");
