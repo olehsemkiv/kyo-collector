@@ -16,6 +16,7 @@ import {
   cardObjectPath,
 } from "@/lib/cards/storage";
 import { compareAlbumsByRelease } from "@/lib/catalog/album-date";
+import { NO_ALBUM_LABEL } from "@/lib/catalog/display";
 import {
   UNIT_MAX,
   cardRawFromFormData,
@@ -381,15 +382,25 @@ export function CardForm({
               className={selectClass}
               {...a11y("albumId")}
             >
-              <option value="">— без альбому —</option>
-              {groupAlbums.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.title}
-                  {a.year != null ? ` (${a.year})` : ""}
-                </option>
-              ))}
+              <option value="">{NO_ALBUM_LABEL}</option>
+              {groupAlbums.length > 0 && (
+                <optgroup label="Альбоми">
+                  {groupAlbums.map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.title}
+                      {a.year != null ? ` (${a.year})` : ""}
+                    </option>
+                  ))}
+                </optgroup>
+              )}
             </select>
-            {!groupId && <p className={hintClasses}>Спершу оберіть групу</p>}
+            {!groupId ? (
+              <p className={hintClasses}>Спершу оберіть групу</p>
+            ) : (
+              !albumId && (
+                <p className={hintClasses}>Не з альбому (концерти, журнали, мерч) — розподіляйте тегами</p>
+              )
+            )}
             {fieldError("albumId")}
           </div>
         </div>

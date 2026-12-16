@@ -35,9 +35,9 @@ describe("validate*Name", () => {
     expect(validateMemberName("a".repeat(50)).ok).toBe(true);
     expect(validateMemberName("a".repeat(51)).ok).toBe(false);
   });
-  it("тег: 30 ок, 31 помилка", () => {
-    expect(validateTagName("a".repeat(30)).ok).toBe(true);
-    expect(validateTagName("a".repeat(31)).ok).toBe(false);
+  it("тег: 60 ок, 61 помилка", () => {
+    expect(validateTagName("a".repeat(60)).ok).toBe(true);
+    expect(validateTagName("a".repeat(61)).ok).toBe(false);
   });
 });
 
@@ -73,7 +73,7 @@ describe("validate*Name: крайні випадки", () => {
   const validators = [
     ["група", validateGroupName, 50],
     ["учасниця", validateMemberName, 50],
-    ["тег", validateTagName, 30],
+    ["тег", validateTagName, 60],
   ] as const;
 
   describe.each(validators)("%s", (_label, validate, max) => {

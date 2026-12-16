@@ -18,6 +18,7 @@ function card(id: string, members: GroupCard["members"], status: GroupCard["stat
     members,
     album_title: null,
     album_id: null,
+    tag_ids: [],
   };
 }
 
@@ -61,10 +62,11 @@ describe("біндер з юніт-картками", () => {
     const known = {
       memberIds: new Set(all.flatMap((c) => c.members.map((m) => m.id))),
       albumIds: new Set<string>(),
+      tagIds: new Set<string>(),
       hasNoAlbum: true,
       isSolo: false,
     };
-    expect(sanitizeGroupPageParams({ memberId: YEJI.id, albumId: null }, known).memberId).toBe(YEJI.id);
-    expect(sanitizeGroupPageParams({ memberId: RYUJIN.id, albumId: null }, known).memberId).toBeNull();
+    expect(sanitizeGroupPageParams({ memberId: YEJI.id, albumId: null, tagIds: [] }, known).memberId).toBe(YEJI.id);
+    expect(sanitizeGroupPageParams({ memberId: RYUJIN.id, albumId: null, tagIds: [] }, known).memberId).toBeNull();
   });
 });

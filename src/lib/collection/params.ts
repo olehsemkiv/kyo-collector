@@ -51,7 +51,7 @@ function first(v: string | string[] | undefined): string | undefined {
 }
 
 /** Лише валідні uuid (нижній регістр), без дублікатів, не більше `max`. */
-function uuidList(v: string | string[] | undefined, max: number): string[] {
+export function parseUuidList(v: string | string[] | undefined, max: number): string[] {
   const out: string[] = [];
   for (const t of all(v)) {
     if (typeof t !== "string" || !isUuid(t)) continue;
@@ -68,10 +68,10 @@ export function parseCollectionParams(
   opts: { mode?: ParseMode } = {},
 ): CollectionFilters {
   const catalog = opts.mode === "catalog";
-  const groupIds = uuidList(raw.group, MAX_ID_FILTERS);
-  const memberIds = groupIds.length > 0 ? uuidList(raw.member, MAX_ID_FILTERS) : [];
-  const albumIds = groupIds.length > 0 ? uuidList(raw.album, MAX_ID_FILTERS) : [];
-  const tagIds = uuidList(raw.tag, MAX_TAG_FILTERS);
+  const groupIds = parseUuidList(raw.group, MAX_ID_FILTERS);
+  const memberIds = groupIds.length > 0 ? parseUuidList(raw.member, MAX_ID_FILTERS) : [];
+  const albumIds = groupIds.length > 0 ? parseUuidList(raw.album, MAX_ID_FILTERS) : [];
+  const tagIds = parseUuidList(raw.tag, MAX_TAG_FILTERS);
 
   let q: string | null = null;
   const qRaw = first(raw.q);
@@ -223,13 +223,19 @@ export function filtersFromFormData(
 export function collectionGroupHref(
   basePath: string,
   groupId: string,
-  opts: { memberId?: string | null; albumId?: string | null; status?: StatusFilter } = {},
+  opts: {
+    memberId?: string | null;
+    albumId?: string | null;
+    tagIds?: readonly string[];
+    status?: StatusFilter;
+  } = {},
 ): string {
   return buildCollectionHref(basePath, {
     ...parseCollectionParams({}),
     groupIds: [groupId],
     memberIds: opts.memberId ? [opts.memberId] : [],
     albumIds: opts.albumId ? [opts.albumId] : [],
+    tagIds: opts.tagIds ? [...opts.tagIds] : [],
     ...(opts.status ? { status: opts.status } : {}),
   });
 }

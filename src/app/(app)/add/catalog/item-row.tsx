@@ -3,6 +3,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { CatalogImage } from "@/components/catalog-image";
 import { Button } from "@/components/ui/button";
+import { TAG_NAME_MAX } from "@/lib/catalog/validation";
 import { inputCompactClasses } from "@/components/ui/form-controls";
 import { albumYearLabel } from "@/lib/catalog/album-date";
 import {
@@ -120,7 +121,7 @@ export function ItemRow({
             defaultValue={fresh?.values?.[nameKey] ?? item.label}
             autoFocus
             required
-            maxLength={isAlbum ? 100 : kind === "tag" ? 30 : 50}
+            maxLength={isAlbum ? 100 : kind === "tag" ? TAG_NAME_MAX : 50}
             aria-invalid={renameError ? true : undefined}
             aria-describedby={renameError ? errId : undefined}
             className={`${inputClass} min-w-0 flex-1 basis-40`}

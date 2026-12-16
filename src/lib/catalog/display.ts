@@ -1,6 +1,9 @@
 import type { GroupKind } from "@/lib/types/catalog";
 import type { CardMember } from "@/lib/types/card";
 
+/** Підпис картки без альбому (`album_id null`) скрізь в інтерфейсі. */
+export const NO_ALBUM_LABEL = "Інше";
+
 /** Юніт-картка: 2+ учасниць. */
 export function isUnit(members: readonly CardMember[]): boolean {
   return members.length >= 2;

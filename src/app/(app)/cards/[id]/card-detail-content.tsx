@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { notFound } from "next/navigation";
 import { requireUser } from "@/lib/auth/dal";
-import { isUnit, memberLabel } from "@/lib/catalog/display";
+import { NO_ALBUM_LABEL, isUnit, memberLabel } from "@/lib/catalog/display";
 import { isUuid } from "@/lib/catalog/validation";
 import {
   listAllAlbums,
@@ -95,7 +95,7 @@ export async function CardDetailContent({
           <dd className="text-fg">
             {card.album
               ? `${card.album.title}${card.album.year != null ? ` (${card.album.year})` : ""}`
-              : "—"}
+              : NO_ALBUM_LABEL}
           </dd>
           <dt className="text-muted">Теги</dt>
           <dd>
@@ -104,8 +104,12 @@ export async function CardDetailContent({
             ) : (
               <ul className="flex flex-wrap gap-1">
                 {card.tags.map((t) => (
-                  <li key={t.id}>
-                    <Badge>{t.name}</Badge>
+                  <li key={t.id} className="max-w-full">
+                    <Badge className="max-w-full">
+                      <span className="truncate" title={t.name}>
+                        {t.name}
+                      </span>
+                    </Badge>
                   </li>
                 ))}
               </ul>

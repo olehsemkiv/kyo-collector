@@ -1,7 +1,7 @@
 import { compareAlbumsByRelease } from "@/lib/catalog/album-date";
 import { memberLabel } from "@/lib/catalog/display";
 import { isUuid } from "@/lib/catalog/validation";
-import type { RawSearchParams } from "@/lib/collection/params";
+import { MAX_TAG_FILTERS, parseUuidList, type RawSearchParams } from "@/lib/collection/params";
 import type { GroupCard } from "@/lib/types/card";
 
 /** Метадані альбому, потрібні сторінці гурту. */
@@ -13,7 +13,12 @@ export type AlbumMeta = {
   cover_path: string | null;
 };
 
-export type GroupPageParams = { memberId: string | null; albumId: string | "none" | null };
+export type GroupPageParams = {
+  memberId: string | null;
+  albumId: string | "none" | null;
+  /** Фільтр тегів: «будь-який із вибраних»; порядок довільний, `groupHref` сортує. */
+  tagIds: string[];
+};
 
 function first(raw: RawSearchParams, key: string): string | null {
   const v = Object.prototype.hasOwnProperty.call(raw, key) ? raw[key] : undefined;
@@ -21,26 +26,34 @@ function first(raw: RawSearchParams, key: string): string | null {
   return typeof f === "string" ? f : null;
 }
 
-/** `?member=<uuid>&album=<uuid|none>`: перше значення, uuid -> нижній регістр, інакше null. Не кидає. */
+/** `?member=<uuid>&album=<uuid|none>&tag=<uuid>…`: перше значення (теги — усі валідні), uuid -> нижній регістр, інакше null. Не кидає. */
 export function parseGroupPageParams(raw: RawSearchParams): GroupPageParams {
   const m = first(raw, "member");
   const a = first(raw, "album");
   return {
     memberId: m !== null && isUuid(m) ? m.toLowerCase() : null,
     albumId: a === "none" ? "none" : a !== null && isUuid(a) ? a.toLowerCase() : null,
+    // hasOwnProperty: не читаємо `tag` з прототипа (як і `first` для member/album).
+    tagIds: Object.prototype.hasOwnProperty.call(raw, "tag") ? parseUuidList(raw.tag, MAX_TAG_FILTERS) : [],
   };
 }
 
 /** Прибирає значення, яких немає в картках гурту. Для соло учасниця ігнорується. */
 export function sanitizeGroupPageParams(
   p: GroupPageParams,
-  known: { memberIds: ReadonlySet<string>; albumIds: ReadonlySet<string>; hasNoAlbum: boolean; isSolo: boolean },
+  known: {
+    memberIds: ReadonlySet<string>;
+    albumIds: ReadonlySet<string>;
+    tagIds: ReadonlySet<string>;
+    hasNoAlbum: boolean;
+    isSolo: boolean;
+  },
 ): GroupPageParams {
   const memberId = !known.isSolo && p.memberId && known.memberIds.has(p.memberId) ? p.memberId : null;
   let albumId: GroupPageParams["albumId"] = null;
   if (p.albumId === "none") albumId = known.hasNoAlbum ? "none" : null;
   else if (p.albumId && known.albumIds.has(p.albumId)) albumId = p.albumId;
-  return { memberId, albumId };
+  return { memberId, albumId, tagIds: p.tagIds.filter((t) => known.tagIds.has(t)) };
 }
 
 /** null — усі; інакше лише картки учасниці (без «Уся група»). */
@@ -115,7 +128,7 @@ const toSectionAlbum = (a: AlbumMeta): SectionAlbum => ({
   cover_path: a.cover_path,
 });
 
-/** Секції за альбомами від новіших до старіших; «Без альбому» завжди остання. Порожні не повертає. */
+/** Секції: «Інше» (без альбому) завжди перша, далі альбоми від новіших до старіших. Порожні не повертає. */
 export function buildAlbumSections(
   cards: GroupCard[],
   albumMeta: ReadonlyMap<string, AlbumMeta>,
@@ -125,7 +138,7 @@ export function buildAlbumSections(
     return { key: a.id, album: toSectionAlbum(a), cards: own, ...countStatuses(own) };
   });
   const none = cards.filter((c) => !c.album_id).sort(compareCardsInAlbum);
-  if (none.length > 0) sections.push({ key: "none", album: null, cards: none, ...countStatuses(none) });
+  if (none.length > 0) sections.unshift({ key: "none", album: null, cards: none, ...countStatuses(none) });
   return sections;
 }
 
@@ -140,7 +153,7 @@ export type AlbumPanelItem = {
 
 /**
  * Панель альбомів: альбоми з усіх карток гурту (рішення 3), лічильники — з відфільтрованих.
- * «Без альбому» — останній і лише за наявності таких карток.
+ * «Інше» — перший і лише за наявності таких карток.
  */
 export function buildAlbumPanel(
   allCards: GroupCard[],
@@ -153,7 +166,7 @@ export function buildAlbumPanel(
   });
   if (allCards.some((c) => !c.album_id)) {
     const own = filteredCards.filter((c) => !c.album_id);
-    items.push({ key: "none", album: null, ...countStatuses(own), dimmed: own.length === 0 });
+    items.unshift({ key: "none", album: null, ...countStatuses(own), dimmed: own.length === 0 });
   }
   return items;
 }

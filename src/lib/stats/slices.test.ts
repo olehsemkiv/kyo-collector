@@ -70,7 +70,7 @@ const item = (key: string, cards: number, extra: Partial<StatItem> = {}): StatIt
 });
 const none = (cards: number): StatItem => ({
   key: "none",
-  label: "Без альбому",
+  label: "Інше",
   cards,
   copies: cards,
   kind: "none",
@@ -124,21 +124,21 @@ describe("bucketSlices", () => {
     expect(r).toHaveLength(8);
     expect(r[7].kind).toBe("none");
   });
-  it("9 без none -> 7 + «Інші (2 альбоми)»", () => {
+  it("9 без none -> 7 + «Решта альбомів (2)»", () => {
     const items = many(9);
     const r = bucketSlices(items);
     expect(r).toHaveLength(8);
     expect(r[7].kind).toBe("other");
-    expect(r[7].label).toBe("Інші (2 альбоми)");
+    expect(r[7].label).toBe("Решта альбомів (2)");
     expect(r[7].cards).toBe(2 + 1);
     expect(sum(r, "cards")).toBe(sum(items, "cards"));
   });
-  it("13 + none -> 6 + «Інші (7 альбомів)» + «Без альбому»", () => {
+  it("13 + none -> 6 + «Решта альбомів (7)» + «Інше»", () => {
     const items = [...many(13), none(4)];
     const r = bucketSlices(items);
     expect(r).toHaveLength(8);
     expect(r.filter((i) => i.kind === "item")).toHaveLength(6);
-    expect(r[6].label).toBe("Інші (7 альбомів)");
+    expect(r[6].label).toBe("Решта альбомів (7)");
     expect(r[7].kind).toBe("none");
     expect(sum(r, "cards")).toBe(sum(items, "cards"));
     expect(sum(r, "copies")).toBe(sum(items, "copies"));
@@ -148,12 +148,12 @@ describe("bucketSlices", () => {
     expect(r).toHaveLength(8);
     expect(r.at(-1)!.kind).toBe("none");
     expect(r.at(-1)!.cards).toBe(1);
-    expect(r.find((i) => i.kind === "other")!.label).toBe("Інші (6 альбомів)");
+    expect(r.find((i) => i.kind === "other")!.label).toBe("Решта альбомів (6)");
   });
   it("відмінки", () => {
-    expect(bucketSlices(many(10))[7].label).toBe("Інші (3 альбоми)");
-    expect(bucketSlices(many(12))[7].label).toBe("Інші (5 альбомів)");
-    expect(bucketSlices(many(28))[7].label).toBe("Інші (21 альбом)");
+    expect(bucketSlices(many(10))[7].label).toBe("Решта альбомів (3)");
+    expect(bucketSlices(many(12))[7].label).toBe("Решта альбомів (5)");
+    expect(bucketSlices(many(28))[7].label).toBe("Решта альбомів (21)");
   });
   it("власний підпис для учасниць", () => {
     const r = bucketSlices(many(10), {
@@ -200,7 +200,7 @@ describe("albumItems", () => {
     row({ group_id: "g2", group_name: "Beta", album_id: "b1", album_title: "B", album_year: null, cards: 2, copies: 3 }),
     row({ group_id: "g2", group_name: "Beta", album_id: null, album_title: null, album_year: null, cards: 1, copies: 1 }),
   ];
-  it("усі групи: один «Без альбому» з сумою, sublabel = група", () => {
+  it("усі групи: один «Інше» з сумою, sublabel = група", () => {
     const r = albumItems(rows, null);
     const nones = r.filter((i) => i.kind === "none");
     expect(nones).toHaveLength(1);

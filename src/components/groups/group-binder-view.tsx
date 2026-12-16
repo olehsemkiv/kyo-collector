@@ -5,7 +5,8 @@ import { ArrowLink } from "@/components/ui/arrow-link";
 import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineAlert } from "@/components/ui/inline-alert";
-import { getGroupBasic, getGroupWithChildren } from "@/lib/catalog/queries";
+import { NO_ALBUM_LABEL } from "@/lib/catalog/display";
+import { getGroupBasic, getGroupWithChildren, listTags } from "@/lib/catalog/queries";
 import { collectionGroupHref, type RawSearchParams } from "@/lib/collection/params";
 import { GROUP_CARDS_LIMIT, listGroupCollectionCards } from "@/lib/collection/queries";
 import { collectionHrefFor, groupHref, groupsBaseHref } from "@/lib/friends/links";
@@ -20,12 +21,14 @@ import {
   sanitizeGroupPageParams,
   type AlbumMeta,
 } from "@/lib/groups/binder";
+import { buildTagChips, filterByTags } from "@/lib/groups/tag-filter";
 import type { GroupsOwner } from "@/lib/groups/owner";
 import { buildPeopleSwitcher, groupTabHref } from "@/lib/groups/switcher";
 import { AlbumPanel } from "./album-panel";
 import { AlbumSection } from "./album-section";
 import { GroupHeader } from "./group-header";
 import { MemberChips } from "./member-chips";
+import { TagChips } from "./tag-chips";
 
 export async function GroupBinderView({
   groupId,
@@ -37,12 +40,13 @@ export async function GroupBinderView({
   rawParams: RawSearchParams;
 }) {
   const { owner, isOwner, basePath, userId } = ctx;
-  const [group, tree, friends, ownerTotals, cardsRes] = await Promise.all([
+  const [group, tree, friends, ownerTotals, cardsRes, tags] = await Promise.all([
     getGroupBasic(groupId),
     getGroupWithChildren(groupId),
     listFriends(),
     listGroupOwnerTotals(groupId),
     listGroupCollectionCards(owner.id, groupId),
+    listTags(),
   ]);
   if (!group) notFound();
 
@@ -125,26 +129,53 @@ export async function GroupBinderView({
     ]),
   );
   const parsed = parseGroupPageParams(rawParams);
-  const { memberId, albumId } = sanitizeGroupPageParams(parsed, {
+  const { memberId, albumId, tagIds } = sanitizeGroupPageParams(parsed, {
     memberIds: new Set(all.flatMap((c) => c.members.map((m) => m.id))),
     albumIds: new Set(all.flatMap((c) => (c.album_id ? [c.album_id] : []))),
+    tagIds: new Set(
+      all.flatMap((c) => c.tag_ids).filter((t) => tags.some((x) => x.id === t)),
+    ),
     hasNoAlbum: all.some((c) => !c.album_id),
     isSolo,
   });
 
   const byMember = filterByMember(all, memberId);
-  const panel = buildAlbumPanel(all, byMember, albumMeta);
-  const sections = buildAlbumSections(byMember, albumMeta).filter(
+  const filtered = filterByTags(byMember, tagIds);
+  const panel = buildAlbumPanel(all, filtered, albumMeta);
+  const sections = buildAlbumSections(filtered, albumMeta).filter(
     (s) => albumId === null || s.key === albumId,
   );
   const chips = isSolo ? [] : buildMemberChips(all, tree?.members ?? []);
   const totalCounts = countStatuses(all);
+  // Лічильники тегів: за учасницею й альбомом, без урахування самих тегів («будь-який»).
+  const countCards =
+    albumId === null
+      ? byMember
+      : byMember.filter((c) => (albumId === "none" ? !c.album_id : c.album_id === albumId));
+  const tagChips = buildTagChips(all, countCards, tags);
   const memberName = chips.find((c) => c.id === memberId)?.name;
 
   const collectionHref = collectionGroupHref(collectionBase, group.id, {
     memberId,
     albumId: albumId && albumId !== "none" ? albumId : null,
+    tagIds,
   });
+
+  const forWho = memberName ? ` для ${memberName}` : "";
+  const emptyTitle =
+    tagIds.length > 0
+      ? albumId === "none"
+        ? `У розділі «${NO_ALBUM_LABEL}» немає карток з вибраними тегами${forWho}`
+        : albumId
+          ? `У цьому альбомі немає карток з вибраними тегами${forWho}`
+          : `Немає карток з вибраними тегами${forWho}`
+      : albumId === "none"
+        ? `У розділі «${NO_ALBUM_LABEL}» немає карток${forWho}`
+        : `У цьому альбомі немає карток${forWho}`;
+  const emptyActions = [
+    tagIds.length > 0 && { href: groupHref(basePath, group.id, { memberId, albumId }), label: "Скинути теги" },
+    memberId && { href: groupHref(basePath, group.id, { albumId, tagIds }), label: "Показати всіх учасниць" },
+  ].filter((a): a is { href: string; label: string } => !!a);
 
   return (
     <div className="space-y-6">
@@ -168,13 +199,26 @@ export async function GroupBinderView({
           </Link>
         </InlineAlert>
       )}
-      <MemberChips
-        chips={chips}
-        basePath={basePath}
-        groupId={group.id}
-        memberId={memberId}
-        albumId={albumId}
-      />
+      {(chips.length > 0 || tagChips.length > 0) && (
+        <div className="space-y-3">
+          <MemberChips
+            chips={chips}
+            basePath={basePath}
+            groupId={group.id}
+            memberId={memberId}
+            albumId={albumId}
+            tagIds={tagIds}
+          />
+          <TagChips
+            chips={tagChips}
+            basePath={basePath}
+            groupId={group.id}
+            memberId={memberId}
+            albumId={albumId}
+            tagIds={tagIds}
+          />
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <AlbumPanel
           items={panel}
@@ -182,25 +226,29 @@ export async function GroupBinderView({
           groupId={group.id}
           memberId={memberId}
           selected={albumId}
-          totalHave={countStatuses(byMember).have}
+          totalHave={countStatuses(filtered).have}
+          tagIds={tagIds}
         />
         <div className="min-w-0 space-y-6">
           {albumId !== null && (
-            <ArrowLink href={groupHref(basePath, group.id, { memberId })} direction="back" className="text-sm">
+            <ArrowLink href={groupHref(basePath, group.id, { memberId, tagIds })} direction="back" className="text-sm">
               Усі альбоми
             </ArrowLink>
           )}
           {sections.length === 0 ? (
             <EmptyState
               icon={GalleryVerticalEnd}
-              title={`У цьому альбомі немає карток${memberName ? ` ${memberName}` : ""}`}
+              title={emptyTitle}
               action={
-                <Link
-                  href={groupHref(basePath, group.id, { albumId })}
-                  className={buttonClasses({ variant: "secondary" })}
-                >
-                  Показати всіх учасниць
-                </Link>
+                emptyActions.length > 0 ? (
+                  <div className="flex flex-wrap justify-center gap-2">
+                    {emptyActions.map((a) => (
+                      <Link key={a.label} href={a.href} className={buttonClasses({ variant: "secondary" })}>
+                        {a.label}
+                      </Link>
+                    ))}
+                  </div>
+                ) : undefined
               }
             />
           ) : (

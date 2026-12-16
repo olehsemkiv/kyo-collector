@@ -26,6 +26,7 @@ type CollectionRow = {
   members?: unknown;
   album_title: string | null;
   album_id?: string | null;
+  tag_ids?: unknown;
   featured_at?: string | null;
 };
 
@@ -192,7 +193,7 @@ export async function listGroupCollectionCards(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("collection_cards")
-    .select(`${COLUMNS}, album_id`)
+    .select(`${COLUMNS}, album_id, tag_ids`)
     .eq("owner_id", ownerId)
     .eq("group_id", groupId)
     .in("status", [...OWNED_STATUSES])
@@ -206,7 +207,13 @@ export async function listGroupCollectionCards(
   }
   const rows = data ?? [];
   return {
-    items: rows.map((r) => ({ ...toCardListItem(r), album_id: r.album_id ?? null })),
+    items: rows.map((r) => ({
+      ...toCardListItem(r),
+      album_id: r.album_id ?? null,
+      tag_ids: Array.isArray(r.tag_ids)
+        ? r.tag_ids.filter((t): t is string => typeof t === "string")
+        : [],
+    })),
     truncated: rows.length >= GROUP_CARDS_LIMIT,
     error: false,
   };

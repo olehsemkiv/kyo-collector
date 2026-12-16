@@ -1,4 +1,5 @@
-import { Disc3, UsersRound } from "lucide-react";
+import { UsersRound } from "lucide-react";
+import { NoAlbumTile } from "@/components/ui/no-album-tile";
 import { CatalogImage } from "@/components/catalog-image";
 import { cn } from "@/components/ui/cn";
 import type { StatItem } from "@/lib/stats/slices";
@@ -8,8 +9,9 @@ export function StatThumb({ item, shape }: { item: StatItem; shape: "square" | "
   if (item.kind === "other") return null;
   const rounded = shape === "round" ? "rounded-full" : "rounded-photo";
   if (item.kind === "none") {
-    // Іконка залежить від типу розбивки: учасниці — UsersRound, альбоми/групи — Disc3.
-    const Icon = shape === "round" ? UsersRound : Disc3;
+    // Іконка залежить від типу розбивки: учасниці — UsersRound, альбоми/групи — NoAlbumTile.
+    if (shape !== "round") return <NoAlbumTile size="sm" />;
+    const Icon = UsersRound;
     return (
       <span
         aria-hidden="true"

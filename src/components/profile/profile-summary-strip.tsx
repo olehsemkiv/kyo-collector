@@ -14,7 +14,7 @@ import type { CardListItem } from "@/lib/types/card";
 
 export const STRIP_THUMBS = 6;
 
-/** Кількість різних альбомів у рядках статистики (без «Без альбому»). */
+/** Кількість різних альбомів у рядках статистики (без «Інше»). */
 export function countAlbums(rows: { album_id: string | null }[]): number {
   return new Set(rows.map((r) => r.album_id).filter((id): id is string => !!id)).size;
 }

@@ -22,11 +22,12 @@ export function groupsBaseHref(username: string | null): string {
 export function groupHref(
   basePath: string,
   groupId: string,
-  opts: { memberId?: string | null; albumId?: string | null } = {},
+  opts: { memberId?: string | null; albumId?: string | null; tagIds?: readonly string[] } = {},
 ): string {
   const sp = new URLSearchParams();
   if (opts.memberId) sp.set("member", opts.memberId);
   if (opts.albumId) sp.set("album", opts.albumId);
+  for (const t of [...(opts.tagIds ?? [])].sort()) sp.append("tag", t);
   const qs = sp.toString();
   return `${basePath}/${groupId}${qs ? `?${qs}` : ""}`;
 }

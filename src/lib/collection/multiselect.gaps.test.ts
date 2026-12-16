@@ -175,6 +175,10 @@ describe("collectionGroupHref і withoutGroups", () => {
     expect(collectionGroupHref("/catalog", IVE, { memberId: "", albumId: null })).toBe(`/catalog?group=${IVE}`);
     expect(collectionGroupHref("/cards", IVE, { status: "owned" })).toBe(`/cards?group=${IVE}`);
   });
+  it("collectionGroupHref переносить теги", () => {
+    const T = "33333333-3333-4333-8333-333333333333";
+    expect(collectionGroupHref("/cards", IVE, { tagIds: [T] })).toBe(`/cards?group=${IVE}&tag=${T}`);
+  });
   it("посилання парситься назад у ті самі фільтри", () => {
     const sp = new URL(collectionGroupHref("/catalog", IVE, { memberId: GAEUL }), "http://x").searchParams;
     const p = parseCollectionParams({ group: sp.getAll("group"), member: sp.getAll("member") }, { mode: "catalog" });

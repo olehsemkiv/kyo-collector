@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
+import { TAG_NAME_MAX } from "@/lib/catalog/validation";
 import { hintClasses, inputClasses } from "@/components/ui/form-controls";
 import { createAlbum, createGroup, createMember, createTag } from "./actions";
 import { useCatalogAction } from "./use-catalog-action";
@@ -29,7 +30,7 @@ export function CreateForm({
   const [state, formAction, pending] = useCatalogAction(actions[kind]);
   const uid = useId();
   const isAlbum = kind === "album";
-  const maxLength = kind === "tag" ? 30 : isAlbum ? 100 : 50;
+  const maxLength = kind === "tag" ? TAG_NAME_MAX : isAlbum ? 100 : 50;
   const nameKey = isAlbum ? "title" : "name";
   const fieldError = state.errors?.[nameKey];
   const nameErrId = `${uid}-name-err`;

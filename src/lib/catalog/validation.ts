@@ -57,8 +57,11 @@ export function validateMemberName(value: string): NameValidation {
   return validateName(value, 50, "Ім’я учасниці");
 }
 
+/** Максимум символів (code points) у назві тегу; узгоджено з check `tags_name_check`. */
+export const TAG_NAME_MAX = 60;
+
 export function validateTagName(value: string): NameValidation {
-  return validateName(value, 30, "Назва тегу");
+  return validateName(value, TAG_NAME_MAX, "Назва тегу");
 }
 
 export function validateAlbumInput(input: {

@@ -10,12 +10,14 @@ export function MemberChips({
   groupId,
   memberId,
   albumId,
+  tagIds,
 }: {
   chips: MemberChip[];
   basePath: string;
   groupId: string;
   memberId: string | null;
   albumId: string | null;
+  tagIds: string[];
 }) {
   if (chips.length === 0) return null;
   return (
@@ -24,7 +26,7 @@ export function MemberChips({
       <ul className="-m-1.5 flex gap-2 overflow-x-auto p-1.5 sm:flex-wrap sm:overflow-visible">
         <li className="shrink-0">
           <Chip
-            href={groupHref(basePath, groupId, { albumId })}
+            href={groupHref(basePath, groupId, { albumId, tagIds })}
             scroll={false}
             selected={memberId === null}
             className="h-9 text-sm"
@@ -35,7 +37,7 @@ export function MemberChips({
         {chips.map((c) => (
           <li key={c.id} className="shrink-0">
             <Chip
-              href={groupHref(basePath, groupId, { memberId: c.id, albumId })}
+              href={groupHref(basePath, groupId, { memberId: c.id, albumId, tagIds })}
               scroll={false}
               selected={memberId === c.id}
               count={c.have}

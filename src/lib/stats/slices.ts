@@ -1,3 +1,4 @@
+import { NO_ALBUM_LABEL } from "@/lib/catalog/display";
 import { CHART_COLORS, COLOR_NONE, COLOR_OTHER } from "./palette";
 
 export type AlbumStatRow = {
@@ -116,7 +117,7 @@ function compareItems(a: StatItem, b: StatItem): number {
 
 const KIND_RANK = { item: 0, other: 1, none: 2 } as const;
 
-/** cards desc, рік desc (null в кінці), назва, key; «Інші», потім «Без альбому» завжди в кінці. */
+/** cards desc, рік desc (null в кінці), назва, key; «Решта альбомів», потім «Інше» завжди в кінці. */
 export function sortStatItems(items: StatItem[]): StatItem[] {
   return [...items].sort(
     (a, b) => KIND_RANK[a.kind] - KIND_RANK[b.kind] || compareItems(a, b),
@@ -129,7 +130,7 @@ export function bucketSlices(
 ): StatItem[] {
   const max = opts.max ?? 8;
   const otherLabel =
-    opts.otherLabel ?? ((k: number) => `Інші (${k} ${plural(k, ALBUM_FORMS)})`);
+    opts.otherLabel ?? ((k: number) => `Решта альбомів (${k})`);
 
   const none = items.find((i) => i.kind === "none" && i.cards > 0) ?? null;
   const regular = sortStatItems(items.filter((i) => i.kind === "item" && i.cards > 0));
@@ -175,10 +176,10 @@ export function toSlices(
   });
 }
 
-export const NO_ALBUM_LABEL = "Без альбому";
+export { NO_ALBUM_LABEL };
 export const NO_MEMBER_LABEL = "Уся група";
 
-/** Рядки view -> елементи діаграми. «Без альбому» з усіх груп зводиться в один елемент. */
+/** Рядки view -> елементи діаграми. «Інше» (без альбому) з усіх груп зводиться в один елемент. */
 export function albumItems(rows: AlbumStatRow[], groupId: string | null): StatItem[] {
   const items: StatItem[] = [];
   let noneCards = 0;

@@ -29,6 +29,7 @@ function card(
     members: o.member ? [{ id: `m-${o.member}`, name: o.member }] : [],
     album_title: o.title ?? null,
     album_id: o.album ?? null,
+    tag_ids: [],
   };
 }
 const meta = (id: string, year: number | null, date: string | null = null): AlbumMeta => ({
@@ -41,6 +42,7 @@ const meta = (id: string, year: number | null, date: string | null = null): Albu
 const known = (o: Partial<Parameters<typeof sanitizeGroupPageParams>[1]> = {}) => ({
   memberIds: new Set<string>(),
   albumIds: new Set<string>(),
+  tagIds: new Set<string>(),
   hasNoAlbum: false,
   isSolo: false,
   ...o,
@@ -52,36 +54,38 @@ describe("parseGroupPageParams edge", () => {
     expect(parseGroupPageParams({ member: ["x", uid(2)] }).memberId).toBeNull();
     expect(parseGroupPageParams({ member: [] }).memberId).toBeNull();
     expect(parseGroupPageParams({ member: undefined }).memberId).toBeNull();
-    expect(parseGroupPageParams(Object.create({ member: uid(1) }))).toEqual({ memberId: null, albumId: null });
+    expect(parseGroupPageParams(Object.create({ member: uid(1) }))).toEqual({ memberId: null, albumId: null, tagIds: [] });
   });
   it("порожній рядок, пробіли, SQL/XSS-сміття, none з пробілом", () => {
     for (const s of ["", " ", `${uid(1)} `, "' or 1=1 --", "<script>", " none", "none "]) {
-      expect(parseGroupPageParams({ member: s, album: s })).toEqual({ memberId: null, albumId: null });
+      expect(parseGroupPageParams({ member: s, album: s })).toEqual({ memberId: null, albumId: null, tagIds: [] });
     }
   });
 });
 
 describe("sanitizeGroupPageParams edge", () => {
-  it("порожні дані скидають усе, none без «Без альбому» -> null", () => {
-    expect(sanitizeGroupPageParams({ memberId: uid(1), albumId: uid(2) }, known())).toEqual({
+  it("порожні дані скидають усе, none без «Інше» -> null", () => {
+    expect(sanitizeGroupPageParams({ memberId: uid(1), albumId: uid(2), tagIds: [] }, known())).toEqual({
       memberId: null,
       albumId: null,
+      tagIds: [],
     });
-    expect(sanitizeGroupPageParams({ memberId: null, albumId: "none" }, known())).toEqual({
+    expect(sanitizeGroupPageParams({ memberId: null, albumId: "none", tagIds: [] }, known())).toEqual({
       memberId: null,
       albumId: null,
+      tagIds: [],
     });
   });
   it("none залишається, коли є картки без альбому", () => {
-    expect(sanitizeGroupPageParams({ memberId: null, albumId: "none" }, known({ hasNoAlbum: true })).albumId).toBe("none");
+    expect(sanitizeGroupPageParams({ memberId: null, albumId: "none", tagIds: [] }, known({ hasNoAlbum: true })).albumId).toBe("none");
   });
   it("соло ігнорує member, альбом лишається", () => {
     const k = known({ isSolo: true, memberIds: new Set([uid(1)]), albumIds: new Set([uid(2)]) });
-    expect(sanitizeGroupPageParams({ memberId: uid(1), albumId: uid(2) }, k)).toEqual({ memberId: null, albumId: uid(2) });
+    expect(sanitizeGroupPageParams({ memberId: uid(1), albumId: uid(2), tagIds: [] }, k)).toEqual({ memberId: null, albumId: uid(2), tagIds: [] });
   });
   it("невідомі id скидаються незалежно один від одного", () => {
     const k = known({ memberIds: new Set([uid(1)]) });
-    expect(sanitizeGroupPageParams({ memberId: uid(1), albumId: uid(5) }, k)).toEqual({ memberId: uid(1), albumId: null });
+    expect(sanitizeGroupPageParams({ memberId: uid(1), albumId: uid(5), tagIds: [] }, k)).toEqual({ memberId: uid(1), albumId: null, tagIds: [] });
   });
 });
 
@@ -119,15 +123,15 @@ describe("buildAlbumSections edge", () => {
   it("порожні картки -> порожній список", () => {
     expect(buildAlbumSections([], new Map())).toEqual([]);
   });
-  it("лише «Без альбому»", () => {
+  it("лише «Інше»", () => {
     const s = buildAlbumSections([card(1), card(2, { status: "shipping" })], new Map());
     expect(s).toHaveLength(1);
     expect(s[0]).toMatchObject({ key: "none", album: null, have: 1, shipping: 1 });
   });
-  it("«Без альбому» остання навіть коли альбоми без року/дати", () => {
+  it("«Інше» перша навіть коли альбоми без року/дати", () => {
     const m = new Map([[uid(10), meta(uid(10), null)]]);
     const s = buildAlbumSections([card(1), card(2, { album: uid(10) })], m);
-    expect(s.map((x) => x.key)).toEqual([uid(10), "none"]);
+    expect(s.map((x) => x.key)).toEqual(["none", uid(10)]);
   });
   it("альбоми без дати/року: новіші спочатку, без року в кінці, тай-брейк за датою", () => {
     const m = new Map([
@@ -157,13 +161,13 @@ describe("buildAlbumPanel edge", () => {
   it("порожні дані", () => {
     expect(buildAlbumPanel([], [], new Map())).toEqual([]);
   });
-  it("фільтр без карток -> усі dimmed з нулями; «Без альбому» лишається", () => {
+  it("фільтр без карток -> усі dimmed з нулями; «Інше» лишається", () => {
     const m = new Map([[uid(10), meta(uid(10), 2024)]]);
     const all = [card(1, { album: uid(10) }), card(2)];
     const p = buildAlbumPanel(all, [], m);
-    expect(p.map((x) => [x.key, x.dimmed, x.have])).toEqual([[uid(10), true, 0], ["none", true, 0]]);
+    expect(p.map((x) => [x.key, x.dimmed, x.have])).toEqual([["none", true, 0], [uid(10), true, 0]]);
   });
-  it("«Без альбому» відсутня, якщо таких карток немає у всьому гурті", () => {
+  it("«Інше» відсутня, якщо таких карток немає у всьому гурті", () => {
     const m = new Map([[uid(10), meta(uid(10), 2024)]]);
     expect(buildAlbumPanel([card(1, { album: uid(10) })], [card(1, { album: uid(10) })], m).map((x) => x.key)).toEqual([uid(10)]);
   });

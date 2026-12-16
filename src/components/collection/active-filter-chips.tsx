@@ -80,7 +80,9 @@ export function ActiveFilterChips({
           removable
           aria-label={`Прибрати фільтр: ${c.label}`}
         >
-          <span className="max-w-[16rem] truncate">{c.label}</span>
+          <span className="max-w-[16rem] truncate" title={c.label}>
+            {c.label}
+          </span>
         </Chip>
       ))}
       {chips.length > 1 && (

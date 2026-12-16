@@ -7,7 +7,6 @@ import {
   plural,
   sortStatItems,
   toSlices,
-  ALBUM_FORMS,
   MEMBER_FORMS,
   type StatItem,
 } from "./slices";
@@ -34,7 +33,7 @@ const item = (key: string, cards: number, extra: Partial<StatItem> = {}): StatIt
 });
 const none = (cards: number): StatItem => ({
   key: "none",
-  label: "Без альбому",
+  label: "Інше",
   cards,
   copies: cards,
   kind: "none",
@@ -135,14 +134,14 @@ describe("bucketSlices (додаткові)", () => {
     expect(bucketSlices(many(8)).map((i) => i.kind)).not.toContain("other");
     const r9 = bucketSlices(many(9));
     expect(r9).toHaveLength(8);
-    expect(r9[7]).toMatchObject({ kind: "other", label: "Інші (2 альбоми)" });
+    expect(r9[7]).toMatchObject({ kind: "other", label: "Решта альбомів (2)" });
     const r20 = bucketSlices(many(20));
     expect(r20).toHaveLength(8);
-    expect(r20[7]).toMatchObject({ kind: "other", label: "Інші (13 альбомів)" });
+    expect(r20[7]).toMatchObject({ kind: "other", label: "Решта альбомів (13)" });
     expect(r20.filter((i) => i.kind === "item")).toHaveLength(7);
   });
 
-  it("«Без альбому» рахується в ліміт 8 і не зливається, для 8/9/20 елементів", () => {
+  it("«Інше» рахується в ліміт 8 і не зливається, для 8/9/20 елементів", () => {
     for (const n of [7, 8, 9, 20]) {
       const r = bucketSlices([...many(n), none(1)]);
       expect(r.length).toBeLessThanOrEqual(8);
@@ -151,15 +150,15 @@ describe("bucketSlices (додаткові)", () => {
       const other = r.find((i) => i.kind === "other");
       if (n + 1 > 8) {
         expect(r).toHaveLength(8);
-        expect(other!.label).toBe(`Інші (${n - 6} ${plural(n - 6, ALBUM_FORMS)})`);
+        expect(other!.label).toBe(`Решта альбомів (${n - 6})`);
       } else expect(other).toBeUndefined();
     }
   });
 
-  it("8 звичайних + none -> 6 + «Інші (2 альбоми)» + none", () => {
+  it("8 звичайних + none -> 6 + «Решта альбомів (2)» + none", () => {
     const r = bucketSlices([...many(8), none(3)]);
     expect(r).toHaveLength(8);
-    expect(r[6].label).toBe("Інші (2 альбоми)");
+    expect(r[6].label).toBe("Решта альбомів (2)");
     expect(r[7].kind).toBe("none");
   });
 
@@ -178,9 +177,9 @@ describe("bucketSlices (додаткові)", () => {
       [101, "альбом"],
       [111, "альбомів"],
     ];
-    for (const [k, word] of cases) {
+    for (const [k] of cases) {
       const r = bucketSlices(many(k + 7));
-      expect(r[7].label).toBe(`Інші (${k} ${word})`);
+      expect(r[7].label).toBe(`Решта альбомів (${k})`);
       expect(r[7].cards).toBe(Array.from({ length: k }, (_, i) => k - i).reduce((a, b) => a + b, 0));
     }
   });
@@ -204,7 +203,7 @@ describe("bucketSlices (додаткові)", () => {
 
   it("лічильник K не включає нульові", () => {
     const r = bucketSlices([...many(10), item("z", 0)]);
-    expect(r[7].label).toBe("Інші (3 альбоми)");
+    expect(r[7].label).toBe("Решта альбомів (3)");
   });
 
   it("стабільний порядок при рівних cards, незалежно від порядку вводу", () => {

@@ -11,7 +11,7 @@ describe("withImages: крайові", () => {
     expect(withImages([], new Map())).toEqual([]);
     expect(withImages([item("a")], new Map())[0].imagePath).toBeNull();
   });
-  it("«Без альбому» (none) і «Інші» (other) не чіпаються, навіть якщо ключ є в мапі", () => {
+  it("«Інше» (none) і «Інші» (other) не чіпаються, навіть якщо ключ є в мапі", () => {
     const paths = new Map([["none", "n.webp"], ["other", "o.webp"]]);
     const out = withImages([item("none", 1, "none"), item("other", 1, "other")], paths);
     expect("imagePath" in out[0]).toBe(false);
@@ -22,7 +22,7 @@ describe("withImages: крайові", () => {
     expect(out.map((i) => i.key)).toEqual(["b", "a"]);
     expect(out[1]).toMatchObject({ cards: 3, imagePath: "a.webp" });
   });
-  it("після bucketSlices «Інші» агрегує, «Без альбому» лишається останнім без imagePath", () => {
+  it("після bucketSlices «Інші» агрегує, «Інше» лишається останнім без imagePath", () => {
     const items = withImages(
       [item("a", 9), item("b", 8), item("c", 7), item("none", 1, "none")],
       new Map([["a", "a.webp"], ["c", "c.webp"]]),

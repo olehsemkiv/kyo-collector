@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { NoAlbumTile } from "@/components/ui/no-album-tile";
 import { cn } from "@/components/ui/cn";
 import { CatalogImage } from "@/components/catalog-image";
 import { albumYearLabel } from "@/lib/catalog/album-date";
+import { NO_ALBUM_LABEL } from "@/lib/catalog/display";
 import { groupHref } from "@/lib/friends/links";
 import type { AlbumPanelItem } from "@/lib/groups/binder";
 
@@ -12,6 +14,7 @@ export function AlbumPanel({
   memberId,
   selected,
   totalHave,
+  tagIds,
 }: {
   items: AlbumPanelItem[];
   basePath: string;
@@ -20,6 +23,7 @@ export function AlbumPanel({
   /** Обраний альбом: uuid, 'none' або null (усі). */
   selected: string | null;
   totalHave: number;
+  tagIds: string[];
 }) {
   const item = (active: boolean, dimmed: boolean) =>
     cn(
@@ -35,7 +39,7 @@ export function AlbumPanel({
       <ul className="-m-1 flex snap-x gap-2 overflow-x-auto p-1 lg:flex-col lg:overflow-visible">
         <li className="shrink-0">
           <Link
-            href={groupHref(basePath, groupId, { memberId })}
+            href={groupHref(basePath, groupId, { memberId, tagIds })}
             aria-current={selected === null ? "page" : undefined}
             className={item(selected === null, false)}
           >
@@ -48,20 +52,18 @@ export function AlbumPanel({
         {items.map((p) => (
           <li key={p.key} className="shrink-0">
             <Link
-              href={groupHref(basePath, groupId, { memberId, albumId: p.key })}
+              href={groupHref(basePath, groupId, { memberId, albumId: p.key, tagIds })}
               aria-current={selected === p.key ? "page" : undefined}
               className={item(selected === p.key, p.dimmed)}
             >
               {p.album ? (
                 <CatalogImage path={p.album.cover_path} alt="" sizes="48px" className="size-12" />
               ) : (
-                <span className="flex size-12 shrink-0 items-center justify-center rounded-photo bg-surface-2 text-subtle">
-                  ∅
-                </span>
+                <NoAlbumTile size="md" />
               )}
               <span className="min-w-0">
                 <span className="line-clamp-2 block break-words text-sm text-fg">
-                  {p.album ? p.album.title : "Без альбому"}
+                  {p.album ? p.album.title : NO_ALBUM_LABEL}
                 </span>
                 <span className="block text-xs text-muted tabular-nums">
                   {p.album && albumYearLabel(p.album) && `${albumYearLabel(p.album)} · `}

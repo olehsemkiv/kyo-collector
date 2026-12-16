@@ -61,4 +61,4 @@ export type CardDetail = CardRow & {
 };
 
 /** Картка в колекції власника + альбом (для групування на сторінці гурту). */
-export type GroupCard = CardListItem & { album_id: string | null };
+export type GroupCard = CardListItem & { album_id: string | null; tag_ids: string[] };

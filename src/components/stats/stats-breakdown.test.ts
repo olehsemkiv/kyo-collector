@@ -48,7 +48,7 @@ const rows = (m: string) => [...m.matchAll(/<th scope="row"[\s\S]*?<\/th>/g)].ma
 const items = [
   it_("a", "Album A", 5, { imagePath: "a.webp" }),
   it_("b", "Bravo", 3, { imagePath: null }),
-  { key: "none", label: "Без альбому", cards: 1, copies: 1, kind: "none" } as StatItem,
+  { key: "none", label: "Інше", cards: 1, copies: 1, kind: "none" } as StatItem,
 ];
 
 describe("StatsBreakdown мініатюри", () => {

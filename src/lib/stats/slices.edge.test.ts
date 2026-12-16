@@ -42,7 +42,7 @@ describe("sortStatItems: альбоми одного року за датою р
     expect(s.map((i) => i.key)).toEqual(["b", "a"]);
     expect(input).toEqual(copy);
   });
-  it("«Інші» та «Без альбому» лишаються в кінці незалежно від дат", () => {
+  it("«Інші» та «Інше» лишаються в кінці незалежно від дат", () => {
     const none: StatItem = { key: "none", label: "Без", cards: 99, copies: 99, kind: "none" };
     const other: StatItem = { key: "other", label: "Інші", cards: 50, copies: 50, kind: "other" };
     const s = sortStatItems([none, other, mk("a", 1, 2022, "2022-01-01")]);
