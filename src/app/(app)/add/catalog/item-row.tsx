@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmForm } from "@/components/ui/confirm-form";
 import { useId, useState, type ReactNode } from "react";
 import { CatalogImage } from "@/components/catalog-image";
 import { Button } from "@/components/ui/button";
@@ -172,11 +173,9 @@ export function ItemRow({
               >
                 Редагувати
               </Button>
-              <form
+              <ConfirmForm
                 action={deleteAction}
-                onSubmit={(e) => {
-                  if (!window.confirm(confirmText)) e.preventDefault();
-                }}
+                confirm={{ title: "Видалити?", message: confirmText, confirmLabel: "Видалити", danger: true }}
               >
                 <input type="hidden" name="id" value={item.id} />
                 <Button
@@ -188,7 +187,7 @@ export function ItemRow({
                 >
                   Видалити
                 </Button>
-              </form>
+              </ConfirmForm>
             </div>
           )}
         </div>

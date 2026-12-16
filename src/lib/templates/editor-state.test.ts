@@ -7,7 +7,7 @@ import {
   fillFromAlbum,
   initialFromDetail,
   isDirty,
-  moveCard,
+  moveCardTo,
   moveSection,
   removeCard,
   removeSection,
@@ -95,11 +95,39 @@ describe("addCards", () => {
 });
 
 describe("картки: порядок", () => {
-  it("moveCard / removeCard", () => {
+  it("moveCardTo: у межах розділу вперед/назад/на те саме місце", () => {
     const s = addCards(base(), "a", [card("1"), card("2"), card("3")]).state;
-    expect(moveCard(s, "a", "1", -1)).toBe(s);
-    expect(moveCard(s, "a", "3", 1)).toBe(s);
-    expect(ids(moveCard(s, "a", "1", 1), "a")).toEqual(["2", "1", "3"]);
+    expect(ids(moveCardTo(s, "1", "a", 1), "a")).toEqual(["2", "1", "3"]);
+    expect(ids(moveCardTo(s, "1", "a", 2), "a")).toEqual(["2", "3", "1"]);
+    expect(ids(moveCardTo(s, "3", "a", 0), "a")).toEqual(["3", "1", "2"]);
+    expect(moveCardTo(s, "2", "a", 1)).toBe(s);
+  });
+  it("moveCardTo: між розділами, у порожній, індекс обрізається", () => {
+    const s = addCards(base(), "a", [card("1"), card("2"), card("3")]).state;
+    const m = moveCardTo(s, "2", "b", 0);
+    expect(ids(m, "a")).toEqual(["1", "3"]);
+    expect(ids(m, "b")).toEqual(["2"]);
+    const m2 = moveCardTo(m, "1", "b", 99);
+    expect(ids(m2, "b")).toEqual(["2", "1"]);
+    expect(ids(moveCardTo(m2, "3", "b", 1), "b")).toEqual(["2", "3", "1"]);
+    expect(ids(moveCardTo(s, "1", "b", -5), "b")).toEqual(["1"]);
+  });
+  it("moveCardTo: повний цільовий розділ не приймає, невідоме -> без змін", () => {
+    const full = Array.from({ length: 100 }, (_, i) => card(`f${i}`));
+    let s = addCards(base(), "b", full).state;
+    s = addCards(s, "a", [card("x")]).state;
+    expect(moveCardTo(s, "x", "b", 0)).toBe(s);
+    expect(ids(moveCardTo(s, "f0", "b", 5), "b")[5]).toBe("f0");
+    expect(moveCardTo(s, "nope", "a", 0)).toBe(s);
+    expect(moveCardTo(s, "x", "nope", 0)).toBe(s);
+  });
+  it("moveCardTo: toPayload дає правильні card_ids", () => {
+    const s = addCards(base(), "a", [card("1"), card("2")]).state;
+    const p = toPayload(moveCardTo(s, "1", "b", 0));
+    expect(p.sections.map((x) => x.card_ids)).toEqual([["2"], ["1"]]);
+  });
+  it("removeCard", () => {
+    const s = addCards(base(), "a", [card("1"), card("2"), card("3")]).state;
     expect(ids(removeCard(s, "a", "2"), "a")).toEqual(["1", "3"]);
   });
 });

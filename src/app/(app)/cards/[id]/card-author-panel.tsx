@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmForm } from "@/components/ui/confirm-form";
 import { useActionState, useState } from "react";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { Button } from "@/components/ui/button";
@@ -68,19 +69,20 @@ export function CardAuthorPanel({
         <Button variant="secondary" onClick={() => setEditing(true)}>
           Редагувати картку
         </Button>
-        <form
+        <ConfirmForm
           action={deleteAction}
-          onSubmit={(e) => {
-            if (!window.confirm(`Видалити картку «${card.caption}» з каталогу? Вона зникне і з вашої колекції. Фото теж буде видалено.`)) {
-              e.preventDefault();
-            }
+          confirm={{
+            title: "Видалити картку?",
+            message: `Видалити картку «${card.caption}» з каталогу? Вона зникне і з вашої колекції. Фото теж буде видалено.`,
+            confirmLabel: "Видалити картку",
+            danger: true,
           }}
         >
           <input type="hidden" name="id" value={card.id} />
           <Button type="submit" variant="danger" disabled={deletePending}>
             {deletePending ? "Видалення…" : "Видалити картку"}
           </Button>
-        </form>
+        </ConfirmForm>
       </div>
       {othersCount > 0 && (
         <p className="text-xs text-muted">

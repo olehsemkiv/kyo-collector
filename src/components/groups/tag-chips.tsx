@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { MAX_TAG_FILTERS } from "@/lib/collection/params";
 import { Chip } from "@/components/ui/chip";
 import { groupHref } from "@/lib/friends/links";
@@ -48,6 +49,7 @@ export function TagChips({
                 countLabel={`${c.have} ${plural(c.have, CARD_FORMS)}`}
                 className={cn("h-9 text-sm whitespace-nowrap", c.dimmed && !on && "opacity-50")}
               >
+                {on && <Check aria-hidden="true" strokeWidth={2.5} className="size-3.5 shrink-0" />}
                 <span className="max-w-[14rem] truncate" title={c.name}>
                   {c.name}
                 </span>

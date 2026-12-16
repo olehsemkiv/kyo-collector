@@ -1,9 +1,9 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { useDroppable } from "@dnd-kit/react";
 import { useState } from "react";
-import { CardImage } from "@/components/card-image";
 import { Button, buttonClasses } from "@/components/ui/button";
+import { CardGrid } from "@/components/ui/card-grid";
 import { cn } from "@/components/ui/cn";
 import { inputCompactClasses } from "@/components/ui/form-controls";
 import { Panel } from "@/components/ui/panel";
@@ -12,21 +12,10 @@ import type { EditorSection, PickedCard } from "@/lib/templates/editor-state";
 import type { Album, Group, Member } from "@/lib/types/catalog";
 import { AlbumFillPicker } from "./album-picker";
 import { CardPicker } from "./card-picker";
+import { SortableCard } from "./sortable-card";
 
 /** Кнопка-іконка 36x36 (стрілки, «×»). */
 const ICON = buttonClasses({ variant: "secondary", size: "sm", className: "size-9 px-0" });
-
-/** Стрілки під карткою (по центру); «×» — кружечок у правому верхньому куті фото. */
-const CARD_BTN =
-  "grid place-items-center transition-colors focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-35";
-const CARD_MOVE = cn(
-  CARD_BTN,
-  "h-7 w-8 rounded-control bg-accent-soft text-accent-ink not-disabled:hover:bg-accent not-disabled:hover:text-on-accent",
-);
-const CARD_REMOVE = cn(
-  CARD_BTN,
-  "absolute right-1 top-1 size-6 rounded-full bg-danger text-on-danger shadow-sm ring-2 ring-surface hover:bg-danger-ink",
-);
 
 export function SectionEditor({
   section,
@@ -46,7 +35,6 @@ export function SectionEditor({
   onFill,
   onToggleCard,
   onRemoveCard,
-  onMoveCard,
 }: {
   section: EditorSection;
   index: number;
@@ -68,7 +56,6 @@ export function SectionEditor({
   onFill: (album: { id: string; title: string }, cards: PickedCard[]) => void;
   onToggleCard: (card: PickedCard, selected: boolean) => void;
   onRemoveCard: (id: string) => void;
-  onMoveCard: (id: string, dir: -1 | 1) => void;
 }) {
   const [picking, setPicking] = useState(false);
   const [filling, setFilling] = useState(false);
@@ -127,50 +114,21 @@ export function SectionEditor({
       </div>
 
       {section.cards.length === 0 ? (
-        <p className="text-sm text-muted">У розділі немає карток</p>
+        <EmptyDropZone sectionKey={section.key} />
       ) : (
-        <ul className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-3">
+        <CardGrid density="dense" aria-label={`Картки розділу «${label}»`}>
           {section.cards.map((c, i) => (
-            <li key={c.id} className="space-y-1">
-              <div className="relative">
-                <CardImage path={c.image_path} alt="" sizes="96px" />
-                <button
-                  type="button"
-                  className={CARD_REMOVE}
-                  onClick={() => onRemoveCard(c.id)}
-                  aria-label={`Прибрати «${c.caption}» з розділу`}
-                  title="Прибрати з розділу"
-                >
-                  <X aria-hidden="true" className="size-3.5" strokeWidth={2.75} />
-                </button>
-              </div>
-              <p className="truncate text-[11px] leading-tight text-fg" title={c.caption}>
-                {c.caption}
-              </p>
-              <p className="truncate text-[11px] text-muted">{c.member_names ?? "Уся група"}</p>
-              <div className="flex justify-center gap-1">
-                <button
-                  type="button"
-                  className={CARD_MOVE}
-                  disabled={i === 0}
-                  onClick={() => onMoveCard(c.id, -1)}
-                  aria-label={`Посунути «${c.caption}» ліворуч`}
-                >
-                  <ChevronLeft aria-hidden="true" className="size-4" strokeWidth={2.5} />
-                </button>
-                <button
-                  type="button"
-                  className={CARD_MOVE}
-                  disabled={i === section.cards.length - 1}
-                  onClick={() => onMoveCard(c.id, 1)}
-                  aria-label={`Посунути «${c.caption}» праворуч`}
-                >
-                  <ChevronRight aria-hidden="true" className="size-4" strokeWidth={2.5} />
-                </button>
-              </div>
-            </li>
+            <SortableCard
+              key={c.id}
+              card={c}
+              index={i}
+              count={section.cards.length}
+              sectionKey={section.key}
+              sectionFull={sectionFull}
+              onRemove={() => onRemoveCard(c.id)}
+            />
           ))}
-        </ul>
+        </CardGrid>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -215,5 +173,21 @@ export function SectionEditor({
         />
       )}
     </Panel>
+  );
+}
+
+/** Порожній розділ: зона, куди можна скинути картку з іншого розділу. */
+function EmptyDropZone({ sectionKey }: { sectionKey: string }) {
+  const { ref, isDropTarget } = useDroppable({ id: `section:${sectionKey}`, type: "section", accept: "card" });
+  return (
+    <div
+      ref={ref}
+      className={cn(
+        "rounded-tile border border-dashed border-line px-3 py-6 text-center text-sm text-muted interactive",
+        isDropTarget && "border-accent bg-accent-soft text-accent-ink",
+      )}
+    >
+      У розділі немає карток — перетягніть сюди або додайте через «+ Картки»
+    </div>
   );
 }

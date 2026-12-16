@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmForm } from "@/components/ui/confirm-form";
 import { Button } from "@/components/ui/button";
 import type { GroupKind } from "@/lib/types/catalog";
 import { setGroupKind } from "./actions";
@@ -13,11 +14,9 @@ export function KindToggle({ groupId, kind }: { groupId: string; kind: GroupKind
     ? "Зробити виконавця соло? Єдина учасниця отримає назву виконавця."
     : "Зробити соло-виконавця гуртом? Тоді можна буде додавати учасниць.";
   return (
-    <form
+    <ConfirmForm
       action={action}
-      onSubmit={(e) => {
-        if (!window.confirm(confirmText)) e.preventDefault();
-      }}
+      confirm={{ title: "Змінити тип?", message: confirmText, confirmLabel: toSolo ? "Зробити соло" : "Зробити гуртом" }}
       className="inline-flex flex-wrap items-center gap-2"
     >
       <input type="hidden" name="id" value={groupId} />
@@ -30,6 +29,6 @@ export function KindToggle({ groupId, kind }: { groupId: string; kind: GroupKind
           {state.message}
         </span>
       )}
-    </form>
+    </ConfirmForm>
   );
 }

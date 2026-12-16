@@ -54,7 +54,7 @@ export function CatalogMatchesPanel({
 
       <div
         aria-busy={state === "loading" || undefined}
-        className="-mx-1 -mb-1 mt-1 max-h-[26rem] min-h-0 flex-1 overflow-y-auto overscroll-contain p-1 xl:max-h-none"
+        className="-mx-1.5 -mb-1.5 mt-0 max-h-[26rem] min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-1.5 xl:max-h-none"
       >
         {state === "idle" && (
           <div className="flex flex-col items-center gap-2 px-2 py-8 text-center">
@@ -163,7 +163,7 @@ export function CatalogMatchThumb({
             />
           )}
         </div>
-        <p title={row.caption} className="truncate px-0.5 text-[12px] font-medium text-fg">
+        <p title={row.caption} className="relative truncate px-0.5 text-[12px] font-medium text-fg">
           {row.caption}
           <span className="sr-only"> (відкриється в новій вкладці)</span>
         </p>

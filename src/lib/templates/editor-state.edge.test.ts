@@ -5,7 +5,7 @@ import {
   emptyState,
   fillFromAlbum,
   isDirty,
-  moveCard,
+  moveCardTo,
   moveSection,
   removeSection,
   sectionsFromGroupAlbums,
@@ -50,10 +50,10 @@ describe("editor-state: межі", () => {
     expect(moveSection(s, "a", -1)).toBe(s);
     expect(moveSection(s, "c", 1)).toBe(s);
   });
-  it("moveCard: неіснуюча картка / розділ -> той самий стан", () => {
+  it("moveCardTo: неіснуюча картка / розділ -> той самий стан", () => {
     const s = addCards(three(), "a", many(2)).state;
-    expect(moveCard(s, "a", "nope", 1)).toBe(s);
-    expect(moveCard(s, "zzz", "c0", 1)).toBe(s);
+    expect(moveCardTo(s, "nope", "a", 1)).toBe(s);
+    expect(moveCardTo(s, "c0", "zzz", 1)).toBe(s);
   });
   it("removeSection разом з картками звільняє їх для інших розділів", () => {
     let s = addCards(three(), "a", many(3)).state;
@@ -178,7 +178,7 @@ describe("toPayload / isDirty", () => {
     const base = addCards(three(), "a", many(2)).state;
     const added = addCards(base, "a", [card("n")]).state;
     expect(isDirty(base, added)).toBe(true);
-    expect(isDirty(base, moveCard(base, "a", "c0", 1))).toBe(true);
-    expect(isDirty(base, moveCard(moveCard(base, "a", "c0", 1), "a", "c0", -1))).toBe(false);
+    expect(isDirty(base, moveCardTo(base, "c0", "a", 1))).toBe(true);
+    expect(isDirty(base, moveCardTo(moveCardTo(base, "c0", "a", 1), "c0", "a", 0))).toBe(false);
   });
 });

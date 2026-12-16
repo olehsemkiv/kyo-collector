@@ -109,4 +109,12 @@ describe("CatalogMatchesPanel", () => {
     const html = render({ rows: [row("a")] }, { likely: [], rest: [row("a")] });
     for (const m of html.matchAll(/<a [\s\S]*?<\/a>/g)) expect(m[0]).not.toContain("<button");
   });
+
+  it("без горизонтального скролу: sr-only усередині relative-підпису, скрол-контейнер ховає overflow-x", () => {
+    const html = render({ rows: [row("a", "Дуже довгий підпис версії")] }, { likely: [], rest: [row("a", "Дуже довгий підпис версії")] });
+    const p = /<p [^>]*class="([^"]*)"[^>]*>[^<]*<span class="sr-only"> \(відкриється в новій вкладці\)/.exec(html);
+    expect(p?.[1]).toContain("relative");
+    expect(html).toContain("overflow-x-hidden");
+    expect(html).toContain("overflow-y-auto");
+  });
 });

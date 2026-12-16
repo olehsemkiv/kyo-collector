@@ -34,7 +34,7 @@ export async function CatalogContent({ searchParams }: { searchParams: SearchPar
 
   return (
     <div className="space-y-10">
-      <div className="grid grid-cols-1 gap-8 md:grid-cols-[16rem_1fr]">
+      <div className="grid grid-cols-1 gap-8 md:grid-cols-[18rem_1fr]">
         <Panel as="aside" title="Гурти й виконавці" className="space-y-4 self-start">
           {groups.length === 0 ? (
             <p className="text-sm text-muted">Гуртів і виконавців ще немає</p>
@@ -64,12 +64,14 @@ export async function CatalogContent({ searchParams }: { searchParams: SearchPar
               ))}
             </ul>
           )}
-          {/* key: скинути стару помилку, коли список груп змінився (додали/видалили) */}
-          <CreateForm
-            key={groups.map((g) => g.id).join()}
-            kind="group"
-            placeholder="Новий гурт або виконавець"
-          />
+          <div className="border-t border-line pt-4">
+            {/* key: скинути стару помилку, коли список груп змінився (додали/видалили) */}
+            <CreateForm
+              key={groups.map((g) => g.id).join()}
+              kind="group"
+              placeholder="Назва"
+            />
+          </div>
         </Panel>
 
         <Panel className="min-w-0 space-y-8">

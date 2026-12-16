@@ -44,3 +44,21 @@ describe("CreateForm: інші види", () => {
     });
   }
 });
+
+describe("CreateForm: гурт", () => {
+  const html = render("group");
+  it("перемикач типу: radio name=kind, group за замовчуванням", () => {
+    expect(html.match(/<input[^>]*type="radio"[^>]*name="kind"/g)).toHaveLength(2);
+    expect(/<input[^>]*value="group"[^>]*checked=""|<input[^>]*checked=""[^>]*value="group"/.test(html)).toBe(true);
+    expect(html).toContain('value="solo"');
+    expect(html).toContain(">Соло<");
+  });
+  it("поле й кнопка в одному рядку", () => {
+    expect(html).toContain("flex-nowrap");
+  });
+  for (const kind of ["member", "album", "tag"] as const) {
+    it(`${kind}: без перемикача типу`, () => {
+      expect(render(kind)).not.toContain('type="radio"');
+    });
+  }
+});

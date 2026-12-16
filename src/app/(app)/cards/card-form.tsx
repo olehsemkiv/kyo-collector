@@ -6,6 +6,10 @@ import { CardImage } from "@/components/card-image";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { ChoiceChip } from "@/components/ui/choice-chip";
 import { Button } from "@/components/ui/button";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { useUnsavedChanges } from "@/components/navigation/unsaved-changes";
+import { cardFormSnapshot, isCardFormDirty } from "@/lib/cards/form-dirty";
+import { STATUS_ICONS } from "@/components/collection/status-badge";
 import { hintClasses, inputClasses, labelClasses, selectClasses } from "@/components/ui/form-controls";
 import { SelectMenu, type SelectOption } from "@/components/ui/select-menu";
 import type { Album, Group, Member, Tag } from "@/lib/types/catalog";
@@ -85,6 +89,33 @@ export function CardForm({
   const [note, setNote] = useState("");
   const [photo, setPhoto] = useState<PickedPhoto | null>(null);
 
+  const current = cardFormSnapshot({
+    caption,
+    groupId,
+    memberId,
+    isUnit,
+    unitIds,
+    albumId,
+    tagIds,
+    hasPhoto: photo !== null,
+    addStatus,
+    quantity,
+    note,
+  });
+  const [baseline] = useState(() =>
+    cardFormSnapshot({
+      caption: initial?.caption ?? "",
+      groupId: initial?.group_id ?? "",
+      memberId: initial?.member_id ?? "",
+      isUnit: (initial?.members.length ?? 0) >= 2,
+      unitIds: (initial?.members.length ?? 0) >= 2 ? initial!.members.map((m) => m.id) : [],
+      albumId: initial?.album_id ?? "",
+      tagIds: initial?.tags.map((t) => t.id) ?? [],
+      hasPhoto: false,
+    }),
+  );
+  const guard = useUnsavedChanges(isCardFormDirty(baseline, current), JSON.stringify(current));
+
   const [state, formAction, pending] = useActionState(
     async (_prev: CardFormState, fd: FormData): Promise<CardFormState> => {
       const path = photo
@@ -129,7 +160,10 @@ export function CardForm({
         await removeUploaded();
         return result;
       }
-      if (result?.status === "success") onSuccess?.();
+      if (result?.status === "success") {
+        guard.release();
+        onSuccess?.();
+      }
       return result ?? initialState;
     },
     initialState,
@@ -431,26 +465,20 @@ export function CardForm({
         {mode === "create" && (
           <fieldset className="space-y-3 rounded-tile border border-line p-4">
             <legend className={`${labelClass} px-1`}>Додати собі в колекцію</legend>
-            <div className="flex flex-wrap gap-2">
-              {(
-                [
-                  ["have", STATUS_LABELS.have],
-                  ["shipping", STATUS_LABELS.shipping],
-                  ["wishlist", STATUS_LABELS.wishlist],
-                  ["", "Не додавати"],
-                ] as const
-              ).map(([value, label]) => (
-                <ChoiceChip
-                  key={value}
-                  type="radio"
-                  label={label}
-                  name="addStatus"
-                  value={value}
-                  checked={addStatus === value}
-                  onChange={() => setAddStatus(value)}
-                />
-              ))}
-            </div>
+            <SegmentedControl
+              legend="Статус"
+              legendHidden
+              name="addStatus"
+              wrapOnNarrow
+              value={addStatus}
+              onChange={setAddStatus}
+              options={[
+                { value: "have", label: STATUS_LABELS.have, icon: STATUS_ICONS.have },
+                { value: "shipping", label: STATUS_LABELS.shipping, icon: STATUS_ICONS.shipping },
+                { value: "wishlist", label: STATUS_LABELS.wishlist, icon: STATUS_ICONS.wishlist },
+                { value: "", label: "Не додавати" },
+              ]}
+            />
             {fieldError("addStatus")}
 
             {(addStatus === "have" || addStatus === "shipping") && (
@@ -507,7 +535,7 @@ export function CardForm({
           {pending ? "Збереження…" : mode === "create" ? "Додати картку" : "Зберегти"}
         </Button>
         {onCancel && (
-          <Button variant="ghost" onClick={onCancel} disabled={pending}>
+          <Button variant="ghost" onClick={() => guard.confirmLeave(onCancel)} disabled={pending}>
             Скасувати
           </Button>
         )}

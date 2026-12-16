@@ -3,9 +3,11 @@
 import { useActionState, useState } from "react";
 import { AddToCollection } from "@/components/collection/add-to-collection";
 import { FeatureToggle } from "@/components/collection/feature-toggle";
-import { StatusBadge } from "@/components/collection/status-badge";
+import { STATUS_ICONS, StatusBadge } from "@/components/collection/status-badge";
+import { ConfirmForm } from "@/components/ui/confirm-form";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { Button } from "@/components/ui/button";
-import { hintClasses, inputClasses, labelClasses, selectClasses } from "@/components/ui/form-controls";
+import { hintClasses, inputClasses, labelClasses } from "@/components/ui/form-controls";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { Panel } from "@/components/ui/panel";
 import { COLLECTION_STATUSES, STATUS_LABELS, type CollectionStatus } from "@/lib/collection/status";
@@ -67,19 +69,20 @@ function ItemView({ cardId, item }: { cardId: string; item: CollectionItem }) {
             <Button variant="secondary" onClick={() => setEditing(true)}>
               Змінити
             </Button>
-            <form
+            <ConfirmForm
               action={removeAction}
-              onSubmit={(e) => {
-                if (!window.confirm("Прибрати картку зі своєї колекції? У каталозі вона залишиться.")) {
-                  e.preventDefault();
-                }
+              confirm={{
+                title: "Прибрати з колекції?",
+                message: "Прибрати картку зі своєї колекції? У каталозі вона залишиться.",
+                confirmLabel: "Прибрати",
+                danger: true,
               }}
             >
               <input type="hidden" name="cardId" value={cardId} />
               <Button type="submit" variant="danger" disabled={removePending}>
                 {removePending ? "Видалення…" : "Прибрати з колекції"}
               </Button>
-            </form>
+            </ConfirmForm>
           </div>
           {removeState.status === "error" && removeState.message && (
             <InlineAlert tone="danger">{removeState.message}</InlineAlert>
@@ -88,23 +91,15 @@ function ItemView({ cardId, item }: { cardId: string; item: CollectionItem }) {
       ) : (
         <form action={saveAction} className="space-y-3">
           <input type="hidden" name="cardId" value={cardId} />
-          <div className="max-w-xs">
-            <label htmlFor="item-status" className={labelClass}>
-              Статус
-            </label>
-            <select
-              id="item-status"
+          <div>
+            <SegmentedControl
+              legend="Статус"
               name="status"
+              wrapOnNarrow
               value={status}
-              onChange={(e) => setStatus(e.target.value as CollectionStatus)}
-              className={selectClasses}
-            >
-              {COLLECTION_STATUSES.map((s) => (
-                <option key={s} value={s}>
-                  {STATUS_LABELS[s]}
-                </option>
-              ))}
-            </select>
+              onChange={setStatus}
+              options={COLLECTION_STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s], icon: STATUS_ICONS[s] }))}
+            />
             {errors.status && (
               <p role="alert" className="mt-1 text-sm text-danger-ink">
                 {errors.status}

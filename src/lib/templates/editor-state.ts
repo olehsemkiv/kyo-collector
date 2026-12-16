@@ -106,19 +106,39 @@ export function moveSection(state: EditorState, key: string, dir: -1 | 1): Edito
   return { ...state, sections: swap(state.sections, i, j) };
 }
 
-/** -1 ліворуч, 1 праворуч; на межах нічого не змінює. */
-export function moveCard(
+/**
+ * Переносить картку в розділ `toKey` на позицію `toIndex` (індекс у списку цільового розділу
+ * ПІСЛЯ виймання картки; обмежується `0..len`). Той самий розділ — перестановка.
+ * Невідомий розділ/картка або повний цільовий розділ (інший, ніж джерело) — без змін.
+ */
+export function moveCardTo(
   state: EditorState,
-  key: string,
   cardId: string,
-  dir: -1 | 1,
+  toKey: string,
+  toIndex: number,
 ): EditorState {
-  return mapSection(state, key, (s) => {
-    const i = s.cards.findIndex((c) => c.id === cardId);
-    const j = i + dir;
-    if (i < 0 || j < 0 || j >= s.cards.length) return s;
-    return { ...s, cards: swap(s.cards, i, j) };
-  });
+  const from = state.sections.find((s) => s.cards.some((c) => c.id === cardId));
+  const to = state.sections.find((s) => s.key === toKey);
+  if (!from || !to) return state;
+  const card = from.cards.find((c) => c.id === cardId)!;
+  const sameSection = from.key === to.key;
+  if (!sameSection && to.cards.length >= TEMPLATE_LIMITS.cardsPerSection) return state;
+
+  const target = (sameSection ? from.cards.filter((c) => c.id !== cardId) : to.cards).slice();
+  // Infinity / NaN -> в кінець; -Infinity -> на початок.
+  const raw = toIndex === -Infinity ? 0 : Number.isFinite(toIndex) ? Math.trunc(toIndex) : target.length;
+  const at = Math.max(0, Math.min(raw, target.length));
+  if (sameSection && from.cards[at]?.id === cardId) return state;
+  target.splice(at, 0, card);
+
+  return {
+    ...state,
+    sections: state.sections.map((s) => {
+      if (s.key === to.key) return { ...s, cards: target };
+      if (s.key === from.key) return { ...s, cards: s.cards.filter((c) => c.id !== cardId) };
+      return s;
+    }),
+  };
 }
 
 export function removeCard(state: EditorState, key: string, cardId: string): EditorState {

@@ -5,12 +5,11 @@ import { submitAddToCollection } from "@/lib/collection/add-client";
 import {
   COLLECTION_STATUSES,
   STATUS_LABELS,
-  isCollectionStatus,
   type CollectionStatus,
 } from "@/lib/collection/status";
 import { Button } from "@/components/ui/button";
-import { selectClasses } from "@/components/ui/form-controls";
-import { StatusBadge } from "./status-badge";
+import { SegmentedControl } from "@/components/ui/segmented-control";
+import { STATUS_ICONS, StatusBadge } from "./status-badge";
 
 /**
  * «Додати в колекцію» (статус + кнопка) для сторінки картки. Кількість 1; змінити можна далі на сторінці.
@@ -50,24 +49,14 @@ export function AddToCollection({
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor={`add-status-${cardId}`} className="sr-only">
-          Статус
-        </label>
-        <select
-          id={`add-status-${cardId}`}
-          aria-label={caption ? `Статус для «${caption}»` : undefined}
+        <SegmentedControl
+          legend={caption ? `Статус для «${caption}»` : "Статус"}
+          legendHidden
+          name={`add-status-${cardId}`}
           value={status}
-          onChange={(e) => {
-            if (isCollectionStatus(e.target.value)) setStatus(e.target.value);
-          }}
-          className={`${selectClasses} w-auto`}
-        >
-          {COLLECTION_STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {STATUS_LABELS[s]}
-            </option>
-          ))}
-        </select>
+          onChange={setStatus}
+          options={COLLECTION_STATUSES.map((s) => ({ value: s, label: STATUS_LABELS[s], icon: STATUS_ICONS[s] }))}
+        />
         <Button
           size="sm"
           aria-label={caption ? `Додати «${caption}» в колекцію` : undefined}

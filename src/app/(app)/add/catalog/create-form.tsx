@@ -4,6 +4,7 @@ import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { TAG_NAME_MAX } from "@/lib/catalog/validation";
 import { hintClasses, inputClasses } from "@/components/ui/form-controls";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { createAlbum, createGroup, createMember, createTag } from "./actions";
 import { useCatalogAction } from "./use-catalog-action";
 
@@ -37,11 +38,26 @@ export function CreateForm({
   const dateError = state.errors?.releaseDate;
   const dateErrId = `${uid}-date-err`;
 
+  const isGroup = kind === "group";
+
   return (
-    <form action={formAction} className="space-y-1">
+    <form action={formAction} className={isGroup ? "space-y-3" : "space-y-1"}>
       {groupId && <input type="hidden" name="groupId" value={groupId} />}
-      <div className="flex flex-wrap items-start gap-2">
-        <div className="min-w-0 flex-1 basis-40">
+      {isGroup && (
+        <SegmentedControl
+          legend="Тип"
+          legendHidden
+          name="kind"
+          fullWidth
+          defaultValue={state.values?.kind === "solo" ? "solo" : "group"}
+          options={[
+            { value: "group", label: "Гурт" },
+            { value: "solo", label: "Соло" },
+          ]}
+        />
+      )}
+      <div className={isGroup ? "flex flex-nowrap items-start gap-2" : "flex flex-wrap items-start gap-2"}>
+        <div className={isGroup ? "min-w-0 flex-1" : "min-w-0 flex-1 basis-40"}>
           <label htmlFor={`${uid}-name`} className="sr-only">
             {placeholder ?? "Назва"}
           </label>
@@ -85,7 +101,7 @@ export function CreateForm({
             )}
           </div>
         )}
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" disabled={pending} className="shrink-0">
           {pending ? "Додавання…" : "Додати"}
         </Button>
       </div>
@@ -93,19 +109,6 @@ export function CreateForm({
         <p className={hintClasses}>
           Дата релізу необов’язкова: з неї беруться рік і порядок альбомів.
         </p>
-      )}
-      {kind === "group" && (
-        <fieldset className="flex gap-4 text-sm text-fg">
-          <legend className="sr-only">Тип</legend>
-          <label className="inline-flex items-center gap-1.5">
-            <input type="radio" name="kind" value="group" defaultChecked className="size-4 accent-accent" />
-            Гурт
-          </label>
-          <label className="inline-flex items-center gap-1.5">
-            <input type="radio" name="kind" value="solo" className="size-4 accent-accent" />
-            Соло-виконавець
-          </label>
-        </fieldset>
       )}
       {state.status === "error" && state.message && (
         <p role="alert" className="text-sm text-danger-ink">

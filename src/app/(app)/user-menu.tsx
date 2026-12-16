@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { CircleUser, LogOut, Settings, UserRound } from "lucide-react";
+import { CircleUser, Settings, UserRound } from "lucide-react";
 import { getCurrentUserSafe } from "@/lib/auth/dal";
 import { Avatar } from "@/components/avatar";
 import { MenuDisclosure, menuItemClasses } from "@/components/ui/menu-disclosure";
 import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SignOutForm } from "./sign-out-form";
 
 export function UserMenuSkeleton() {
   return <Skeleton className="size-9 rounded-full" />;
@@ -54,12 +55,7 @@ export async function UserMenu({ placement }: { placement: "sidebar" | "header" 
           <ThemeSwitcher variant="list" />
         </div>
       )}
-      <form action="/auth/signout" method="POST">
-        <button type="submit" className={menuItemClasses}>
-          <LogOut size={16} strokeWidth={1.75} aria-hidden="true" />
-          Вийти
-        </button>
-      </form>
+      <SignOutForm />
     </MenuDisclosure>
   );
 }
