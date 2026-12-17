@@ -3,8 +3,10 @@ import { X } from "lucide-react";
 import type { ButtonHTMLAttributes } from "react";
 import { cn } from "./cn";
 
+// `relative`: прихований `sr-only` (position: absolute) прив'язується до чипа, а не до
+// початкового блоку — інакше в scroll-ряду на телефоні він розширює сторінку вбік.
 const base =
-  "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] interactive focus-visible:focus-ring";
+  "relative inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-[13px] interactive focus-visible:focus-ring";
 
 function stateClasses(selected: boolean) {
   return selected

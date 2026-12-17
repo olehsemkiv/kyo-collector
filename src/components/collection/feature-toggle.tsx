@@ -6,6 +6,7 @@ import { PhotoBadge } from "@/components/ui/photo-badge";
 import { Button } from "@/components/ui/button";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { setCardFeatured } from "@/app/(app)/cards/collection-actions";
+import { actionErrorMessage } from "@/lib/net/action-error";
 
 /** Зірочка «у вітрину». `icon` — на плитці; `full` — на сторінці картки. */
 export function FeatureToggle({
@@ -39,9 +40,14 @@ export function FeatureToggle({
     setError(null);
     startTransition(async () => {
       setOptimistic(next);
-      const res = await setCardFeatured(cardId, next);
-      if (!res.ok) setError(res.message);
-      busy.current = false;
+      try {
+        const res = await setCardFeatured(cardId, next);
+        if (!res.ok) setError(res.message);
+      } catch (e) {
+        setError(actionErrorMessage(e));
+      } finally {
+        busy.current = false;
+      }
     });
   }
 

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useUnsavedChanges } from "@/components/navigation/unsaved-changes";
 import { cardFormSnapshot, isCardFormDirty } from "@/lib/cards/form-dirty";
+import { actionErrorMessage } from "@/lib/net/action-error";
 import { STATUS_ICONS } from "@/components/collection/status-badge";
 import { hintClasses, inputClasses, labelClasses } from "@/components/ui/form-controls";
 import { SelectMenu, type SelectOption } from "@/components/ui/select-menu";
@@ -152,11 +153,16 @@ export function CardForm({
         if (uploaded) await supabase.storage.from(CARD_BUCKET).remove([path]);
       };
 
-      // Виняток (мережа/5xx/redirect) НЕ видаляє файл: невідомо, чи сервер уже зберіг картку.
-      // Файл видаляємо лише при визначеній відповіді status "error".
-      const result: CardFormState | undefined = await (mode === "create"
-        ? createCard
-        : updateCard)(initialState, fd);
+      // Виняток (мережа/5xx) НЕ видаляє файл: невідомо, чи сервер уже зберіг картку.
+      // Файл видаляємо лише при визначеній відповіді status "error". redirect() після
+      // успіху теж приходить винятком — його віддаємо Next; решту показуємо в формі,
+      // а не на екрані помилки (інакше введене пропадає).
+      let result: CardFormState | undefined;
+      try {
+        result = await (mode === "create" ? createCard : updateCard)(initialState, fd);
+      } catch (e) {
+        return { status: "error", message: actionErrorMessage(e) };
+      }
       if (result?.status === "error") {
         await removeUploaded();
         return result;

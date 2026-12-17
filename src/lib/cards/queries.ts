@@ -23,7 +23,11 @@ export const getCard = cache(async (id: string): Promise<CardDetail | null> => {
     )
     .eq("id", id)
     .maybeSingle<DetailRow>();
-  if (error) console.error("getCard failed", error);
+  // Збій БД — помилка (error.tsx з «Спробувати ще раз»), а не 404: інакше схоже, що картку видалено.
+  if (error) {
+    console.error("getCard failed", error);
+    throw new Error("Не вдалося завантажити картку");
+  }
   if (!data || !data.group || !data.author) return null;
 
   const [memberRes, albumRes] = await Promise.all([

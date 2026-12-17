@@ -6,6 +6,7 @@ import {
   addTemplateToMine,
   removeTemplateFromMine,
 } from "@/app/(app)/templates/save-actions";
+import { actionErrorMessage } from "@/lib/net/action-error";
 import { addAriaLabel, removeAriaLabel, SAVE_LABELS } from "@/lib/templates/save-state";
 
 /** «Додати до моїх» / «У моїх ✓» + «Прибрати з моїх». `compact` — плитка, `full` — сторінка. */
@@ -37,9 +38,14 @@ export function TemplateSaveButton({
     setError(null);
     startTransition(async () => {
       setOptimistic(next);
-      const res = next ? await addTemplateToMine(templateId) : await removeTemplateFromMine(templateId);
-      if (!res.ok) setError(res.message);
-      busy.current = false;
+      try {
+        const res = next ? await addTemplateToMine(templateId) : await removeTemplateFromMine(templateId);
+        if (!res.ok) setError(res.message);
+      } catch (e) {
+        setError(actionErrorMessage(e));
+      } finally {
+        busy.current = false;
+      }
     });
   }
 
