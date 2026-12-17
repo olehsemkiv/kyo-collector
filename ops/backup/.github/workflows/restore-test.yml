@@ -1,0 +1,52 @@
+name: Restore test
+
+# Тестове відновлення останнього бекапу в ЛОКАЛЬНИЙ Supabase на runner-і (supabase start).
+# Робочий проєкт не використовується: секретів тут немає. Запуск вручну + раз на квартал.
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 1-го числа кожного третього місяця, 04:41 UTC.
+    - cron: "41 4 1 */3 *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: restore-test
+  cancel-in-progress: false
+
+jobs:
+  restore-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 1
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
+        with:
+          version: 2.122.1
+
+      - name: Start local Supabase
+        run: |
+          major="$(jq -r .postgres meta/info.json | grep -oE '^PostgreSQL [0-9]+' | grep -oE '[0-9]+$')"
+          echo "Postgres major з бекапу: $major"
+          mkdir -p "$RUNNER_TEMP/sb" && cd "$RUNNER_TEMP/sb"
+          supabase init --force
+          sed -i -E "s/^major_version = .*/major_version = $major/" supabase/config.toml
+          supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,supavisor,mailpit,postgres-meta
+          supabase status -o env > "$RUNNER_TEMP/sb.env"
+          # Імена змінних різняться між версіями CLI — нормалізуємо.
+          set -a; . "$RUNNER_TEMP/sb.env"; set +a
+          {
+            echo "DB_URL=${DB_URL:-${SUPA_DB_URL:-}}"
+            echo "API_URL=${API_URL:-${SUPA_API_URL:-}}"
+            echo "SERVICE_ROLE_KEY=${SERVICE_ROLE_KEY:-${SECRET_KEY:-${SUPA_SERVICE_KEY:-}}}"
+          } >> "$GITHUB_ENV"
+
+      - name: Restore and verify
+        run: bash ops/restore-test.sh

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PAGE_TITLES } from "@/lib/metadata/titles";
 import { Suspense } from "react";
-import { Palette, Settings, Sparkles, UserRound } from "lucide-react";
+import { Download, Palette, Settings, Sparkles, UserRound } from "lucide-react";
 import { requireUser } from "@/lib/auth/dal";
 import { PageHeader } from "@/components/ui/page-header";
 import { InlineAlert } from "@/components/ui/inline-alert";
@@ -11,6 +11,7 @@ import { ThemeSwitcher } from "@/components/ui/theme-switcher";
 import { ProfileForm } from "./profile-form";
 import { AvatarUploader } from "./avatar-uploader";
 import { FavoritesForm } from "./favorites-form";
+import { ExportPanel } from "./export-panel";
 import { listAllAlbums, listAllMembers, listGroups } from "@/lib/catalog/queries";
 import { buildFavoriteOptions } from "@/lib/profile/favorites";
 import { getProfileFavoritesResult } from "@/lib/profile/queries";
@@ -54,6 +55,15 @@ async function FavoritesContent() {
   );
 }
 
+async function ExportContent() {
+  const { profile } = await requireUser();
+  return (
+    <Panel title="Експорт даних" icon={Download}>
+      <ExportPanel username={profile.username} />
+    </Panel>
+  );
+}
+
 export const metadata: Metadata = { title: PAGE_TITLES.settings };
 
 export default function SettingsPage() {
@@ -74,6 +84,9 @@ export default function SettingsPage() {
         >
           <ThemeSwitcher />
         </Panel>
+        <Suspense fallback={<Skeleton className="h-48 rounded-panel" />}>
+          <ExportContent />
+        </Suspense>
       </div>
     </div>
   );

@@ -1,0 +1,109 @@
+name: Backup
+
+# Щотижневий повний бекап (БД + фото) проєкту Supabase у цей репозиторій.
+# Секрет: SUPABASE_DB_PASSWORD (лише пароль бази; адреса Session pooler — у env нижче)
+# або, як запасний варіант, SUPABASE_DB_URL (повний рядок Session pooler). Див. README.md.
+# Не додавайте `set -x` і не друкуйте пароль чи рядок підключення.
+
+on:
+  schedule:
+    # Понеділок 03:17 UTC (не рівно о годині: тоді GitHub перевантажений).
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  # Не секретні параметри Session pooler (Supabase -> Connect -> Session pooler).
+  DB_USER: postgres.jjkwcfnszbroztphaaqi
+  DB_HOST: aws-1-eu-west-1.pooler.supabase.com
+  DB_PORT: "5432"
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 1
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1.7.3
+        with:
+          version: 2.122.1
+
+      - name: Check secret
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "${SUPABASE_DB_PASSWORD}" ] && [ -z "${SUPABASE_DB_URL}" ]; then
+            echo "::error::Секрет SUPABASE_DB_PASSWORD не заданий. Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: Mask password
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          # Маскуємо сам пароль (і його URL-декодований варіант) у логах усіх наступних кроків.
+          # Значення не друкується інакше, ніж у команді ::add-mask::, яку runner не виводить у лог.
+          if [ -n "${SUPABASE_DB_PASSWORD}" ]; then
+            pw="$(printf '%s' "$SUPABASE_DB_PASSWORD" | tr -d '\r\n')"
+          else
+            userinfo="${SUPABASE_DB_URL#*://}"
+            userinfo="${userinfo%@*}"
+            pw="${userinfo#*:}"
+          fi
+          if [ -n "$pw" ]; then
+            echo "::add-mask::$pw"
+            decoded="$(printf '%b' "${pw//%/\\x}")"
+            if [ -n "$decoded" ] && [ "$decoded" != "$pw" ]; then
+              echo "::add-mask::$decoded"
+            fi
+          fi
+
+      - name: Dump database
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: bash ops/dump.sh
+
+      - name: Download storage files
+        env:
+          SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: bash ops/fetch-storage.sh
+
+      - name: Verify backup
+        run: bash ops/verify.sh
+
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          cards="$(grep -E '^\s*"cards":' meta/counts.json | tr -dc '0-9')"
+          files="$(find storage -type f ! -name manifest.csv | wc -l | tr -d ' ')"
+          if git diff --cached --quiet; then
+            # GitHub вимикає розклад у репозиторіях без активності 60 днів: раз на ~45 днів робимо порожній коміт.
+            last="$(git log -1 --format=%ct)"
+            now="$(date +%s)"
+            if [ $((now - last)) -gt $((45 * 24 * 3600)) ]; then
+              git commit --allow-empty -m "keepalive $(date -u +%F): no changes"
+              git push
+            else
+              echo "Без змін: коміту немає."
+            fi
+            exit 0
+          fi
+          git commit -m "backup $(date -u +%F): ${cards} cards, ${files} files"
+          git push

@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Скрипти бекапу (копіюються в окремий репозиторій).
+    "ops/**",
   ]),
 ]);
 
