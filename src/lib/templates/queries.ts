@@ -1,9 +1,11 @@
 import "server-only";
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { ruleFromRow, type RuleRow } from "@/lib/templates/rule";
 import type {
   TemplateDetail,
   TemplateItem,
+  TemplateKind,
   TemplateScope,
   TemplateSection,
   TemplateSummary,
@@ -32,7 +34,8 @@ export const listTemplates = cache(
   },
 );
 
-type RawDetail = {
+type RawDetail = RuleRow & {
+  kind: TemplateKind;
   id: string;
   title: string;
   description: string | null;
@@ -48,7 +51,7 @@ export const getTemplate = cache(async (id: string): Promise<TemplateDetail | nu
   const { data, error } = await supabase
     .from("templates")
     .select(
-      "id, title, description, created_by, updated_at, author:profiles!templates_created_by_fkey(id, username, display_name, avatar_url), sections:template_sections(id, title, position, album:albums(id, title, year, cover_path))",
+      "id, title, description, created_by, updated_at, kind, rule_group_id, rule_member_ids, rule_album_ids, rule_album_none, rule_exclude_album_ids, rule_exclude_album_none, rule_tag_ids, rule_exclude_tag_ids, author:profiles!templates_created_by_fkey(id, username, display_name, avatar_url), sections:template_sections(id, title, position, album:albums(id, title, year, cover_path))",
     )
     .eq("id", id)
     .order("position", { referencedTable: "template_sections" })
@@ -66,6 +69,8 @@ export const getTemplate = cache(async (id: string): Promise<TemplateDetail | nu
     updated_at: data.updated_at,
     author: data.author,
     sections: data.sections ?? [],
+    kind: data.kind,
+    rule: data.kind === "dynamic" ? ruleFromRow(data) : null,
   };
 });
 

@@ -47,3 +47,53 @@ describe("templateErrorMessage: F2", () => {
     expect(templateErrorMessage("delete", { code: "42501" })).toMatch(/Немає прав/);
   });
 });
+
+describe("templateErrorMessage: етап 24 (динамічні)", () => {
+  it("saveDynamic: правило посилається на видалене", () => {
+    expect(templateErrorMessage("saveDynamic", { code: "23503", message: "kyo:template_rule_bad_ref" })).toMatch(
+      /видалене з каталогу/,
+    );
+  });
+  it("saveDynamic: соло з учасницями, більше 1000, не автор, перемикання типу", () => {
+    expect(
+      templateErrorMessage("saveDynamic", { code: "23514", message: "kyo:template_rule_solo_members" }),
+    ).toMatch(/соло/);
+    expect(templateErrorMessage("saveDynamic", { code: "23514", message: "kyo:template_too_big" })).toMatch(
+      /понад 1000 карток/,
+    );
+    expect(templateErrorMessage("saveDynamic", { code: "42501", message: "kyo:template_not_found" })).toMatch(
+      /Немає прав/,
+    );
+    expect(templateErrorMessage("saveDynamic", { code: "23514", message: "kyo:template_kind_mismatch" })).toMatch(
+      /Тип темплейту змінився/,
+    );
+  });
+  it("saveDynamic: check-обмеження правила й загальна помилка", () => {
+    expect(
+      templateErrorMessage("saveDynamic", { code: "23514", message: 'violates "templates_rule_albums_check"' }),
+    ).toBe("Некоректні дані");
+    expect(templateErrorMessage("saveDynamic", { code: "XX" })).toMatch(/Не вдалося зберегти/);
+  });
+  it("saveDynamic: власний звичайний темплейт -> «Тип темплейту змінився»", () => {
+    expect(templateErrorMessage("saveDynamic", { code: "23514", message: "kyo:template_kind_mismatch" })).toMatch(
+      /Тип темплейту змінився/,
+    );
+  });
+  it("freeze: забагато для звичайного, тип змінився, не знайдено", () => {
+    expect(templateErrorMessage("freeze", { code: "23514", message: "kyo:template_too_big" })).toMatch(
+      /50 розділів і 1000 карток/,
+    );
+    expect(templateErrorMessage("freeze", { code: "23514", message: "kyo:template_dynamic_sections" })).toMatch(
+      /Тип темплейту змінився/,
+    );
+    expect(templateErrorMessage("freeze", { code: "42501", message: "kyo:template_not_found" })).toMatch(
+      /Немає прав/,
+    );
+    expect(templateErrorMessage("freeze", {})).toMatch(/заморозити/);
+  });
+  it("save (звичайний): динамічний темплейт не перезаписується мовчки", () => {
+    expect(templateErrorMessage("save", { code: "23514", message: "kyo:template_kind_mismatch" })).toMatch(
+      /Тип темплейту змінився/,
+    );
+  });
+});

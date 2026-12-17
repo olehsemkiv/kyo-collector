@@ -6,10 +6,10 @@ import { NewTemplateContent } from "./new-template-content";
 
 export const metadata: Metadata = { title: PAGE_TITLES.newTemplate };
 
-export default function NewTemplatePage() {
+export default function NewTemplatePage(props: PageProps<"/templates/new">) {
   return (
     <Suspense fallback={<TemplateSkeleton />}>
-      <NewTemplateContent />
+      <NewTemplateContent searchParams={props.searchParams} />
     </Suspense>
   );
 }

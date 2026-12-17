@@ -27,13 +27,15 @@ type Props = {
   max?: number;
   /** `filter` — основні чипи «Альбом, POB, Other» (фільтри); за замовчуванням — системні теги (форма). */
   primaryMode?: "system" | "filter";
+  /** Текст при досягненні ліміту (типово — про теги на картку). */
+  limitNote?: string;
 };
 
 /**
  * Теги без стіни чипів: основні (системні) — чипами, решта — полем «Інші теги…» з пошуком.
  * Вибрані не-основні теги видно завжди (у полі; у керованому режимі — ще й чипами з «×»).
  */
-export function TagPicker({ idPrefix, name, tags, selected, onChange, onCommitRest, busy, max, primaryMode = "system" }: Props) {
+export function TagPicker({ idPrefix, name, tags, selected, onChange, onCommitRest, busy, max, primaryMode = "system", limitNote }: Props) {
   const { primary, rest } = primaryMode === "filter" ? splitFilterTags(tags) : splitTags(tags);
   const restOptions: SelectOption[] = rest.map((t) => ({ value: t.id, label: t.name }));
   const restValue = restSelection(selected, rest);
@@ -121,7 +123,7 @@ export function TagPicker({ idPrefix, name, tags, selected, onChange, onCommitRe
             ))}
         </ul>
       )}
-      {atLimit && <p className="text-xs text-muted">Досягнуто ліміт: {max} тегів на картку</p>}
+      {atLimit && <p className="text-xs text-muted">{limitNote ?? `Досягнуто ліміт: ${max} тегів на картку`}</p>}
     </div>
   );
 }

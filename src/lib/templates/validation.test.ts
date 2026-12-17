@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateTemplatePayload } from "./validation";
+import { validateTemplatePayload, validateTitleDescription } from "./validation";
 
 const C1 = "11111111-1111-4111-8111-111111111111";
 const C2 = "22222222-2222-4222-8222-222222222222";
@@ -80,5 +80,18 @@ describe("validateTemplatePayload", () => {
     expect(errs({ title: "T", sections: [sec([C1]), sec([C2, C1.toUpperCase()])] })[0]).toMatch(
       /Розділ 2: картка вже є/,
     );
+  });
+});
+
+describe("validateTitleDescription (спільний хелпер)", () => {
+  it("нормалізує назву й опис, збирає помилки в переданий масив", () => {
+    const errors: string[] = [];
+    expect(validateTitleDescription({ title: "  A   B ", description: " текст \r\n" }, errors)).toEqual({
+      title: "A B",
+      description: "текст",
+    });
+    expect(errors).toEqual([]);
+    expect(validateTitleDescription({ title: 1, description: 2 }, errors).title).toBe("");
+    expect(errors).toHaveLength(2);
   });
 });

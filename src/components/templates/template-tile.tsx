@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Sparkles } from "lucide-react";
 import { Avatar } from "@/components/avatar";
 import { CardImage } from "@/components/card-image";
 import { templateSaveState, SAVE_LABELS } from "@/lib/templates/save-state";
@@ -35,6 +36,7 @@ export function TemplateTile({
   const isMine = t.created_by === viewerId;
   const href = templateHref(viewHref, t.id);
   const covers = t.cover_paths.slice(0, 4);
+  const dynamic = t.kind === "dynamic";
   return (
     <div className="flex h-full flex-col gap-3 rounded-tile border border-line bg-surface p-3 lift-link">
       <Link href={href} className="group block space-y-3 rounded-photo focus-visible:focus-ring">
@@ -49,11 +51,17 @@ export function TemplateTile({
             Немає карток
           </div>
         )}
-        <div className="min-w-0">
+        <div className="min-w-0 space-y-1">
           <p className="break-words text-base font-semibold text-fg">
             {t.title}
+            {dynamic && (
+              <Badge tone="accent" icon={Sparkles} className="ml-2 align-middle">
+                Динамічний
+              </Badge>
+            )}
           </p>
           <p className="text-xs text-muted interactive group-hover:text-fg">
+            {dynamic && <>{t.rule_missing ? "Гурт видалено" : (t.rule_group_name ?? "Динамічний")} · </>}
             {t.sections} {plural(t.sections, "розділ", "розділи", "розділів")} · {t.total}{" "}
             {plural(t.total, "картка", "картки", "карток")}
           </p>

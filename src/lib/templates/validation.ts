@@ -13,14 +13,11 @@ export type TemplatePayloadValidation =
 
 const len = (s: string) => [...s].length;
 
-/** Сервер не довіряє клієнту: перевіряє форму й ліміти, нормалізує рядки та uuid. */
-export function validateTemplatePayload(raw: unknown): TemplatePayloadValidation {
-  const errors: string[] = [];
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-    return { ok: false, errors: ["Некоректні дані"] };
-  }
-  const r = raw as Record<string, unknown>;
-
+/** Назва й опис (спільні для звичайного й динамічного темплейту): помилки додаються в `errors`. */
+export function validateTitleDescription(
+  r: Record<string, unknown>,
+  errors: string[],
+): { title: string; description: string | null } {
   let title = "";
   if (typeof r.title !== "string") errors.push("Назва: обов'язкове поле");
   else {
@@ -40,6 +37,18 @@ export function validateTemplatePayload(raw: unknown): TemplatePayloadValidation
       } else if (d !== "") description = d;
     }
   }
+  return { title, description };
+}
+
+/** Сервер не довіряє клієнту: перевіряє форму й ліміти, нормалізує рядки та uuid. */
+export function validateTemplatePayload(raw: unknown): TemplatePayloadValidation {
+  const errors: string[] = [];
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
+    return { ok: false, errors: ["Некоректні дані"] };
+  }
+  const r = raw as Record<string, unknown>;
+
+  const { title, description } = validateTitleDescription(r, errors);
 
   const sections: ValidTemplatePayload["sections"] = [];
   if (!Array.isArray(r.sections)) {

@@ -37,6 +37,10 @@ const T: TemplateSummary = {
   saves_count: 0,
   viewer_is_author: false,
   viewer_saved: false,
+  kind: "manual",
+  rule_group_id: null,
+  rule_group_name: null,
+  rule_missing: false,
 };
 
 const render = (over: Partial<TemplateSummary> = {}, props: { showProgress?: boolean; viewerId?: string } = {}) =>
@@ -73,6 +77,31 @@ describe("TemplateTile", () => {
 
   it("не автор: «Додати до моїх»", () => {
     expect(render()).toContain(SAVE_LABELS.add);
+  });
+
+  it("звичайний темплейт без бейджа «Динамічний»", () => {
+    expect(render()).not.toContain("Динамічний");
+  });
+
+  it("динамічний: бейдж, гурт, розділи й картки; автору — «Редагувати»", () => {
+    const html = render({
+      kind: "dynamic",
+      rule_group_id: "g1",
+      rule_group_name: "IVE",
+      sections: 3,
+      total: 57,
+      viewer_is_author: true,
+      created_by: "viewer",
+    });
+    expect(html).toContain("Динамічний");
+    expect(html).toContain("IVE · 3 розділи · 57 карток");
+    expect(html).toContain(`href="/templates/${T.id}/edit"`);
+  });
+
+  it("динамічний із видаленим гуртом: «Гурт видалено»", () => {
+    const html = render({ kind: "dynamic", rule_group_id: "g1", rule_group_name: null, rule_missing: true });
+    expect(html).toContain("Гурт видалено");
+    expect(html).toContain("Динамічний");
   });
 });
 
