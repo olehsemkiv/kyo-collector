@@ -17,18 +17,21 @@ export function isCollectionStatus(v: unknown): v is CollectionStatus {
  */
 export const COUNTED_STATUSES: readonly CollectionStatus[] = ["have"];
 
-/** Значення таба на сторінці колекції: «owned» = «Мої» (в наявності + в дорозі). */
-export type StatusFilter = "owned" | CollectionStatus;
+/**
+ * Значення таба на сторінці колекції: «owned» = «Мої» = лише «В наявності» (фідбек №7: «в дорозі» не мої,
+ * доки не змінено статус). Окремого таба «В наявності» немає; `?status=have` зі старих посилань → «owned».
+ */
+export type StatusFilter = "owned" | "shipping" | "wishlist";
 
+/** Що показує біндер гурту й «Мої гурти»: на руках + в дорозі (з позначкою; лічильники — окремо). */
 export const OWNED_STATUSES: readonly CollectionStatus[] = ["have", "shipping"];
 
 export function statusFilterValues(f: StatusFilter): CollectionStatus[] {
-  return f === "owned" ? [...OWNED_STATUSES] : [f];
+  return f === "owned" ? ["have"] : [f];
 }
 
 export const STATUS_TABS: { value: StatusFilter; label: string }[] = [
-  { value: "owned", label: "Мої" }, // в наявності + в дорозі
-  { value: "have", label: STATUS_LABELS.have },
+  { value: "owned", label: "Мої" }, // лише в наявності
   { value: "shipping", label: STATUS_LABELS.shipping },
   { value: "wishlist", label: STATUS_LABELS.wishlist },
 ];

@@ -37,3 +37,25 @@ describe("вибір", () => {
     expect(mergeTagSelection(primarySelection(sel, primary), restSelection(sel, rest)).sort()).toEqual(["2", "4"]);
   });
 });
+
+import { isFilterPrimaryTag, splitFilterTags } from "./tag-split";
+
+describe("splitFilterTags (фільтри: Альбом, POB, Other)", () => {
+  const tags = [
+    { id: "1", name: "Фансайн", is_system: true },
+    { id: "2", name: "other", is_system: false },
+    { id: "3", name: "POB", is_system: true },
+    { id: "4", name: "Івент", is_system: true },
+    { id: "5", name: "Альбом", is_system: true },
+    { id: "6", name: "Dicon", is_system: false },
+  ];
+  it("основні — у порядку Альбом, POB, Other (регістр не важливий); решта, з Івент/Фансайн, за назвою", () => {
+    const { primary, rest } = splitFilterTags(tags);
+    expect(primary.map((t) => t.id)).toEqual(["5", "3", "2"]);
+    expect(rest.map((t) => t.name)).toEqual(["Івент", "Фансайн", "Dicon"]);
+  });
+  it("isFilterPrimaryTag ігнорує пробіли й регістр", () => {
+    expect(isFilterPrimaryTag({ name: " pob " })).toBe(true);
+    expect(isFilterPrimaryTag({ name: "Івент" })).toBe(false);
+  });
+});

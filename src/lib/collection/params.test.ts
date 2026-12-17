@@ -325,8 +325,8 @@ describe("filtersFromFormData", () => {
 
 describe("resetFilters", () => {
   it("скидає все, зберігає статус", () => {
-    const f = { ...DEFAULTS, groupIds: [G], memberIds: [M], q: "x", status: "have" as const, page: 2 };
-    expect(resetFilters(f)).toEqual({ ...DEFAULTS, status: "have" });
+    const f = { ...DEFAULTS, groupIds: [G], memberIds: [M], q: "x", status: "shipping" as const, page: 2 };
+    expect(resetFilters(f)).toEqual({ ...DEFAULTS, status: "shipping" });
   });
 });
 
@@ -334,11 +334,11 @@ describe("status (таб колекції)", () => {
   it("за замовчуванням owned", () => {
     expect(parseCollectionParams({}).status).toBe("owned");
   });
-  it("відомі значення приймаються, невідомі -> owned", () => {
-    for (const s of ["have", "shipping", "wishlist"] as const) {
+  it("відомі значення приймаються, невідомі -> owned; старе ?status=have -> owned («Мої»)", () => {
+    for (const s of ["shipping", "wishlist"] as const) {
       expect(parseCollectionParams({ status: s }).status).toBe(s);
     }
-    for (const bad of ["foo", "HAVE", "", "have,wishlist", "have)", "owned"]) {
+    for (const bad of ["foo", "HAVE", "", "have,wishlist", "have)", "owned", "have"]) {
       expect(parseCollectionParams({ status: bad }).status, bad).toBe("owned");
     }
     expect(parseCollectionParams({ status: ["wishlist", "have"] }).status).toBe("wishlist");

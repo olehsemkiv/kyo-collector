@@ -6,6 +6,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { InlineAlert } from "@/components/ui/inline-alert";
 import { NO_ALBUM_LABEL } from "@/lib/catalog/display";
+import { isFilterPrimaryTag } from "@/lib/catalog/tag-split";
 import { getGroupBasic, getGroupWithChildren, listTags } from "@/lib/catalog/queries";
 import { collectionGroupHref, type RawSearchParams } from "@/lib/collection/params";
 import { GROUP_CARDS_LIMIT, listGroupCollectionCards } from "@/lib/collection/queries";
@@ -211,7 +212,7 @@ export async function GroupBinderView({
           />
           <TagChips
             chips={tagChips}
-            systemIds={new Set(tags.filter((t) => t.is_system).map((t) => t.id))}
+            systemIds={new Set(tags.filter(isFilterPrimaryTag).map((t) => t.id))}
             basePath={basePath}
             groupId={group.id}
             memberId={memberId}

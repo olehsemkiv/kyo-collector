@@ -444,6 +444,11 @@
     font-family: var(--font-sans);
   }
 
+  /* fieldset за замовчуванням має min-width: min-content — довгий вміст (вибрані теги) розпирав колонку. */
+  fieldset {
+    min-width: 0;
+  }
+
   ::selection {
     background: var(--accent-soft);
     color: var(--fg);

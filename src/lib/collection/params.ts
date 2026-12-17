@@ -1,5 +1,5 @@
 import { isUuid, normalizeName } from "@/lib/catalog/validation";
-import { COLLECTION_STATUSES, type StatusFilter } from "./status";
+import type { StatusFilter } from "./status";
 
 export type CollectionSort = "new" | "old" | "caption" | "group" | "qty";
 
@@ -13,7 +13,7 @@ export type CollectionFilters = {
   tagIds: string[];
   q: string | null;
   dup: boolean;
-  /** Таб статусу: «owned» (дефолт) = в наявності + в дорозі. */
+  /** Таб статусу: «owned» (дефолт) = «Мої» = лише в наявності. */
   status: StatusFilter;
   sort: CollectionSort;
   page: number;
@@ -113,9 +113,7 @@ export function parseCollectionParams(
 
   const statusRaw = first(raw.status);
   const status: StatusFilter =
-    !catalog && typeof statusRaw === "string" && (COLLECTION_STATUSES as readonly string[]).includes(statusRaw)
-      ? (statusRaw as StatusFilter)
-      : "owned";
+    !catalog && (statusRaw === "shipping" || statusRaw === "wishlist") ? statusRaw : "owned";
 
   const sortRaw = first(raw.sort);
   const sort: CollectionSort =

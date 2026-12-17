@@ -1,5 +1,6 @@
 import type { GroupCard } from "@/lib/types/card";
 import { MAX_TAG_FILTERS } from "@/lib/collection/params";
+import { filterPrimaryRank } from "@/lib/catalog/tag-split";
 
 export type TagChip = { id: string; name: string; have: number; dimmed: boolean };
 
@@ -21,7 +22,8 @@ export function toggleTag(tagIds: readonly string[], id: string): string[] {
 /**
  * Чипи тегів: лише теги з карток гурту (`allCards`, відомі за `tags`). `have` рахується в `countCards`
  * (картки за учасницею й альбомом, без самих тегів); `dimmed` — тег там взагалі не трапляється
- * (ні have, ні shipping). Юніт-картка рахується один раз. Порядок: системні, назва (uk), id.
+ * (ні have, ні shipping). Юніт-картка рахується один раз. Порядок: основні фільтра (Альбом, POB, Other),
+ * далі за назвою (uk), id.
  */
 export function buildTagChips(
   allCards: GroupCard[],
@@ -44,20 +46,22 @@ export function buildTagChips(
       const s = stats.get(tag.id)!;
       return {
         chip: { id: tag.id, name: tag.name, have: s.have, dimmed: s.have === 0 && s.shipping === 0 },
-        system: tag.is_system,
+        rank: filterPrimaryRank(tag.name),
       };
     })
     .sort(
       (a, b) =>
-        Number(b.system) - Number(a.system) ||
+        rankKey(a.rank) - rankKey(b.rank) ||
         a.chip.name.localeCompare(b.chip.name, "uk") ||
         a.chip.id.localeCompare(b.chip.id),
     )
     .map((r) => r.chip);
 }
 
-/** Скільки не-основних тегів з найбільшою кількістю карток показуємо одразу. */
-export const VISIBLE_TAG_LIMIT = 6;
+const rankKey = (r: number) => (r < 0 ? Number.MAX_SAFE_INTEGER : r);
+
+/** Скільки не-основних тегів з найбільшою кількістю карток показуємо одразу (0 — лише основні й вибрані). */
+export const VISIBLE_TAG_LIMIT = 0;
 
 /**
  * Розділяє чипи на видимі й сховані («Ще N тегів»). Видимі: основні (`systemIds`), вибрані та

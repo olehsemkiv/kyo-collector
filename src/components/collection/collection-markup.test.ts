@@ -35,7 +35,7 @@ const options: FilterOptions = {
 const cat = {
   options,
   tags: [
-    { id: T1, name: "Івент", is_system: true },
+    { id: T1, name: "POB", is_system: true },
     { id: T2, name: "Мій", is_system: false },
   ],
 };
@@ -48,7 +48,7 @@ describe("CollectionFilters (розмітка)", () => {
   it("поля мають name; теги — checkbox name=tag з peer sr-only; label пов'язані", () => {
     const m = render(base({ groupIds: [G], tagIds: [T2], dup: true, q: "abc" }));
     for (const n of ["q", "group", "status"]) expect(m).toContain(`name="${n}"`);
-    // лише системний тег — чипом; решта — у полі «Інші теги…» (hidden name=tag для вибраних)
+    // лише основний тег фільтра (POB) — чипом; решта — у полі «Інші теги…» (hidden name=tag для вибраних)
     expect(m.match(/type="checkbox"[^>]*name="tag"|name="tag"[^>]*type="checkbox"/g)).toHaveLength(1);
     expect(m).toMatch(/<input type="hidden" name="tag" value="55555555/);
     expect(m.match(/class="peer sr-only"/g)).toHaveLength(1);
@@ -90,7 +90,7 @@ describe("CollectionFilters (розмітка)", () => {
   });
   it("системні теги — чипами, решта — у полі; hidden status зберігає таб", () => {
     const m = render(base({ status: "wishlist" }));
-    expect(m).toContain("Івент");
+    expect(m).toContain("POB");
     expect(m).toContain("Інші теги…");
     expect(m).not.toContain(`type="hidden" name="tag"`);
     expect(m).toMatch(/type="hidden"[^>]*name="status"[^>]*value="wishlist"/);
@@ -147,7 +147,7 @@ describe("ActiveFilterChips", () => {
   it("кожен чип прибирає лише свій фільтр", () => {
     const m = chips(base({ groupIds: [G], tagIds: [T1, T2], q: "x", dup: true }));
     expect(m.match(/aria-label="Прибрати/g)?.length).toBeGreaterThan(0);
-    const q = hrefOf(m, "Тег: Івент");
+    const q = hrefOf(m, "Тег: POB");
     expect(q.getAll("tag")).toEqual([T2]);
     expect(q.getAll("group")).toEqual([G]);
     expect(q.get("q")).toBe("x");
@@ -173,21 +173,22 @@ describe("ActiveFilterChips", () => {
   });
   it("«Скинути все» лише при 2+ чипах і зберігає статус", () => {
     expect(chips(base({ q: "x" }))).not.toContain("Скинути все");
-    const m = chips(base({ q: "x", dup: true, status: "have" }));
+    const m = chips(base({ q: "x", dup: true, status: "shipping" }));
     expect(m).toContain("Скинути все");
-    expect(m).toMatch(/href="\/cards\?status=have"[^>]*>Скинути все/);
+    expect(m).toMatch(/href="\/cards\?status=shipping"[^>]*>Скинути все/);
   });
 });
 
 describe("StatusTabs", () => {
-  it("4 посилання, aria-current на активному, title на «Мої», href без status для owned", () => {
+  it("3 посилання (без «В наявності»), aria-current на активному, title на «Мої», href без status для owned", () => {
     const m = html(h(StatusTabs, { basePath: "/cards", filters: base({ status: "wishlist", q: "x", page: 3 }) }));
-    expect(m.match(/<a /g)).toHaveLength(4);
+    expect(m.match(/<a /g)).toHaveLength(3);
     expect(m.match(/aria-current="page"/g)).toHaveLength(1);
     expect(m).toMatch(/aria-current="page"[^>]*href="\/cards\?q=x&amp;status=wishlist&amp;page=3"/);
-    expect(m).toContain('href="/cards?q=x&amp;status=have"');
+    expect(m).not.toContain("status=have");
+    expect(m).toContain('href="/cards?q=x&amp;status=shipping"');
     expect(m).toContain('href="/cards?q=x"');
-    expect(m).toContain('title="В наявності + в дорозі"');
+    expect(m).toContain('title="Картки, що вже у вас на руках"');
     // перехід на інший таб скидає сторінку
     expect(m.match(/page=3/g)).toHaveLength(1);
   });

@@ -169,8 +169,8 @@ describe("scopeFilters: точні параметри PostgREST", () => {
 
 describe("collectionGroupHref і withoutGroups", () => {
   it("/cards і /catalog: група + учасниця + альбом + статус; порожні/null опції ігноруються", () => {
-    expect(collectionGroupHref("/cards", IVE, { memberId: GAEUL, albumId: A_IVE, status: "have" })).toBe(
-      `/cards?group=${IVE}&member=${GAEUL}&album=${A_IVE}&status=have`,
+    expect(collectionGroupHref("/cards", IVE, { memberId: GAEUL, albumId: A_IVE, status: "shipping" })).toBe(
+      `/cards?group=${IVE}&member=${GAEUL}&album=${A_IVE}&status=shipping`,
     );
     expect(collectionGroupHref("/catalog", IVE, { memberId: "", albumId: null })).toBe(`/catalog?group=${IVE}`);
     expect(collectionGroupHref("/cards", IVE, { status: "owned" })).toBe(`/cards?group=${IVE}`);

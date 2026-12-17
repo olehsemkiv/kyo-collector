@@ -323,6 +323,7 @@ function FilterForm({
               name="tag"
               tags={tags}
               selected={filters.tagIds}
+              primaryMode="filter"
               busy={isPending}
               onCommitRest={(v) => commitField("tag", v, "f-tag-more")}
             />

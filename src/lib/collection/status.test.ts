@@ -14,9 +14,8 @@ describe("status", () => {
       expect(isCollectionStatus(bad), String(bad)).toBe(false);
     }
   });
-  it("statusFilterValues: owned = have + shipping, інші — один статус", () => {
-    expect(statusFilterValues("owned")).toEqual(["have", "shipping"]);
-    expect(statusFilterValues("have")).toEqual(["have"]);
+  it("statusFilterValues: owned («Мої») = лише have, інші — один статус", () => {
+    expect(statusFilterValues("owned")).toEqual(["have"]);
     expect(statusFilterValues("shipping")).toEqual(["shipping"]);
     expect(statusFilterValues("wishlist")).toEqual(["wishlist"]);
   });

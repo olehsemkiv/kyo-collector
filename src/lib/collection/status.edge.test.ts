@@ -29,7 +29,7 @@ describe("status: edge", () => {
   it("statusFilterValues повертає копію (мутація не псує OWNED_STATUSES)", () => {
     const a = statusFilterValues("owned");
     a.push("wishlist");
-    expect(statusFilterValues("owned")).toEqual(["have", "shipping"]);
+    expect(statusFilterValues("owned")).toEqual(["have"]);
     expect([...OWNED_STATUSES]).toEqual(["have", "shipping"]);
   });
   it("кожен таб дає непорожній набір статусів, owned перший, значення унікальні", () => {

@@ -112,7 +112,8 @@ describe("TagChips", () => {
   const T1 = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
   const T2 = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
   const LONG = "[The Prom Queens] DVD + KIT VIDEO + Blu-ray + ще дуже довга назва тегу до шістдесяти";
-  const base = { basePath: "/groups", groupId: "g", memberId: "m1", albumId: "none" };
+  // Обидва теги — основні, тож видимі одразу (інакше сховані за «Ще N тегів»).
+  const base = { basePath: "/groups", groupId: "g", memberId: "m1", albumId: "none", systemIds: new Set([T1, T2]) };
   const chips = [
     { id: T1, name: "Tour", have: 3, dimmed: false },
     { id: T2, name: LONG, have: 0, dimmed: true },
@@ -136,6 +137,13 @@ describe("TagChips", () => {
     expect(m).toContain(", вибрано");
     // клік по вибраному тегу прибирає його
     expect(m).toContain('href="/groups/g?member=m1&amp;album=none"');
+  });
+  it("не-основні теги сховані за кнопкою «Ще N тегів» (aria-expanded=false), без <details>", () => {
+    const m = html(createElement(TagChips, { ...base, systemIds: new Set<string>(), chips, tagIds: [] }));
+    expect(m).toContain("Ще 2 теги");
+    expect(m).toContain('aria-expanded="false"');
+    expect(m).not.toContain("<details");
+    expect(m).not.toContain(">Tour<");
   });
 });
 

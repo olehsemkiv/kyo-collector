@@ -16,8 +16,10 @@ export function StatusTabs({
       items={STATUS_TABS.map((t) => ({
         href: buildCollectionHref(basePath, filters, { status: t.value }),
         label: t.label,
-        title: t.value === "owned" ? "В наявності + в дорозі" : undefined,
+        title: t.value === "owned" ? "Картки, що вже у вас на руках" : undefined,
         current: filters.status === t.value,
+        tone: t.value === "owned" ? "have" : t.value,
+        dot: true,
       }))}
     />
   );

@@ -38,8 +38,8 @@ describe("params: статус-таб, edge", () => {
     const q = buildCollectionHref("/cards", f, { q: "abc" });
     expect(q).toContain("status=wishlist");
     expect(q).not.toContain("page=");
-    const t = buildCollectionHref("/cards", f, { status: "have" });
-    expect(t).toContain("status=have");
+    const t = buildCollectionHref("/cards", f, { status: "shipping" });
+    expect(t).toContain("status=shipping");
     expect(t).toContain(`group=${G}`);
     expect(t).not.toContain("page=");
   });
@@ -48,11 +48,11 @@ describe("params: статус-таб, edge", () => {
     expect(buildCollectionHref("/cards", f, { status: "owned" })).toBe(`/cards?group=${G}`);
   });
   it("зміна лише page не змінює таб", () => {
-    const f = parseCollectionParams({ status: "have" });
-    expect(buildCollectionHref("/cards", f, { page: 2 })).toBe("/cards?status=have&page=2");
+    const f = parseCollectionParams({ status: "shipping" });
+    expect(buildCollectionHref("/cards", f, { page: 2 })).toBe("/cards?status=shipping&page=2");
   });
   it("resetFilters зберігає таб і скидає решту (включно з sort/page)", () => {
-    for (const status of ["owned", "have", "shipping", "wishlist"] as const) {
+    for (const status of ["owned", "shipping", "wishlist"] as const) {
       const f = parseCollectionParams({ status, group: G, member: M, tag: T, q: "x", dup: "1", sort: "qty", page: "5" });
       const r = resetFilters(f);
       expect(r).toEqual({ ...base, status });

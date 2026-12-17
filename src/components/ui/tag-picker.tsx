@@ -3,7 +3,7 @@
 import { X } from "lucide-react";
 import { ChoiceChip } from "@/components/ui/choice-chip";
 import { SelectMenu, type SelectOption } from "@/components/ui/select-menu";
-import { mergeTagSelection, primarySelection, restSelection, splitTags } from "@/lib/catalog/tag-split";
+import { mergeTagSelection, primarySelection, restSelection, splitFilterTags, splitTags } from "@/lib/catalog/tag-split";
 
 type Tag = { id: string; name: string; is_system: boolean };
 
@@ -25,14 +25,16 @@ type Props = {
   busy?: boolean;
   /** Ліміт тегів на картку (лише керований режим): при досягненні нові не додаються. */
   max?: number;
+  /** `filter` — основні чипи «Альбом, POB, Other» (фільтри); за замовчуванням — системні теги (форма). */
+  primaryMode?: "system" | "filter";
 };
 
 /**
  * Теги без стіни чипів: основні (системні) — чипами, решта — полем «Інші теги…» з пошуком.
  * Вибрані не-основні теги видно завжди (у полі; у керованому режимі — ще й чипами з «×»).
  */
-export function TagPicker({ idPrefix, name, tags, selected, onChange, onCommitRest, busy, max }: Props) {
-  const { primary, rest } = splitTags(tags);
+export function TagPicker({ idPrefix, name, tags, selected, onChange, onCommitRest, busy, max, primaryMode = "system" }: Props) {
+  const { primary, rest } = primaryMode === "filter" ? splitFilterTags(tags) : splitTags(tags);
   const restOptions: SelectOption[] = rest.map((t) => ({ value: t.id, label: t.name }));
   const restValue = restSelection(selected, rest);
   const primaryValue = primarySelection(selected, primary);

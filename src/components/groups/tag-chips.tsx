@@ -1,6 +1,7 @@
 import { Check } from "lucide-react";
 import { MAX_TAG_FILTERS } from "@/lib/collection/params";
 import { Chip } from "@/components/ui/chip";
+import { TagChipsMore } from "./tag-chips-more";
 import { groupHref } from "@/lib/friends/links";
 import { splitTagChips, toggleTag, type TagChip } from "@/lib/groups/tag-filter";
 import { CARD_FORMS, plural } from "@/lib/stats/slices";
@@ -19,7 +20,7 @@ export function TagChips({
   systemIds = NO_SYSTEM,
 }: {
   chips: TagChip[];
-  /** Основні (системні) теги: завжди видимі. */
+  /** Основні теги фільтра (Альбом, POB, Other): завжди видимі. */
   systemIds?: ReadonlySet<string>;
   basePath: string;
   groupId: string;
@@ -69,14 +70,7 @@ export function TagChips({
         </li>
         {visible.map(renderChip)}
         {hidden.length > 0 && (
-          <li className="shrink-0">
-            <details className="group/more">
-              <summary className="inline-flex h-9 cursor-pointer list-none items-center rounded-full border border-line bg-surface px-3 text-sm text-muted interactive hover:border-line-strong hover:text-fg focus-visible:focus-ring [&::-webkit-details-marker]:hidden">
-                Ще {hidden.length} {pluralTags(hidden.length)}
-              </summary>
-              <ul className="mt-2 flex w-max max-w-[calc(100vw-2rem)] flex-wrap gap-2">{hidden.map(renderChip)}</ul>
-            </details>
-          </li>
+          <TagChipsMore label={`Ще ${hidden.length} ${pluralTags(hidden.length)}`}>{hidden.map(renderChip)}</TagChipsMore>
         )}
       </ul>
     </nav>

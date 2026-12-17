@@ -104,7 +104,6 @@ export async function CollectionView({
   if (total === 0 && !active) {
     const who = ownerName ?? "цього користувача";
     const empty: Record<string, string> = {
-      have: isOwner ? "Немає карток зі статусом «В наявності»" : `У ${who} немає карток «В наявності»`,
       shipping: isOwner ? "Немає карток «В дорозі»" : `У ${who} немає карток «В дорозі»`,
       wishlist: isOwner ? "У Wishlist поки порожньо" : `У Wishlist ${who} поки порожньо`,
     };
